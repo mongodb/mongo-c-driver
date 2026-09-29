@@ -37,6 +37,23 @@ BSON_BEGIN_DECLS
 
 typedef struct _mongoc_client_pool_t mongoc_client_pool_t;
 
+typedef struct _mongoc_client_pool_stats_t mongoc_client_pool_stats_t;
+
+MONGOC_EXPORT(mongoc_client_pool_stats_t *)
+mongoc_client_pool_get_stats(mongoc_client_pool_t *pool) BSON_GNUC_WARN_UNUSED_RESULT;
+
+MONGOC_EXPORT(uint64_t)
+mongoc_client_pool_stats_get_clients_created(const mongoc_client_pool_stats_t *stats);
+
+MONGOC_EXPORT(uint64_t)
+mongoc_client_pool_stats_get_clients_destroyed(const mongoc_client_pool_stats_t *stats);
+
+MONGOC_EXPORT(uint64_t)
+mongoc_client_pool_stats_get_clients_in_pool(const mongoc_client_pool_stats_t *stats);
+
+MONGOC_EXPORT(void)
+mongoc_client_pool_stats_destroy(mongoc_client_pool_stats_t *stats);
+
 
 MONGOC_EXPORT(mongoc_client_pool_t *)
 mongoc_client_pool_new(const mongoc_uri_t *uri) BSON_GNUC_WARN_UNUSED_RESULT;

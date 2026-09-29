@@ -15,6 +15,50 @@
 
 
 static void
+test_client_pool_stats(void)
+{
+   mongoc_uri_t *uri = mongoc_uri_new("mongodb://127.0.0.1/?maxPoolSize=2");
+   mongoc_client_pool_t *pool = mongoc_client_pool_new(uri);
+   mongoc_client_pool_stats_t *initial_stats = mongoc_client_pool_get_stats(pool);
+
+   mongoc_client_t *first = mongoc_client_pool_pop(pool);
+   ASSERT(first);
+   mongoc_client_pool_stats_t *stats = mongoc_client_pool_get_stats(pool);
+   ASSERT_CMPUINT64(mongoc_client_pool_stats_get_clients_created(stats), ==, 1);
+   ASSERT_CMPUINT64(mongoc_client_pool_stats_get_clients_destroyed(stats), ==, 0);
+   ASSERT_CMPUINT64(mongoc_client_pool_stats_get_clients_in_pool(stats), ==, 1);
+   mongoc_client_pool_stats_destroy(stats);
+
+   mongoc_client_t *second = mongoc_client_pool_try_pop(pool);
+   ASSERT(second);
+   stats = mongoc_client_pool_get_stats(pool);
+   ASSERT_CMPUINT64(mongoc_client_pool_stats_get_clients_created(stats), ==, 2);
+   ASSERT_CMPUINT64(mongoc_client_pool_stats_get_clients_in_pool(stats), ==, 2);
+   mongoc_client_pool_stats_destroy(stats);
+   ASSERT(!mongoc_client_pool_try_pop(pool));
+
+   mongoc_client_pool_push(pool, first);
+   ASSERT(mongoc_client_pool_try_pop(pool) == first);
+   mongoc_client_pool_push(pool, first);
+   mongoc_client_pool_push(pool, second);
+   ASSERT(mongoc_client_pool_pop(pool) == second);
+   mongoc_client_pool_push(pool, second);
+   stats = mongoc_client_pool_get_stats(pool);
+   ASSERT_CMPUINT64(mongoc_client_pool_stats_get_clients_created(stats), ==, 2);
+   ASSERT_CMPUINT64(mongoc_client_pool_stats_get_clients_destroyed(stats), ==, 0);
+   ASSERT_CMPUINT64(mongoc_client_pool_stats_get_clients_in_pool(stats), ==, 2);
+   mongoc_client_pool_stats_destroy(stats);
+
+   mongoc_client_pool_destroy(pool);
+   ASSERT_CMPUINT64(mongoc_client_pool_stats_get_clients_created(initial_stats), ==, 0);
+   ASSERT_CMPUINT64(mongoc_client_pool_stats_get_clients_destroyed(initial_stats), ==, 0);
+   ASSERT_CMPUINT64(mongoc_client_pool_stats_get_clients_in_pool(initial_stats), ==, 0);
+   mongoc_client_pool_stats_destroy(initial_stats);
+   mongoc_uri_destroy(uri);
+}
+
+
+static void
 test_mongoc_client_pool_basic(void)
 {
    mongoc_client_pool_t *pool;
@@ -205,15 +249,24 @@ test_mongoc_client_pool_max_size_shrinks_mixed(void)
    ASSERT_CMPSIZE_T(mongoc_client_pool_get_size(pool), ==, 2);
    ASSERT_CMPSIZE_T(mongoc_client_pool_num_pushed(pool), ==, 0);
    ASSERT(!mongoc_client_pool_try_pop(pool));
+   mongoc_client_pool_stats_t *stats = mongoc_client_pool_get_stats(pool);
+   ASSERT_CMPUINT64(mongoc_client_pool_stats_get_clients_destroyed(stats), ==, 2);
+   mongoc_client_pool_stats_destroy(stats);
 
    mongoc_client_pool_push(pool, clients[2]);
    ASSERT_CMPSIZE_T(mongoc_client_pool_get_size(pool), ==, 1);
    ASSERT_CMPSIZE_T(mongoc_client_pool_num_pushed(pool), ==, 0);
    ASSERT(!mongoc_client_pool_try_pop(pool));
+   stats = mongoc_client_pool_get_stats(pool);
+   ASSERT_CMPUINT64(mongoc_client_pool_stats_get_clients_destroyed(stats), ==, 3);
+   mongoc_client_pool_stats_destroy(stats);
 
    mongoc_client_pool_push(pool, clients[3]);
    ASSERT_CMPSIZE_T(mongoc_client_pool_get_size(pool), ==, 1);
    ASSERT_CMPSIZE_T(mongoc_client_pool_num_pushed(pool), ==, 1);
+   stats = mongoc_client_pool_get_stats(pool);
+   ASSERT_CMPUINT64(mongoc_client_pool_stats_get_clients_destroyed(stats), ==, 3);
+   mongoc_client_pool_stats_destroy(stats);
    mongoc_client_t *client = mongoc_client_pool_try_pop(pool);
    ASSERT(client == clients[3]);
    mongoc_client_pool_push(pool, client);
@@ -795,6 +848,7 @@ test_mongoc_client_set_stream_initiator(void)
 void
 test_client_pool_install(TestSuite *suite)
 {
+   TestSuite_Add(suite, "/ClientPool/stats", test_client_pool_stats);
    TestSuite_Add(suite, "/ClientPool/basic", test_mongoc_client_pool_basic);
    TestSuite_Add(suite, "/ClientPool/try_pop", test_mongoc_client_pool_try_pop);
    TestSuite_Add(suite, "/ClientPool/pop_timeout", test_mongoc_client_pool_pop_timeout);
