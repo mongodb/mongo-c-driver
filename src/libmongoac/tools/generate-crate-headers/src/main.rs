@@ -120,6 +120,7 @@ fn configure(name: &str, config: &mut cbindgen::Config) {
             "client_session" => &["mongoac/bson.h", "mongoac/error-fwd.h"],
             "collection_options" => &[],
             "collection" => &[
+                "mongoac/aggregate_options-fwd.h",
                 "mongoac/bson.h",
                 "mongoac/client_session-fwd.h",
                 "mongoac/client-fwd.h",
