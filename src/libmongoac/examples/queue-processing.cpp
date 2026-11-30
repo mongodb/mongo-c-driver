@@ -87,8 +87,7 @@ constexpr std::uint32_t k_consumers = 2;
 
 static_assert(k_requests % k_producers == 0);
 
-// Find operations in flight: also the input queue's capacity, so producers block when the worker falls behind. On the
-// order of 100-200, per the goals for this example.
+// Find operations in flight: also the input queue's capacity, so producers block when the worker falls behind.
 constexpr std::uint32_t k_max_in_flight = 128;
 
 // Runtime wait slice, in milliseconds.
