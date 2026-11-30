@@ -339,7 +339,7 @@ std::optional<double> iter_as_double(bson_iter_t const& iter) {
     return std::nullopt;
 }
 
-std::optional<std::int64_t> iter_as_int(bson_iter_t const& iter) {
+std::optional<std::int64_t> iter_as_int64(bson_iter_t const& iter) {
     if (BSON_ITER_HOLDS_DOUBLE(&iter) || BSON_ITER_HOLDS_INT32(&iter) || BSON_ITER_HOLDS_INT64(&iter)) {
         return bson_iter_as_int64(&iter);
     }
@@ -375,7 +375,7 @@ std::uint32_t check_find_reply(
     if (!bson_iter_find_descendant(&iter, "cursor.id", &id_iter)) {
         throw std::runtime_error{"reply has no 'cursor.id' field"};
     }
-    auto const cursor_id = iter_as_int(id_iter);
+    auto const cursor_id = iter_as_int64(id_iter);
     if (!cursor_id) {
         throw std::runtime_error{"cursor 'id' is not a number"};
     }
@@ -413,7 +413,7 @@ std::uint32_t check_find_reply(
         if (!bson_iter_find(&doc, "group")) {
             throw std::runtime_error{"document has no 'group' field"};
         }
-        auto const doc_group = iter_as_int(doc);
+        auto const doc_group = iter_as_int64(doc);
         if (!doc_group || *doc_group != group) {
             throw std::runtime_error{"document does not match the request's filter"};
         }
