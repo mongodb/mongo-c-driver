@@ -340,11 +340,8 @@ std::optional<double> iter_as_double(bson_iter_t const& iter) {
 }
 
 std::optional<std::int64_t> iter_as_int(bson_iter_t const& iter) {
-    if (BSON_ITER_HOLDS_INT32(&iter) || BSON_ITER_HOLDS_INT64(&iter)) {
+    if (BSON_ITER_HOLDS_DOUBLE(&iter) || BSON_ITER_HOLDS_INT32(&iter) || BSON_ITER_HOLDS_INT64(&iter)) {
         return bson_iter_as_int64(&iter);
-    }
-    if (BSON_ITER_HOLDS_DOUBLE(&iter)) {
-        return static_cast<std::int64_t>(bson_iter_double(&iter));
     }
     return std::nullopt;
 }
