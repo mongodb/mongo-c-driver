@@ -24,8 +24,6 @@ When ``collection`` is null, returns ``NULL``.
 
 When ``filter`` is null or invalid BSON, returns ``NULL``.
 
-The ``options`` parameter must be ``NULL``.
-
 The returned :symbol:`mongoac_future_t` must be destroyed with :symbol:`mongoac_future_destroy()`.
 
 .. note::

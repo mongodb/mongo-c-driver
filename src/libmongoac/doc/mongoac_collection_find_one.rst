@@ -25,8 +25,6 @@ Description
 
 Finds a single document matching the given ``filter`` via `Collection::find_one() <https://docs.rs/mongodb/latest/mongodb/struct.Collection.html#method.find_one>`_.
 
-The ``options`` parameter must be ``NULL``.
-
 When no document matches the filter, returns a null :symbol:`mongoac_bson_t`.
 
 Errors
