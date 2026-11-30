@@ -30,6 +30,7 @@ This function may return the following errors:
 
 - Invalid Argument (mongoac): ``collection`` is null.
 - Invalid Argument (mongoac): ``filter`` is null or invalid BSON.
+- Client-Side Error (bson): ``filter`` could not be deserialized.
 - Server-Side Error (server, rust): the server returned an error.
 - Client-Side Error (rust): the requested operation failed.
 

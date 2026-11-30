@@ -30,7 +30,7 @@ Errors
 This function may return the following errors:
 
 - Invalid Argument (mongoac): ``result`` is null.
-- Client-Side Error (bson): the inserted id could not be serialized.
+- Client-Side Error (bson): ``<value>`` could not be serialized.
 
 .. seealso::
 

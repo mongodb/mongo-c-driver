@@ -28,7 +28,7 @@ Errors
 This function may return the following errors:
 
 - Invalid Argument (mongoac): ``options`` is null.
-- Client-Side Error (bson): the "comment" field could not be represented as a :symbol:`mongoac_bson_t`.
+- Client-Side Error (bson): ``<value>`` could not be serialized.
 
 .. seealso::
 

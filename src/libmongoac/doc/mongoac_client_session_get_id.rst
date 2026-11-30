@@ -26,7 +26,7 @@ Errors
 This function may return the following errors:
 
 - Invalid Argument (mongoac): ``session`` is null.
-- Client-Side Error (bson): the session id could not be serialized.
+- Client-Side Error (bson): the result could not be serialized.
 
 .. seealso::
 
