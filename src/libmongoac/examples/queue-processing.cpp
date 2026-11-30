@@ -101,10 +101,6 @@ constexpr std::uint64_t k_insert_batch = 500;
 
 // ---------------------------------------------------------------------------------------------
 // Ownership helpers
-//
-// The driver hands out owning pointers (destroyed with `mongoac_*_destroy(ptr)`) and owning values (destroyed with
-// `mongoac_*_destroy(value)`). Both fit in a `std::unique_ptr` with a function-pointer deleter, which is the only C++
-// abstraction this example adds on top of the driver's C API.
 
 template <typename T>
 using owning_ptr = std::unique_ptr<T, void (*)(T*)>;
