@@ -1498,13 +1498,25 @@ _mongoc_cursor_response_read(mongoc_cursor_t *cursor, mongoc_cursor_response_t *
 
    ENTRY;
 
-   BSON_UNUSED(cursor);
+   if (bson_iter_next(&response->batch_iter)) {
+      /* the batch comes from the server reply: do not assume its elements are well-formed documents. A cursor error
+       * ends iteration (see _call_transition). */
+      if (!BSON_ITER_HOLDS_DOCUMENT(&response->batch_iter)) {
+         _mongoc_set_error(&cursor->error,
+                           MONGOC_ERROR_PROTOCOL,
+                           MONGOC_ERROR_PROTOCOL_INVALID_REPLY,
+                           "Invalid server reply: element of cursor batch is not a document");
+         return;
+      }
 
-   if (bson_iter_next(&response->batch_iter) && BSON_ITER_HOLDS_DOCUMENT(&response->batch_iter)) {
       bson_iter_document(&response->batch_iter, &data_len, &data);
-
-      /* bson_iter_next guarantees valid BSON, so this must succeed */
-      BSON_ASSERT(bson_init_static(&response->current_doc, data, data_len));
+      if (!bson_init_static(&response->current_doc, data, data_len)) {
+         _mongoc_set_error(&cursor->error,
+                           MONGOC_ERROR_PROTOCOL,
+                           MONGOC_ERROR_PROTOCOL_INVALID_REPLY,
+                           "Invalid server reply: element of cursor batch is a malformed document");
+         return;
+      }
       *bson = &response->current_doc;
    }
 }
@@ -1568,16 +1580,15 @@ _mongoc_cursor_prepare_getmore_command(mongoc_cursor_t *cursor, bson_t *command)
       mongoc_server_stream_t *server_stream;
 
       /* CRUD spec: If a comment is provided, drivers MUST attach this comment
-       * to all subsequent getMore commands run on the same cursor for server
-       * versions 4.4 and above. For server versions below 4.4 drivers MUST NOT
-       * attach a comment to getMore commands.
+       * to all subsequent getMore commands run on the same cursor (supported
+       * since server 4.4, the minimum supported version).
        *
        * Since this function has no error reporting, we also no-op if we cannot
        * fetch a stream. */
       const mongoc_ss_log_context_t ss_log_context = {.operation = "getMore"};
       server_stream = _mongoc_cursor_fetch_stream(cursor, &ss_log_context);
 
-      if (server_stream != NULL && server_stream->sd->max_wire_version >= WIRE_VERSION_4_4) {
+      if (server_stream != NULL) {
          bson_append_value(command, MONGOC_CURSOR_COMMENT, MONGOC_CURSOR_COMMENT_LEN, comment);
       }
 
