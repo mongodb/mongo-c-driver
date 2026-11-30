@@ -27,8 +27,6 @@ Finds all documents matching the given ``filter`` via `Collection::find() <https
 
 The returned :symbol:`mongoac_cursor_t` must be destroyed with :symbol:`mongoac_cursor_destroy()`.
 
-The ``options`` parameter must be ``NULL``.
-
 Errors
 ------
 
