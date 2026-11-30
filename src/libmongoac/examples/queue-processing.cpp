@@ -91,7 +91,7 @@ static_assert(k_requests % k_producers == 0);
 // order of 100-200, per the goals for this example.
 constexpr std::uint32_t k_max_in_flight = 128;
 
-// Runtime wait slice, in milliseconds. See "The wait slice" in README.md.
+// Runtime wait slice, in milliseconds.
 constexpr std::uint64_t k_wait_slice_ms = 10;
 
 // `find` batch size. The first batch is all this API returns; see README.md.
