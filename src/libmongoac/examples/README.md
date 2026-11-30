@@ -72,10 +72,12 @@ Producers start operations on that client from their own threads and pass the fu
 worker: futures are ref-counted handles that may cross threads, but a future can only be driven by
 the runtime of the client it was started on. Each thread owns its `mongoac_error_t`.
 
-The input queue is bounded, so producers block when the worker falls behind.
-`k_wait_slice_ms` — the timeout passed to `block_on_all_with_timeout()`, and the duration of
-`make_progress_for()` when the worker is idle — trades latency for overhead: it bounds how long
-new work waits and how often the worker wakes. A timeout never cancels an operation.
+The input queue is bounded, so producers block when the worker falls behind. Two durations bound
+the worker's wakeups: `k_wait_slice_ms` is the maximum time `block_on_all_with_timeout()` runs
+before returning partial results, and `k_idle_wait_ms` is the minimum time `make_progress_for()`
+runs while the worker is idle. They are separate knobs — a shorter idle wait means newly queued
+work is picked up sooner, at the cost of more frequent wakeups while idle. A timeout never
+cancels an operation.
 
 ### Alpha limitations
 

@@ -94,8 +94,12 @@ static_assert(k_requests % k_producers == 0);
 // Find operations in flight: also the input queue's capacity, so producers block when the worker falls behind.
 constexpr std::uint32_t k_max_in_flight = 128;
 
-// Runtime wait slice, in milliseconds.
+// Maximum time `block_on_all_with_timeout()` runs before returning, in milliseconds.
 constexpr std::uint64_t k_wait_slice_ms = 10;
+
+// Minimum time `make_progress_for()` runs while the worker is idle, in milliseconds. Kept shorter than the wait slice:
+// it is a minimum running time, and it bounds how long a newly queued operation waits.
+constexpr std::uint64_t k_idle_wait_ms = 1;
 
 // ---------------------------------------------------------------------------------------------
 // Ownership helpers
@@ -582,7 +586,7 @@ void worker::run() {
 
                 // Idle: keep driving the runtime so that background tasks do not go stale, and bound how long a newly
                 // queued operation can wait.
-                mongoac_runtime_make_progress_for(runtime, k_wait_slice_ms);
+                mongoac_runtime_make_progress_for(runtime, k_idle_wait_ms);
                 continue;
             }
 
@@ -761,6 +765,7 @@ int main() {
         std::cout << "documents:           " << k_doc_count << " (cleared and re-populated)\n";
         std::cout << "max in flight:       " << k_max_in_flight << '\n';
         std::cout << "wait slice:          " << k_wait_slice_ms << " ms\n";
+        std::cout << "idle wait:           " << k_idle_wait_ms << " ms\n";
         std::cout << "find batch size:     " << k_batch_size << " (singleBatch: true; first batch only)\n\n";
 
         auto const start_time = std::chrono::steady_clock::now();
