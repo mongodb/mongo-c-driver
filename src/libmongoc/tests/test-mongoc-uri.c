@@ -2707,8 +2707,8 @@ test_mongoc_uri_srv(void)
    } decoding_errors[] = {
       {"mongodb+srv://SENTINELpassword1234.example.%zz/", "expected two hexadecimal digits"},
       {"mongodb+srv://SENTINELpassword1234.example.%/", "expected two hexadecimal digits"},
-      {"mongodb+srv://SENTINELpassword1234.example.%00/", "not valid UTF-8 or contains null characters"},
-      {"mongodb+srv://SENTINELpassword1234.example.%ff/", "not valid UTF-8 or contains null characters"},
+      {"mongodb+srv://SENTINELpassword1234.example.%00/", "cannot contain NUL characters"},
+      {"mongodb+srv://SENTINELpassword1234.example.%ff/", "The decoded result is not valid UTF-8"},
    };
    for (size_t i = 0; i < sizeof decoding_errors / sizeof decoding_errors[0]; i++) {
       ASSERT(!mongoc_uri_new_with_error(decoding_errors[i].uri, &error));
