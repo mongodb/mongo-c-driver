@@ -35,6 +35,7 @@ This function may return the following errors:
 - Invalid Argument (mongoac): ``options`` is null.
 - Invalid Argument (mongoac): ``v`` is null or invalid BSON.
 - Invalid Argument (mongoac): ``v`` is missing the ``"v"`` field.
+- Client-Side Error (bson): ``<value>`` could not be deserialized.
 
 .. seealso::
 
