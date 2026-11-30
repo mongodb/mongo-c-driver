@@ -678,9 +678,9 @@ void populate_collection(mongoac_database_t* database) {
                 "insert_many inserted " + std::to_string(inserted_count) + " of " + std::to_string(count) +
                 " documents"};
         }
-
-        std::cout << "inserted documents " << first << ".." << (first + count - 1) << '\n';
     }
+
+    std::cout << "inserted " << k_doc_count << " documents\n";
 }
 
 // ---------------------------------------------------------------------------------------------
