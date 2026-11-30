@@ -44,7 +44,6 @@
 
 #include <bson/bson.h>
 
-#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
@@ -74,12 +73,17 @@ namespace {
 constexpr char const* const k_database = "mongoac_example";
 constexpr char const* const k_collection = "queue_processing";
 
-// Documents to insert, and requests to process.
-constexpr std::uint64_t k_doc_count = 10000;
+// Requests to process.
 constexpr std::uint64_t k_requests = 5000;
 
 // Number of distinct values of the `group` field (and of the `filter: {group: ...}` queries).
 constexpr std::uint32_t k_groups = 10;
+
+// `find` batch size. The first batch is all this API returns; see README.md.
+constexpr std::uint32_t k_batch_size = 20;
+
+// Documents to insert: exactly `k_batch_size` documents per group, so every `find` returns a full batch.
+constexpr std::uint64_t k_doc_count = k_groups * k_batch_size;
 
 // Producer and consumer thread counts. Each producer produces an equal share of the requests.
 constexpr std::uint32_t k_producers = 2;
@@ -92,12 +96,6 @@ constexpr std::uint32_t k_max_in_flight = 128;
 
 // Runtime wait slice, in milliseconds.
 constexpr std::uint64_t k_wait_slice_ms = 10;
-
-// `find` batch size. The first batch is all this API returns; see README.md.
-constexpr std::uint32_t k_batch_size = 20;
-
-// Number of documents per `insert` command when populating the collection.
-constexpr std::uint64_t k_insert_batch = 500;
 
 // ---------------------------------------------------------------------------------------------
 // Ownership helpers
@@ -626,10 +624,6 @@ void worker::run() {
 // ---------------------------------------------------------------------------------------------
 // Setup (main thread, before the worker starts)
 
-std::uint64_t count_in_group(std::uint64_t doc_count, std::uint32_t group_count, std::uint32_t group) {
-    return doc_count / group_count + (group < doc_count % group_count ? 1 : 0);
-}
-
 // Clear and re-populate the collection, so that its contents are known exactly and every request can verify the number
 // of documents in its first batch.
 void populate_collection(mongoac_database_t* database) {
@@ -644,37 +638,33 @@ void populate_collection(mongoac_database_t* database) {
     mongoac_collection_drop(collection.get(), nullptr, nullptr, error.get());
     check_ok(error.get(), "drop");
 
-    for (std::uint64_t first = 0; first < k_doc_count; first += k_insert_batch) {
-        auto const count = std::min<std::uint64_t>(k_insert_batch, k_doc_count - first);
+    std::vector<unique_bson_ptr> docs;
+    std::vector<mongoac_bson_view_t> views;
+    docs.reserve(static_cast<std::size_t>(k_doc_count));
+    views.reserve(static_cast<std::size_t>(k_doc_count));
+    for (std::uint64_t i = 0; i < k_doc_count; ++i) {
+        auto const value = static_cast<std::int32_t>(i);
 
-        std::vector<unique_bson_ptr> docs;
-        std::vector<mongoac_bson_view_t> views;
-        docs.reserve(static_cast<std::size_t>(count));
-        views.reserve(static_cast<std::size_t>(count));
-        for (std::uint64_t i = 0; i < count; ++i) {
-            auto const value = static_cast<std::int32_t>(first + i);
+        docs.emplace_back(bson_new(), &bson_destroy);
+        bson_t* const doc = docs.back().get();
+        BSON_APPEND_INT32(doc, "_id", value);
+        BSON_APPEND_INT32(doc, "group", value % static_cast<std::int32_t>(k_groups));
+        BSON_APPEND_UTF8(doc, "payload", "example payload data");
 
-            docs.emplace_back(bson_new(), &bson_destroy);
-            bson_t* const doc = docs.back().get();
-            BSON_APPEND_INT32(doc, "_id", value);
-            BSON_APPEND_INT32(doc, "group", value % static_cast<std::int32_t>(k_groups));
-            BSON_APPEND_UTF8(doc, "payload", "example payload data");
+        views.push_back(to_view(*doc));
+    }
 
-            views.push_back(to_view(*doc));
-        }
+    owning_ptr<mongoac_insert_many_result_t> const result{
+        mongoac_collection_insert_many(
+            collection.get(), nullptr, mongoac_bson_view_array_t{views.data(), views.size()}, nullptr, error.get()),
+        &mongoac_insert_many_result_destroy};
 
-        owning_ptr<mongoac_insert_many_result_t> const result{
-            mongoac_collection_insert_many(
-                collection.get(), nullptr, mongoac_bson_view_array_t{views.data(), views.size()}, nullptr, error.get()),
-            &mongoac_insert_many_result_destroy};
-
-        check_ok(error.get(), "insert_many");
-        auto const inserted_count = mongoac_insert_many_result_get_inserted_ids_len(result.get());
-        if (inserted_count != count) {
-            throw std::runtime_error{
-                "insert_many inserted " + std::to_string(inserted_count) + " of " + std::to_string(count) +
-                " documents"};
-        }
+    check_ok(error.get(), "insert_many");
+    auto const inserted_count = mongoac_insert_many_result_get_inserted_ids_len(result.get());
+    if (inserted_count != k_doc_count) {
+        throw std::runtime_error{
+            "insert_many inserted " + std::to_string(inserted_count) + " of " + std::to_string(k_doc_count) +
+            " documents"};
     }
 
     std::cout << "inserted " << k_doc_count << " documents\n";
@@ -692,8 +682,7 @@ std::uint64_t run_producer(mongoac_database_t* database, queue<request>& input) 
     for (std::uint64_t id = 0; id < k_requests / k_producers && !input.is_closed(); ++id) {
         request req;
         req.group = static_cast<std::uint32_t>(id % k_groups);
-        req.expected_doc_count = static_cast<std::uint32_t>(
-            std::min<std::uint64_t>(count_in_group(k_doc_count, k_groups, req.group), k_batch_size));
+        req.expected_doc_count = k_batch_size; // Every group has exactly `k_batch_size` documents.
 
         auto const command = build_find_command(k_collection, req.group, k_batch_size);
         req.future.reset(mongoac_database_run_command_async(database, nullptr, to_view(*command), nullptr));
