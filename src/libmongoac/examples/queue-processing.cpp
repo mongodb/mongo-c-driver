@@ -503,8 +503,8 @@ class worker {
 worker::worker(std::string_view uri) {
     auto const error = make_error();
 
-    _client.reset(mongoac_client_new(to_view(uri), error.get()));
-    check_ok(error.get(), "mongoac_client_new");
+    _client.reset(mongoac_client_new_with_uri_str(to_view(uri), error.get()));
+    check_ok(error.get(), "mongoac_client_new_with_uri_str");
 
     _database.reset(mongoac_client_get_database(_client.get(), to_view(k_database), nullptr));
     _runtime.reset(mongoac_client_get_runtime(_client.get()));
