@@ -10,7 +10,7 @@ Synopsis
 
    #include <mongoac/collection.h>
 
-   mongoac_cursor_t *mongoac_collection_find(const mongoac_collection_t *collection,
+   mongoac_cursor_t *mongoac_collection_find(const mongoac_collection_t *coll,
                                              mongoac_client_session_t *session,
                                              mongoac_bson_view_t filter,
                                              const mongoac_find_options_t *options,
@@ -32,7 +32,7 @@ Errors
 
 This function may return the following errors:
 
-- Invalid Argument (mongoac): ``collection`` is null.
+- Invalid Argument (mongoac): ``coll`` is null.
 - Invalid Argument (mongoac): ``filter`` is null or invalid BSON.
 - Client-Side Error (bson): ``filter`` could not be deserialized.
 - Server-Side Error (server, rust): the server returned an error.
