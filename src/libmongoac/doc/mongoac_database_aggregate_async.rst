@@ -22,7 +22,7 @@ Async equivalent to :symbol:`mongoac_database_aggregate()`.
 
 When ``db`` is null, returns ``NULL``.
 
-When ``pipeline`` is null, or a stage in ``pipeline`` is null or invalid BSON, returns ``NULL``.
+When ``pipeline`` is null, an element is null, or an element is invalid BSON, returns ``NULL``.
 
 The returned :symbol:`mongoac_future_t` must be destroyed with :symbol:`mongoac_future_destroy()`.
 

@@ -10,7 +10,7 @@ Synopsis
 
    #include <mongoac/collection.h>
 
-   mongoac_future_t *mongoac_collection_aggregate_async(const mongoac_collection_t *collection,
+   mongoac_future_t *mongoac_collection_aggregate_async(const mongoac_collection_t *coll,
                                                         mongoac_client_session_t *session,
                                                         mongoac_bson_view_array_t pipeline,
                                                         const mongoac_aggregate_options_t *options);
@@ -20,9 +20,9 @@ Description
 
 Async equivalent to :symbol:`mongoac_collection_aggregate()`.
 
-When ``collection`` is null, returns ``NULL``.
+When ``coll`` is null, returns ``NULL``.
 
-When ``pipeline`` is null, or a stage in ``pipeline`` is null or invalid BSON, returns ``NULL``.
+When ``pipeline`` is null, an element is null, or an element is invalid BSON, returns ``NULL``.
 
 The returned :symbol:`mongoac_future_t` must be destroyed with :symbol:`mongoac_future_destroy()`.
 
