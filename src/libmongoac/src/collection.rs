@@ -12,6 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+use crate::aggregate_options::AggregateOptionsT;
 use crate::bson::{BsonT, BsonViewArrayT, BsonViewT};
 use crate::client::ClientT;
 use crate::client_session::ClientSessionT;
@@ -40,9 +41,9 @@ use crate::update_result::UpdateResultT;
 use mongodb::Collection;
 use mongodb::bson::{Document, RawDocument, RawDocumentBuf};
 use mongodb::options::{
-    CountOptions, DeleteOptions, DropCollectionOptions, EstimatedDocumentCountOptions,
-    FindOneOptions, FindOptions, InsertManyOptions, InsertOneOptions, ReplaceOptions,
-    UpdateModifications, UpdateOptions,
+    AggregateOptions, CountOptions, DeleteOptions, DropCollectionOptions,
+    EstimatedDocumentCountOptions, FindOneOptions, FindOptions, InsertManyOptions,
+    InsertOneOptions, ReplaceOptions, UpdateModifications, UpdateOptions,
 };
 use mongodb::results::{DeleteResult, InsertManyResult, InsertOneResult, UpdateResult};
 
@@ -70,6 +71,41 @@ pub extern "C" fn mongoac_collection_get_client(coll: *const CollectionT) -> *mu
 #[unsafe(no_mangle)]
 pub extern "C" fn mongoac_collection_get_name(coll: *const CollectionT) -> StringViewT {
     safe_as_ref!(coll).get_name().into()
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn mongoac_collection_aggregate(
+    coll: *const CollectionT,
+    session: *mut ClientSessionT,
+    pipeline: BsonViewArrayT,
+    options: *const AggregateOptionsT,
+    error: *mut ErrorT,
+) -> *mut CursorT {
+    let error = safe_optional_error_as_mut!(error);
+    let coll = safe_as_ref_with_error!(coll, error);
+    let session = safe_optional_as_mut!(session);
+    let pipeline = safe_bson_view_array_with_error!(pipeline, error);
+    let options = safe_optional_as_ref!(options);
+
+    safe_into_raw!(safe_result!(
+        coll.aggregate(session, pipeline, options),
+        error
+    ))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn mongoac_collection_aggregate_async(
+    coll: *const CollectionT,
+    session: *mut ClientSessionT,
+    pipeline: BsonViewArrayT,
+    options: *const AggregateOptionsT,
+) -> *mut FutureT {
+    let coll = safe_as_ref!(coll);
+    let session = safe_optional_as_mut!(session);
+    let pipeline = safe_bson_view_array!(pipeline);
+    let options = safe_optional_as_ref!(options);
+
+    safe_into_raw!(coll.aggregate_async(session, pipeline, options))
 }
 
 #[unsafe(no_mangle)]
@@ -600,6 +636,60 @@ impl CollectionT {
     #[must_use]
     fn get_name(&self) -> &str {
         self.inner.name()
+    }
+
+    fn aggregate(
+        &self,
+        session: Option<&mut ClientSessionT>,
+        pipeline: Vec<&RawDocument>,
+        options: Option<&AggregateOptionsT>,
+    ) -> Result<CursorT, ErrorT> {
+        let pipeline = pipeline
+            .into_iter()
+            .map(Document::try_from)
+            .collect::<Result<Vec<_>, _>>()?;
+
+        self.runtime.block_on(async {
+            cursor_session_op!(
+                self.inner
+                    .aggregate(pipeline)
+                    .with_type::<RawDocumentBuf>()
+                    .with_options(options.map(Into::into)),
+                session,
+                self.runtime.downgrade()
+            )
+        })
+    }
+
+    fn aggregate_async(
+        &self,
+        session: Option<&mut ClientSessionT>,
+        pipeline: Vec<&RawDocument>,
+        options: Option<&AggregateOptionsT>,
+    ) -> FutureT {
+        let coll = self.inner.clone();
+        let runtime = self.runtime.downgrade();
+        let session = session.map(|s| s.clone());
+        let pipeline = pipeline
+            .into_iter()
+            .map(ToOwned::to_owned)
+            .collect::<Vec<_>>();
+        let options: Option<AggregateOptions> = options.map(Into::into);
+
+        self.spawn::<CursorT>(async move {
+            let pipeline = pipeline
+                .into_iter()
+                .map(Document::try_from)
+                .collect::<Result<Vec<_>, _>>()?;
+
+            cursor_session_op!(
+                coll.aggregate(pipeline)
+                    .with_type::<RawDocumentBuf>()
+                    .with_options(options),
+                session,
+                runtime
+            )
+        })
     }
 
     fn count_documents(
@@ -1149,7 +1239,6 @@ impl CollectionT {
         })
     }
 
-    // TODO: aggregate
     // TODO: create_index
     // TODO: create_indexes
     // TODO: create_search_index
