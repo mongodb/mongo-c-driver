@@ -16,6 +16,10 @@ Synopsis
                                                const mongoac_count_options_t *options,
                                                mongoac_error_t *error);
 
+.. important::
+
+   This function is a :ref:`progress function <progress-functions>`.
+
 Description
 -----------
 
@@ -28,6 +32,7 @@ This function may return the following errors:
 
 - Invalid Argument (mongoac): ``coll`` is null.
 - Invalid Argument (mongoac): ``filter`` is null or invalid BSON.
+- Client-Side Error (bson): ``filter`` could not be deserialized.
 - Server-Side Error (server, rust): the server returned an error.
 - Client-Side Error (rust): the requested operation failed.
 

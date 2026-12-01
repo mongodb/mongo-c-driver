@@ -12,7 +12,7 @@ from config_generator.etc.utils import bash_exec
 TAG = 'mongoac'
 
 MATRIX = [
-    ('rhel8-latest', 'gcc', None),
+    ('rhel9-latest', 'gcc', None),
 ]
 
 
@@ -46,6 +46,11 @@ def make_task(distro_name: str, compiler: str, arch: str | None) -> EvgTask:
                     test -x cmake-build/src/libmongoac/test/test-libmongoac
                     test -f cmake-build/src/libmongoac/Debug/libmongoac.so
                 """,
+            ),
+            bash_exec(
+                command_type=EvgCommandType.TEST,
+                working_dir='mongoc',
+                script='.evergreen/scripts/build-mongoac-examples.sh',
             ),
             expansions_update(
                 updates=[

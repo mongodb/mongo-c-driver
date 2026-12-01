@@ -16,6 +16,10 @@ Synopsis
                                                const mongoac_run_command_options_t *options,
                                                mongoac_error_t *error);
 
+.. important::
+
+   This function is a :ref:`progress function <progress-functions>`.
+
 Description
 -----------
 
@@ -30,7 +34,7 @@ This function may return the following errors:
 - Invalid Argument (mongoac): ``command`` is null or invalid BSON.
 - Server-Side Error (server, rust): the server returned an error.
 - Client-Side Error (rust): the requested operation failed.
-- Client-Side Error (bson): the server reply contained invalid BSON.
+- Client-Side Error (bson): the command response could not be serialized.
 
 .. seealso::
 

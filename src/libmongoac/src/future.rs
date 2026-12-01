@@ -13,13 +13,19 @@
 // limitations under the License.
 
 use crate::bson::BsonViewT;
+use crate::client::ClientT;
+use crate::client_session::ClientSessionT;
+use crate::cursor::CursorT;
+use crate::delete_result::DeleteResultT;
 use crate::error::{ErrorCodeT, ErrorT};
+use crate::insert_many_result::InsertManyResultT;
 use crate::insert_one_result::InsertOneResultT;
 use crate::private::macros::*;
 use crate::runtime::{RuntimeAware, RuntimeT};
+use crate::update_result::UpdateResultT;
 
 use mongodb::bson::RawDocumentBuf;
-use mongodb::results::InsertOneResult;
+use mongodb::results::{DeleteResult, InsertManyResult, InsertOneResult, UpdateResult};
 
 use parking_lot::Mutex;
 use tokio::task::{JoinError, JoinHandle};
@@ -79,6 +85,70 @@ pub extern "C" fn mongoac_future_get_bson(future: *const FutureT, error: *mut Er
 }
 
 #[unsafe(no_mangle)]
+pub extern "C" fn mongoac_future_get_client(
+    future: *const FutureT,
+    error: *mut ErrorT,
+) -> *const ClientT {
+    let error = safe_optional_error_as_mut!(error);
+    let future = safe_as_ref_with_error!(future, error);
+
+    safe_ptr_from_ref!(safe_result!(future.get_client(), error), ClientT)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn mongoac_future_get_client_session(
+    future: *const FutureT,
+    error: *mut ErrorT,
+) -> *const ClientSessionT {
+    let error = safe_optional_error_as_mut!(error);
+    let future = safe_as_ref_with_error!(future, error);
+
+    safe_ptr_from_ref!(
+        safe_result!(future.get_client_session(), error),
+        ClientSessionT
+    )
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn mongoac_future_get_cursor(
+    future: *const FutureT,
+    error: *mut ErrorT,
+) -> *const CursorT {
+    let error = safe_optional_error_as_mut!(error);
+    let future = safe_as_ref_with_error!(future, error);
+
+    safe_ptr_from_ref!(safe_result!(future.get_cursor(), error), CursorT)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn mongoac_future_get_delete_result(
+    future: *const FutureT,
+    error: *mut ErrorT,
+) -> *const DeleteResultT {
+    let error = safe_optional_error_as_mut!(error);
+    let future = safe_as_ref_with_error!(future, error);
+
+    safe_ptr_from_ref!(
+        safe_result!(future.get_delete_result(), error),
+        DeleteResult
+    )
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn mongoac_future_get_insert_many_result(
+    future: *const FutureT,
+    error: *mut ErrorT,
+) -> *const InsertManyResultT {
+    let error = safe_optional_error_as_mut!(error);
+    let future = safe_as_ref_with_error!(future, error);
+
+    safe_ptr_from_ref!(
+        safe_result!(future.get_insert_many_result(), error),
+        InsertManyResult
+    )
+}
+
+#[unsafe(no_mangle)]
 pub extern "C" fn mongoac_future_get_insert_one_result(
     future: *const FutureT,
     error: *mut ErrorT,
@@ -86,7 +156,23 @@ pub extern "C" fn mongoac_future_get_insert_one_result(
     let error = safe_optional_error_as_mut!(error);
     let future = safe_as_ref_with_error!(future, error);
 
-    std::ptr::from_ref(safe_result!(future.get_insert_one_result(), error)).cast()
+    safe_ptr_from_ref!(
+        safe_result!(future.get_insert_one_result(), error),
+        InsertOneResult
+    )
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn mongoac_future_get_optional_bson(
+    future: *const FutureT,
+    error: *mut ErrorT,
+) -> BsonViewT {
+    let error = safe_optional_error_as_mut!(error);
+    let future = safe_as_ref_with_error!(future, error);
+
+    safe_result!(future.get_optional_bson(), error)
+        .as_ref()
+        .map_or(BsonViewT::default(), Into::into)
 }
 
 #[unsafe(no_mangle)]
@@ -95,6 +181,20 @@ pub extern "C" fn mongoac_future_get_uint64(future: *const FutureT, error: *mut 
     let future = safe_as_ref_with_error!(future, error);
 
     *safe_result!(future.get_uint64(), error)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn mongoac_future_get_update_result(
+    future: *const FutureT,
+    error: *mut ErrorT,
+) -> *const UpdateResultT {
+    let error = safe_optional_error_as_mut!(error);
+    let future = safe_as_ref_with_error!(future, error);
+
+    safe_ptr_from_ref!(
+        safe_result!(future.get_update_result(), error),
+        UpdateResult
+    )
 }
 
 #[unsafe(no_mangle)]
@@ -136,12 +236,40 @@ impl FutureT {
         self.get::<RawDocumentBuf>("bson")
     }
 
+    fn get_client(&self) -> Result<&ClientT, ErrorT> {
+        self.get::<ClientT>("client")
+    }
+
+    fn get_client_session(&self) -> Result<&ClientSessionT, ErrorT> {
+        self.get::<ClientSessionT>("client_session")
+    }
+
+    fn get_cursor(&self) -> Result<&CursorT, ErrorT> {
+        self.get::<CursorT>("cursor")
+    }
+
+    fn get_delete_result(&self) -> Result<&DeleteResult, ErrorT> {
+        self.get::<DeleteResult>("delete_result")
+    }
+
+    fn get_insert_many_result(&self) -> Result<&InsertManyResult, ErrorT> {
+        self.get::<InsertManyResult>("insert_many_result")
+    }
+
     fn get_insert_one_result(&self) -> Result<&InsertOneResult, ErrorT> {
         self.get::<InsertOneResult>("insert_one_result")
     }
 
+    fn get_optional_bson(&self) -> Result<&Option<RawDocumentBuf>, ErrorT> {
+        self.get::<Option<RawDocumentBuf>>("optional_bson")
+    }
+
     fn get_uint64(&self) -> Result<&u64, ErrorT> {
         self.get::<u64>("uint64")
+    }
+
+    fn get_update_result(&self) -> Result<&UpdateResult, ErrorT> {
+        self.get::<UpdateResult>("update_result")
     }
 
     fn get_void(&self) -> Result<&(), ErrorT> {
