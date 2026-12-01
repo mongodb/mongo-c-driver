@@ -3063,9 +3063,11 @@ TEST_CASE("aggregate", "[mongoac][collection]") {
         (void)from_mongoac(mongoac_database_run_command(db, nullptr, to_mongoac(insert.get()), nullptr, error));
         REQUIRE_MONGOAC_ERROR_OK(error);
 
+        auto const set = REQUIRE_MAKE_UNIQUE(R"({"$set": {"matched": {"$lt": ["$_id", 3]}}})"_bson, &bson_destroy);
+        auto const match = REQUIRE_MAKE_UNIQUE(R"({"$match": {"matched": true}})"_bson, &bson_destroy);
         auto const sort = REQUIRE_MAKE_UNIQUE(R"({"$sort": {"_id": 1}})"_bson, &bson_destroy);
-        auto const match = REQUIRE_MAKE_UNIQUE(R"({"$match": {"_id": {"$lt": 3}}})"_bson, &bson_destroy);
-        auto const pipeline = to_array<mongoac_bson_view_t>({to_mongoac(sort.get()), to_mongoac(match.get())});
+        auto const pipeline =
+            to_array<mongoac_bson_view_t>({to_mongoac(set.get()), to_mongoac(match.get()), to_mongoac(sort.get())});
 
         auto const cursor_owner = REQUIRE_MAKE_UNIQUE(
             mongoac_collection_aggregate(coll, nullptr, {pipeline.data(), pipeline.size()}, nullptr, error),
@@ -3180,9 +3182,11 @@ TEST_CASE("aggregate_async", "[mongoac][collection]") {
         (void)from_mongoac(mongoac_database_run_command(db, nullptr, to_mongoac(insert.get()), nullptr, error));
         REQUIRE_MONGOAC_ERROR_OK(error);
 
+        auto const set = REQUIRE_MAKE_UNIQUE(R"({"$set": {"matched": {"$lt": ["$_id", 3]}}})"_bson, &bson_destroy);
+        auto const match = REQUIRE_MAKE_UNIQUE(R"({"$match": {"matched": true}})"_bson, &bson_destroy);
         auto const sort = REQUIRE_MAKE_UNIQUE(R"({"$sort": {"_id": 1}})"_bson, &bson_destroy);
-        auto const match = REQUIRE_MAKE_UNIQUE(R"({"$match": {"_id": {"$lt": 3}}})"_bson, &bson_destroy);
-        auto const pipeline = to_array<mongoac_bson_view_t>({to_mongoac(sort.get()), to_mongoac(match.get())});
+        auto const pipeline =
+            to_array<mongoac_bson_view_t>({to_mongoac(set.get()), to_mongoac(match.get()), to_mongoac(sort.get())});
 
         auto const future_owner = REQUIRE_MAKE_UNIQUE(
             mongoac_collection_aggregate_async(coll, nullptr, {pipeline.data(), pipeline.size()}, nullptr),

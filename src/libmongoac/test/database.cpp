@@ -1095,10 +1095,11 @@ TEST_CASE("aggregate", "[mongoac][database]") {
     SECTION("basic") {
         auto const stage1 =
             REQUIRE_MAKE_UNIQUE(R"({"$documents": [{"_id": 3}, {"_id": 1}, {"_id": 2}]})"_bson, &bson_destroy);
-        auto const stage2 = REQUIRE_MAKE_UNIQUE(R"({"$sort": {"_id": 1}})"_bson, &bson_destroy);
-        auto const stage3 = REQUIRE_MAKE_UNIQUE(R"({"$match": {"_id": {"$lt": 3}}})"_bson, &bson_destroy);
+        auto const stage2 = REQUIRE_MAKE_UNIQUE(R"({"$set": {"matched": {"$lt": ["$_id", 3]}}})"_bson, &bson_destroy);
+        auto const stage3 = REQUIRE_MAKE_UNIQUE(R"({"$match": {"matched": true}})"_bson, &bson_destroy);
+        auto const stage4 = REQUIRE_MAKE_UNIQUE(R"({"$sort": {"_id": 1}})"_bson, &bson_destroy);
         auto const pipeline = to_array<mongoac_bson_view_t>(
-            {to_mongoac(stage1.get()), to_mongoac(stage2.get()), to_mongoac(stage3.get())});
+            {to_mongoac(stage1.get()), to_mongoac(stage2.get()), to_mongoac(stage3.get()), to_mongoac(stage4.get())});
 
         auto const cursor_owner = REQUIRE_MAKE_UNIQUE(
             mongoac_database_aggregate(db, nullptr, {pipeline.data(), pipeline.size()}, nullptr, error),
@@ -1211,10 +1212,11 @@ TEST_CASE("aggregate_async", "[mongoac][database]") {
     SECTION("basic") {
         auto const stage1 =
             REQUIRE_MAKE_UNIQUE(R"({"$documents": [{"_id": 3}, {"_id": 1}, {"_id": 2}]})"_bson, &bson_destroy);
-        auto const stage2 = REQUIRE_MAKE_UNIQUE(R"({"$sort": {"_id": 1}})"_bson, &bson_destroy);
-        auto const stage3 = REQUIRE_MAKE_UNIQUE(R"({"$match": {"_id": {"$lt": 3}}})"_bson, &bson_destroy);
+        auto const stage2 = REQUIRE_MAKE_UNIQUE(R"({"$set": {"matched": {"$lt": ["$_id", 3]}}})"_bson, &bson_destroy);
+        auto const stage3 = REQUIRE_MAKE_UNIQUE(R"({"$match": {"matched": true}})"_bson, &bson_destroy);
+        auto const stage4 = REQUIRE_MAKE_UNIQUE(R"({"$sort": {"_id": 1}})"_bson, &bson_destroy);
         auto const pipeline = to_array<mongoac_bson_view_t>(
-            {to_mongoac(stage1.get()), to_mongoac(stage2.get()), to_mongoac(stage3.get())});
+            {to_mongoac(stage1.get()), to_mongoac(stage2.get()), to_mongoac(stage3.get()), to_mongoac(stage4.get())});
 
         auto const future_owner = REQUIRE_MAKE_UNIQUE(
             mongoac_database_aggregate_async(db, nullptr, {pipeline.data(), pipeline.size()}, nullptr),
