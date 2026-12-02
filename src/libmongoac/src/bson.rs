@@ -15,7 +15,7 @@
 use crate::private::macros::*;
 use crate::private::safety::{AsSafeRef, AsSafeRefs};
 
-use mongodb::bson::{RawDocument, RawDocumentBuf};
+use mongodb::bson::{Bson, RawBsonRef, RawDocument, RawDocumentBuf};
 
 #[repr(C)]
 #[derive(Clone, Copy, Default)]
@@ -77,7 +77,7 @@ impl AsSafeRef for BsonViewT {
         (self.ptr, self.len)
     }
 
-    fn validate(bytes: &[Self::Element]) -> Result<&Self::T, mongodb::bson::error::Error> {
+    fn validate(bytes: &[Self::Element]) -> mongodb::bson::error::Result<&Self::T> {
         RawDocument::from_bytes(bytes)
     }
 }
@@ -110,5 +110,24 @@ impl From<Vec<RawDocumentBuf>> for BsonArrayT {
             ptr: raw.cast(),
             len: raw.len(),
         }
+    }
+}
+
+/// A BSON value type (bvt) in the form: `{"v": <value>}`.
+#[derive(serde::Serialize)]
+pub(crate) struct BsonValueType<'a> {
+    v: &'a Bson,
+}
+
+impl BsonValueType<'_> {
+    pub(crate) fn serialize(v: &Bson) -> mongodb::bson::error::Result<RawDocumentBuf> {
+        // RUST-2565: replace with `rawdoc!` once an optimal conversion path from `&Bson` is supported.
+        mongodb::bson::serialize_to_raw_document_buf(&BsonValueType { v })
+    }
+
+    pub(crate) fn deserialize(
+        doc: &RawDocument,
+    ) -> mongodb::bson::error::Result<Option<RawBsonRef<'_>>> {
+        doc.get("v")
     }
 }
