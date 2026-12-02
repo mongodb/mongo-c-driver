@@ -359,6 +359,18 @@ TEST_CASE("set_comment", "[mongoac][run_cursor_command_options]") {
         CHECK(from_mongoac(mongoac_run_cursor_command_options_get_comment_string(options)) == "abc");
     }
 
+    SECTION("null value type") {
+        auto const comment_owner = REQUIRE_MAKE_UNIQUE(R"({"v": null})"_bson, &bson_destroy);
+        mongoac_run_cursor_command_options_set_comment(options, to_mongoac(comment_owner.get()), error);
+        REQUIRE_MONGOAC_ERROR_OK(error);
+
+        auto const v = from_mongoac(mongoac_run_cursor_command_options_get_comment(options, error));
+        CHECK_MONGOAC_ERROR_OK(error);
+        auto const doc = REQUIRE_BSON_STATIC(v);
+        auto const value = REQUIRE_BSON_ITER_FIND(doc, "v");
+        CHECK(bson_iter_type(&value) == BSON_TYPE_NULL);
+    }
+
     SECTION("invalid BSON") {
         std::uint8_t const bytes = {};
         mongoac_run_cursor_command_options_set_comment(options, {&bytes, 1u}, error);
