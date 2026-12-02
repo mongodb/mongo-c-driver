@@ -10,7 +10,7 @@ Synopsis
 
    #include <mongoac/collection.h>
 
-   mongoac_update_result_t *mongoac_collection_update_many_document(const mongoac_collection_t *collection,
+   mongoac_update_result_t *mongoac_collection_update_many_document(const mongoac_collection_t *coll,
                                                                     mongoac_client_session_t *session,
                                                                     mongoac_bson_view_t filter,
                                                                     mongoac_bson_view_t update,
@@ -33,7 +33,7 @@ Errors
 
 This function may return the following errors:
 
-- Invalid Argument (mongoac): ``collection`` is null.
+- Invalid Argument (mongoac): ``coll`` is null.
 - Invalid Argument (mongoac): ``filter`` is null or invalid BSON.
 - Invalid Argument (mongoac): ``update`` is null or invalid BSON.
 - Client-Side Error (bson): ``filter`` could not be deserialized.

@@ -12,6 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+use crate::aggregate_options::AggregateOptionsT;
 use crate::bson::{BsonT, BsonViewArrayT, BsonViewT};
 use crate::client::ClientT;
 use crate::client_session::ClientSessionT;
@@ -40,9 +41,9 @@ use crate::update_result::UpdateResultT;
 use mongodb::Collection;
 use mongodb::bson::{Document, RawDocument, RawDocumentBuf};
 use mongodb::options::{
-    CountOptions, DeleteOptions, DropCollectionOptions, EstimatedDocumentCountOptions,
-    FindOneOptions, FindOptions, InsertManyOptions, InsertOneOptions, ReplaceOptions,
-    UpdateModifications, UpdateOptions,
+    AggregateOptions, CountOptions, DeleteOptions, DropCollectionOptions,
+    EstimatedDocumentCountOptions, FindOneOptions, FindOptions, InsertManyOptions,
+    InsertOneOptions, ReplaceOptions, UpdateModifications, UpdateOptions,
 };
 use mongodb::results::{DeleteResult, InsertManyResult, InsertOneResult, UpdateResult};
 
@@ -70,6 +71,41 @@ pub extern "C" fn mongoac_collection_get_client(coll: *const CollectionT) -> *mu
 #[unsafe(no_mangle)]
 pub extern "C" fn mongoac_collection_get_name(coll: *const CollectionT) -> StringViewT {
     safe_as_ref!(coll).get_name().into()
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn mongoac_collection_aggregate(
+    coll: *const CollectionT,
+    session: *mut ClientSessionT,
+    pipeline: BsonViewArrayT,
+    options: *const AggregateOptionsT,
+    error: *mut ErrorT,
+) -> *mut CursorT {
+    let error = safe_optional_error_as_mut!(error);
+    let coll = safe_as_ref_with_error!(coll, error);
+    let session = safe_optional_as_mut!(session);
+    let pipeline = safe_bson_view_array_with_error!(pipeline, error);
+    let options = safe_optional_as_ref!(options);
+
+    safe_into_raw!(safe_result!(
+        coll.aggregate(session, pipeline, options),
+        error
+    ))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn mongoac_collection_aggregate_async(
+    coll: *const CollectionT,
+    session: *mut ClientSessionT,
+    pipeline: BsonViewArrayT,
+    options: *const AggregateOptionsT,
+) -> *mut FutureT {
+    let coll = safe_as_ref!(coll);
+    let session = safe_optional_as_mut!(session);
+    let pipeline = safe_bson_view_array!(pipeline);
+    let options = safe_optional_as_ref!(options);
+
+    safe_into_raw!(coll.aggregate_async(session, pipeline, options))
 }
 
 #[unsafe(no_mangle)]
@@ -106,66 +142,66 @@ pub extern "C" fn mongoac_collection_count_documents_async(
 
 #[unsafe(no_mangle)]
 pub extern "C" fn mongoac_collection_delete_many(
-    collection: *const CollectionT,
+    coll: *const CollectionT,
     session: *mut ClientSessionT,
     filter: BsonViewT,
     options: *const DeleteOptionsT,
     error: *mut ErrorT,
 ) -> *mut DeleteResultT {
     let error = safe_optional_error_as_mut!(error);
-    let collection = safe_as_ref_with_error!(collection, error);
+    let coll = safe_as_ref_with_error!(coll, error);
     let session = safe_optional_as_mut!(session);
     let filter = safe_bson_view_with_error!(filter, error);
     let options = safe_optional_as_ref!(options);
 
-    safe_into_raw!(safe_result!(collection.delete_many(session, filter, options), error).into())
+    safe_into_raw!(safe_result!(coll.delete_many(session, filter, options), error).into())
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn mongoac_collection_delete_many_async(
-    collection: *const CollectionT,
+    coll: *const CollectionT,
     session: *mut ClientSessionT,
     filter: BsonViewT,
     options: *const DeleteOptionsT,
 ) -> *mut FutureT {
-    let collection = safe_as_ref!(collection);
+    let coll = safe_as_ref!(coll);
     let session = safe_optional_as_mut!(session);
     let filter = safe_bson_view!(filter);
     let options = safe_optional_as_ref!(options);
 
-    safe_into_raw!(collection.delete_many_async(session, filter, options))
+    safe_into_raw!(coll.delete_many_async(session, filter, options))
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn mongoac_collection_delete_one(
-    collection: *const CollectionT,
+    coll: *const CollectionT,
     session: *mut ClientSessionT,
     filter: BsonViewT,
     options: *const DeleteOptionsT,
     error: *mut ErrorT,
 ) -> *mut DeleteResultT {
     let error = safe_optional_error_as_mut!(error);
-    let collection = safe_as_ref_with_error!(collection, error);
+    let coll = safe_as_ref_with_error!(coll, error);
     let session = safe_optional_as_mut!(session);
     let filter = safe_bson_view_with_error!(filter, error);
     let options = safe_optional_as_ref!(options);
 
-    safe_into_raw!(safe_result!(collection.delete_one(session, filter, options), error).into())
+    safe_into_raw!(safe_result!(coll.delete_one(session, filter, options), error).into())
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn mongoac_collection_delete_one_async(
-    collection: *const CollectionT,
+    coll: *const CollectionT,
     session: *mut ClientSessionT,
     filter: BsonViewT,
     options: *const DeleteOptionsT,
 ) -> *mut FutureT {
-    let collection = safe_as_ref!(collection);
+    let coll = safe_as_ref!(coll);
     let session = safe_optional_as_mut!(session);
     let filter = safe_bson_view!(filter);
     let options = safe_optional_as_ref!(options);
 
-    safe_into_raw!(collection.delete_one_async(session, filter, options))
+    safe_into_raw!(coll.delete_one_async(session, filter, options))
 }
 
 #[unsafe(no_mangle)]
@@ -222,140 +258,137 @@ pub extern "C" fn mongoac_collection_estimated_document_count_async(
 
 #[unsafe(no_mangle)]
 pub extern "C" fn mongoac_collection_find(
-    collection: *const CollectionT,
+    coll: *const CollectionT,
     session: *mut ClientSessionT,
     filter: BsonViewT,
     options: *const FindOptionsT,
     error: *mut ErrorT,
 ) -> *mut CursorT {
     let error = safe_optional_error_as_mut!(error);
-    let collection = safe_as_ref_with_error!(collection, error);
+    let coll = safe_as_ref_with_error!(coll, error);
     let session = safe_optional_as_mut!(session);
     let filter = safe_bson_view_with_error!(filter, error);
     let options = safe_optional_as_ref!(options);
 
-    safe_into_raw!(safe_result!(
-        collection.find(session, filter, options),
-        error
-    ))
+    safe_into_raw!(safe_result!(coll.find(session, filter, options), error))
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn mongoac_collection_find_async(
-    collection: *const CollectionT,
+    coll: *const CollectionT,
     session: *mut ClientSessionT,
     filter: BsonViewT,
     options: *const FindOptionsT,
 ) -> *mut FutureT {
-    let collection = safe_as_ref!(collection);
+    let coll = safe_as_ref!(coll);
     let session = safe_optional_as_mut!(session);
     let filter = safe_bson_view!(filter);
     let options = safe_optional_as_ref!(options);
 
-    safe_into_raw!(collection.find_async(session, filter, options))
+    safe_into_raw!(coll.find_async(session, filter, options))
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn mongoac_collection_find_one(
-    collection: *const CollectionT,
+    coll: *const CollectionT,
     session: *mut ClientSessionT,
     filter: BsonViewT,
     options: *const FindOneOptionsT,
     error: *mut ErrorT,
 ) -> BsonT {
     let error = safe_optional_error_as_mut!(error);
-    let collection = safe_as_ref_with_error!(collection, error);
+    let coll = safe_as_ref_with_error!(coll, error);
     let session = safe_optional_as_mut!(session);
     let filter = safe_bson_view_with_error!(filter, error);
     let options = safe_optional_as_ref!(options);
 
-    safe_result!(collection.find_one(session, filter, options), error)
+    safe_result!(coll.find_one(session, filter, options), error)
         .map(Into::into)
         .unwrap_or_default()
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn mongoac_collection_find_one_async(
-    collection: *const CollectionT,
+    coll: *const CollectionT,
     session: *mut ClientSessionT,
     filter: BsonViewT,
     options: *const FindOneOptionsT,
 ) -> *mut FutureT {
-    let collection = safe_as_ref!(collection);
+    let coll = safe_as_ref!(coll);
     let session = safe_optional_as_mut!(session);
     let filter = safe_bson_view!(filter);
     let options = safe_optional_as_ref!(options);
 
-    safe_into_raw!(collection.find_one_async(session, filter, options))
+    safe_into_raw!(coll.find_one_async(session, filter, options))
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn mongoac_collection_insert_many(
-    collection: *const CollectionT,
+    coll: *const CollectionT,
     session: *mut ClientSessionT,
     docs: BsonViewArrayT,
     options: *const InsertManyOptionsT,
     error: *mut ErrorT,
 ) -> *mut InsertManyResultT {
     let error = safe_optional_error_as_mut!(error);
-    let collection = safe_as_ref_with_error!(collection, error);
+    let coll = safe_as_ref_with_error!(coll, error);
     let session = safe_optional_as_mut!(session);
     let docs = safe_bson_view_array_with_error!(docs, error);
     let options = safe_optional_as_ref!(options);
 
-    safe_into_raw!(safe_result!(collection.insert_many(session, docs, options), error).into())
+    safe_into_raw!(safe_result!(coll.insert_many(session, docs, options), error).into())
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn mongoac_collection_insert_many_async(
-    collection: *const CollectionT,
+    coll: *const CollectionT,
     session: *mut ClientSessionT,
     docs: BsonViewArrayT,
     options: *const InsertManyOptionsT,
 ) -> *mut FutureT {
-    let collection = safe_as_ref!(collection);
+    let coll = safe_as_ref!(coll);
     let session = safe_optional_as_mut!(session);
     let docs = safe_bson_view_array!(docs);
     let options = safe_optional_as_ref!(options);
 
-    safe_into_raw!(collection.insert_many_async(session, docs, options))
+    safe_into_raw!(coll.insert_many_async(session, docs, options))
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn mongoac_collection_insert_one(
-    collection: *const CollectionT,
+    coll: *const CollectionT,
     session: *mut ClientSessionT,
     doc: BsonViewT,
     options: *const InsertOneOptionsT,
     error: *mut ErrorT,
 ) -> *mut InsertOneResultT {
     let error = safe_optional_error_as_mut!(error);
-    let collection = safe_as_ref_with_error!(collection, error);
+    let coll = safe_as_ref_with_error!(coll, error);
     let session = safe_optional_as_mut!(session);
     let doc = safe_bson_view_with_error!(doc, error);
     let options = safe_optional_as_ref!(options);
 
-    safe_into_raw!(safe_result!(collection.insert_one(session, doc, options), error).into())
+    safe_into_raw!(safe_result!(coll.insert_one(session, doc, options), error).into())
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn mongoac_collection_insert_one_async(
-    collection: *const CollectionT,
+    coll: *const CollectionT,
     session: *mut ClientSessionT,
     doc: BsonViewT,
     options: *const InsertOneOptionsT,
 ) -> *mut FutureT {
-    let collection = safe_as_ref!(collection);
+    let coll = safe_as_ref!(coll);
     let session = safe_optional_as_mut!(session);
     let doc = safe_bson_view!(doc);
     let options = safe_optional_as_ref!(options);
 
-    safe_into_raw!(collection.insert_one_async(session, doc, options))
+    safe_into_raw!(coll.insert_one_async(session, doc, options))
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn mongoac_collection_replace_one(
-    collection: *const CollectionT,
+    coll: *const CollectionT,
     session: *mut ClientSessionT,
     filter: BsonViewT,
     replacement: BsonViewT,
@@ -363,7 +396,7 @@ pub extern "C" fn mongoac_collection_replace_one(
     error: *mut ErrorT,
 ) -> *mut UpdateResultT {
     let error = safe_optional_error_as_mut!(error);
-    let collection = safe_as_ref_with_error!(collection, error);
+    let coll = safe_as_ref_with_error!(coll, error);
     let session = safe_optional_as_mut!(session);
     let filter = safe_bson_view_with_error!(filter, error);
     let replacement = safe_bson_view_with_error!(replacement, error);
@@ -371,7 +404,7 @@ pub extern "C" fn mongoac_collection_replace_one(
 
     safe_into_raw!(
         safe_result!(
-            collection.replace_one(session, filter, replacement, options),
+            coll.replace_one(session, filter, replacement, options),
             error
         )
         .into()
@@ -380,24 +413,24 @@ pub extern "C" fn mongoac_collection_replace_one(
 
 #[unsafe(no_mangle)]
 pub extern "C" fn mongoac_collection_replace_one_async(
-    collection: *const CollectionT,
+    coll: *const CollectionT,
     session: *mut ClientSessionT,
     filter: BsonViewT,
     replacement: BsonViewT,
     options: *const ReplaceOptionsT,
 ) -> *mut FutureT {
-    let collection = safe_as_ref!(collection);
+    let coll = safe_as_ref!(coll);
     let session = safe_optional_as_mut!(session);
     let filter = safe_bson_view!(filter);
     let replacement = safe_bson_view!(replacement);
     let options = safe_optional_as_ref!(options);
 
-    safe_into_raw!(collection.replace_one_async(session, filter, replacement, options))
+    safe_into_raw!(coll.replace_one_async(session, filter, replacement, options))
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn mongoac_collection_update_many_document(
-    collection: *const CollectionT,
+    coll: *const CollectionT,
     session: *mut ClientSessionT,
     filter: BsonViewT,
     update: BsonViewT,
@@ -405,7 +438,7 @@ pub extern "C" fn mongoac_collection_update_many_document(
     error: *mut ErrorT,
 ) -> *mut UpdateResultT {
     let error = safe_optional_error_as_mut!(error);
-    let collection = safe_as_ref_with_error!(collection, error);
+    let coll = safe_as_ref_with_error!(coll, error);
     let session = safe_optional_as_mut!(session);
     let filter = safe_bson_view_with_error!(filter, error);
     let update = safe_bson_view_with_error!(update, error);
@@ -413,7 +446,7 @@ pub extern "C" fn mongoac_collection_update_many_document(
 
     safe_into_raw!(
         safe_result!(
-            collection.update_many_document(session, filter, update, options),
+            coll.update_many_document(session, filter, update, options),
             error
         )
         .into()
@@ -422,24 +455,24 @@ pub extern "C" fn mongoac_collection_update_many_document(
 
 #[unsafe(no_mangle)]
 pub extern "C" fn mongoac_collection_update_many_document_async(
-    collection: *const CollectionT,
+    coll: *const CollectionT,
     session: *mut ClientSessionT,
     filter: BsonViewT,
     update: BsonViewT,
     options: *const UpdateOptionsT,
 ) -> *mut FutureT {
-    let collection = safe_as_ref!(collection);
+    let coll = safe_as_ref!(coll);
     let session = safe_optional_as_mut!(session);
     let filter = safe_bson_view!(filter);
     let update = safe_bson_view!(update);
     let options = safe_optional_as_ref!(options);
 
-    safe_into_raw!(collection.update_many_document_async(session, filter, update, options))
+    safe_into_raw!(coll.update_many_document_async(session, filter, update, options))
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn mongoac_collection_update_many_pipeline(
-    collection: *const CollectionT,
+    coll: *const CollectionT,
     session: *mut ClientSessionT,
     filter: BsonViewT,
     pipeline: BsonViewArrayT,
@@ -447,7 +480,7 @@ pub extern "C" fn mongoac_collection_update_many_pipeline(
     error: *mut ErrorT,
 ) -> *mut UpdateResultT {
     let error = safe_optional_error_as_mut!(error);
-    let collection = safe_as_ref_with_error!(collection, error);
+    let coll = safe_as_ref_with_error!(coll, error);
     let session = safe_optional_as_mut!(session);
     let filter = safe_bson_view_with_error!(filter, error);
     let pipeline = safe_bson_view_array_with_error!(pipeline, error);
@@ -455,7 +488,7 @@ pub extern "C" fn mongoac_collection_update_many_pipeline(
 
     safe_into_raw!(
         safe_result!(
-            collection.update_many_pipeline(session, filter, pipeline, options),
+            coll.update_many_pipeline(session, filter, pipeline, options),
             error
         )
         .into()
@@ -464,24 +497,24 @@ pub extern "C" fn mongoac_collection_update_many_pipeline(
 
 #[unsafe(no_mangle)]
 pub extern "C" fn mongoac_collection_update_many_pipeline_async(
-    collection: *const CollectionT,
+    coll: *const CollectionT,
     session: *mut ClientSessionT,
     filter: BsonViewT,
     pipeline: BsonViewArrayT,
     options: *const UpdateOptionsT,
 ) -> *mut FutureT {
-    let collection = safe_as_ref!(collection);
+    let coll = safe_as_ref!(coll);
     let session = safe_optional_as_mut!(session);
     let filter = safe_bson_view!(filter);
     let pipeline = safe_bson_view_array!(pipeline);
     let options = safe_optional_as_ref!(options);
 
-    safe_into_raw!(collection.update_many_pipeline_async(session, filter, pipeline, options))
+    safe_into_raw!(coll.update_many_pipeline_async(session, filter, pipeline, options))
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn mongoac_collection_update_one_document(
-    collection: *const CollectionT,
+    coll: *const CollectionT,
     session: *mut ClientSessionT,
     filter: BsonViewT,
     update: BsonViewT,
@@ -489,7 +522,7 @@ pub extern "C" fn mongoac_collection_update_one_document(
     error: *mut ErrorT,
 ) -> *mut UpdateResultT {
     let error = safe_optional_error_as_mut!(error);
-    let collection = safe_as_ref_with_error!(collection, error);
+    let coll = safe_as_ref_with_error!(coll, error);
     let session = safe_optional_as_mut!(session);
     let filter = safe_bson_view_with_error!(filter, error);
     let update = safe_bson_view_with_error!(update, error);
@@ -497,7 +530,7 @@ pub extern "C" fn mongoac_collection_update_one_document(
 
     safe_into_raw!(
         safe_result!(
-            collection.update_one_document(session, filter, update, options),
+            coll.update_one_document(session, filter, update, options),
             error
         )
         .into()
@@ -506,24 +539,24 @@ pub extern "C" fn mongoac_collection_update_one_document(
 
 #[unsafe(no_mangle)]
 pub extern "C" fn mongoac_collection_update_one_document_async(
-    collection: *const CollectionT,
+    coll: *const CollectionT,
     session: *mut ClientSessionT,
     filter: BsonViewT,
     update: BsonViewT,
     options: *const UpdateOptionsT,
 ) -> *mut FutureT {
-    let collection = safe_as_ref!(collection);
+    let coll = safe_as_ref!(coll);
     let session = safe_optional_as_mut!(session);
     let filter = safe_bson_view!(filter);
     let update = safe_bson_view!(update);
     let options = safe_optional_as_ref!(options);
 
-    safe_into_raw!(collection.update_one_document_async(session, filter, update, options))
+    safe_into_raw!(coll.update_one_document_async(session, filter, update, options))
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn mongoac_collection_update_one_pipeline(
-    collection: *const CollectionT,
+    coll: *const CollectionT,
     session: *mut ClientSessionT,
     filter: BsonViewT,
     pipeline: BsonViewArrayT,
@@ -531,7 +564,7 @@ pub extern "C" fn mongoac_collection_update_one_pipeline(
     error: *mut ErrorT,
 ) -> *mut UpdateResultT {
     let error = safe_optional_error_as_mut!(error);
-    let collection = safe_as_ref_with_error!(collection, error);
+    let coll = safe_as_ref_with_error!(coll, error);
     let session = safe_optional_as_mut!(session);
     let filter = safe_bson_view_with_error!(filter, error);
     let pipeline = safe_bson_view_array_with_error!(pipeline, error);
@@ -539,7 +572,7 @@ pub extern "C" fn mongoac_collection_update_one_pipeline(
 
     safe_into_raw!(
         safe_result!(
-            collection.update_one_pipeline(session, filter, pipeline, options),
+            coll.update_one_pipeline(session, filter, pipeline, options),
             error
         )
         .into()
@@ -548,19 +581,19 @@ pub extern "C" fn mongoac_collection_update_one_pipeline(
 
 #[unsafe(no_mangle)]
 pub extern "C" fn mongoac_collection_update_one_pipeline_async(
-    collection: *const CollectionT,
+    coll: *const CollectionT,
     session: *mut ClientSessionT,
     filter: BsonViewT,
     pipeline: BsonViewArrayT,
     options: *const UpdateOptionsT,
 ) -> *mut FutureT {
-    let collection = safe_as_ref!(collection);
+    let coll = safe_as_ref!(coll);
     let session = safe_optional_as_mut!(session);
     let filter = safe_bson_view!(filter);
     let pipeline = safe_bson_view_array!(pipeline);
     let options = safe_optional_as_ref!(options);
 
-    safe_into_raw!(collection.update_one_pipeline_async(session, filter, pipeline, options))
+    safe_into_raw!(coll.update_one_pipeline_async(session, filter, pipeline, options))
 }
 
 #[unsafe(no_mangle)]
@@ -600,6 +633,60 @@ impl CollectionT {
     #[must_use]
     fn get_name(&self) -> &str {
         self.inner.name()
+    }
+
+    fn aggregate(
+        &self,
+        session: Option<&mut ClientSessionT>,
+        pipeline: Vec<&RawDocument>,
+        options: Option<&AggregateOptionsT>,
+    ) -> Result<CursorT, ErrorT> {
+        let pipeline = pipeline
+            .into_iter()
+            .map(Document::try_from)
+            .collect::<Result<Vec<_>, _>>()?;
+
+        self.runtime.block_on(async {
+            cursor_session_op!(
+                self.inner
+                    .aggregate(pipeline)
+                    .with_type::<RawDocumentBuf>()
+                    .with_options(options.map(Into::into)),
+                session,
+                self.runtime.downgrade()
+            )
+        })
+    }
+
+    fn aggregate_async(
+        &self,
+        session: Option<&mut ClientSessionT>,
+        pipeline: Vec<&RawDocument>,
+        options: Option<&AggregateOptionsT>,
+    ) -> FutureT {
+        let coll = self.inner.clone();
+        let runtime = self.runtime.downgrade();
+        let session = session.map(|s| s.clone());
+        let pipeline = pipeline
+            .into_iter()
+            .map(ToOwned::to_owned)
+            .collect::<Vec<_>>();
+        let options: Option<AggregateOptions> = options.map(Into::into);
+
+        self.spawn::<CursorT>(async move {
+            let pipeline = pipeline
+                .into_iter()
+                .map(Document::try_from)
+                .collect::<Result<Vec<_>, _>>()?;
+
+            cursor_session_op!(
+                coll.aggregate(pipeline)
+                    .with_type::<RawDocumentBuf>()
+                    .with_options(options),
+                session,
+                runtime
+            )
+        })
     }
 
     fn count_documents(
@@ -1149,7 +1236,6 @@ impl CollectionT {
         })
     }
 
-    // TODO: aggregate
     // TODO: create_index
     // TODO: create_indexes
     // TODO: create_search_index
