@@ -10,7 +10,7 @@ Synopsis
 
    #include <mongoac/collection.h>
 
-   mongoac_future_t *mongoac_collection_replace_one_async(const mongoac_collection_t *collection,
+   mongoac_future_t *mongoac_collection_replace_one_async(const mongoac_collection_t *coll,
                                                           mongoac_client_session_t *session,
                                                           mongoac_bson_view_t filter,
                                                           mongoac_bson_view_t replacement,
@@ -21,7 +21,7 @@ Description
 
 Async equivalent to :symbol:`mongoac_collection_replace_one()`.
 
-When ``collection`` is null, returns ``NULL``.
+When ``coll`` is null, returns ``NULL``.
 
 When ``filter`` is null or invalid BSON, returns ``NULL``.
 

@@ -10,7 +10,7 @@ Synopsis
 
    #include <mongoac/collection.h>
 
-   mongoac_insert_many_result_t *mongoac_collection_insert_many(const mongoac_collection_t *collection,
+   mongoac_insert_many_result_t *mongoac_collection_insert_many(const mongoac_collection_t *coll,
                                                                 mongoac_client_session_t *session,
                                                                 mongoac_bson_view_array_t docs,
                                                                 const mongoac_insert_many_options_t *options,
@@ -32,7 +32,7 @@ Errors
 
 This function may return the following errors:
 
-- Invalid Argument (mongoac): ``collection`` is null.
+- Invalid Argument (mongoac): ``coll`` is null.
 - Invalid Argument (mongoac): ``docs`` is null.
 - Invalid Argument (mongoac): a document in ``docs`` is null or invalid BSON.
 - Server-Side Error (server, rust): the server returned an error.
