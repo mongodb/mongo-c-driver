@@ -210,7 +210,12 @@ fn configure(name: &str, config: &mut cbindgen::Config) {
             "insert_many_result" => &["mongoac/bson.h", "mongoac/error-fwd.h", "stdint.h"],
             "insert_one_options" => &[],
             "insert_one_result" => &["mongoac/bson.h", "mongoac/error-fwd.h"],
-            "read_preference" => &["stdbool.h", "stdint.h"],
+            "read_preference" => &[
+                "mongoac/bson.h",
+                "mongoac/error-fwd.h",
+                "stdbool.h",
+                "stdint.h",
+            ],
             "replace_options" => &[],
             "run_command_options" => &["mongoac/read_preference-fwd.h"],
             "run_cursor_command_options" => &[
