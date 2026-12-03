@@ -19,6 +19,7 @@
 #include <bson/bson_t.h>
 
 #include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <optional>
 #include <string>
@@ -36,12 +37,25 @@ namespace mongoac::test {
 #endif
 
 MONGOAC_TEST_DISABLE_IGNORED_ATTRIBUTES_GCC_PUSH();
+
 using unique_bson_ptr = std::unique_ptr<bson_t, void (*)(bson_t*)>;
+
+struct bson_array_deleter {
+    std::uintptr_t len = {};
+
+    void operator()(mongoac_bson_t const* ptr) const noexcept {
+        mongoac_bson_array_destroy({ptr, len});
+    }
+};
+using unique_bson_array_ptr = std::unique_ptr<mongoac_bson_t const[], bson_array_deleter>;
 
 mongoac_bson_view_t to_mongoac(bson_t const* bson);
 
 unique_bson_ptr from_mongoac(mongoac_bson_t const& bson);
 unique_bson_ptr from_mongoac(mongoac_bson_t&& bson);
+
+unique_bson_array_ptr from_mongoac(mongoac_bson_array_t const& bson) = delete;
+unique_bson_array_ptr from_mongoac(mongoac_bson_array_t&& bson);
 
 std::optional<bson_t> to_bson(unique_bson_ptr const& bson);
 std::optional<bson_t> to_bson(unique_bson_ptr&& bson) = delete;

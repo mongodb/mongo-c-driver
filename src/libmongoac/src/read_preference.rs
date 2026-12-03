@@ -12,9 +12,12 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+use crate::bson::{BsonT, BsonViewT};
+use crate::error::ErrorT;
 use crate::private::macros::*;
 
-use mongodb::options::{ReadPreference, ReadPreferenceOptions};
+use mongodb::bson::serialize_to_raw_document_buf;
+use mongodb::options::{ReadPreference, ReadPreferenceOptions, TagSet};
 
 use num_enum::{FromPrimitive, IntoPrimitive};
 use std::time::Duration;
@@ -90,6 +93,34 @@ pub extern "C" fn mongoac_read_preference_get_mode(
 }
 
 #[unsafe(no_mangle)]
+pub extern "C" fn mongoac_read_preference_get_tag_sets_get_as_document(
+    read_preference: *const ReadPreferenceT,
+    index: usize,
+    error: *mut ErrorT,
+) -> BsonT {
+    let error = safe_optional_error_as_mut!(error);
+    let read_preference = safe_as_ref_with_error!(read_preference, error);
+
+    let Some(tag_set) = read_preference
+        .get_tag_sets()
+        .and_then(|sets| sets.get(index))
+    else {
+        return BsonT::default();
+    };
+
+    safe_result!(serialize_to_raw_document_buf(tag_set), error).into()
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn mongoac_read_preference_get_tag_sets_len(
+    read_preference: *const ReadPreferenceT,
+) -> usize {
+    safe_optional_as_ref!(read_preference)
+        .and_then(ReadPreferenceT::get_tag_sets)
+        .map_or(usize::default(), <[_]>::len)
+}
+
+#[unsafe(no_mangle)]
 pub extern "C" fn mongoac_read_preference_set_max_staleness_from_secs(
     read_preference: *mut ReadPreferenceT,
     v: u64,
@@ -126,11 +157,66 @@ pub extern "C" fn mongoac_read_preference_set_mode(
     };
 }
 
-// TODO: tag sets (CDRIVER-6442)
+#[unsafe(no_mangle)]
+pub extern "C" fn mongoac_read_preference_set_tag_sets_none(read_preference: *mut ReadPreferenceT) {
+    if let Some(options) = safe_as_mut!(read_preference)
+        .get_options_as_mut()
+        .and_then(Option::as_mut)
+    {
+        options.tag_sets = None;
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn mongoac_read_preference_set_tag_sets_push_document(
+    read_preference: *mut ReadPreferenceT,
+    v: BsonViewT,
+    error: *mut ErrorT,
+) {
+    let error = safe_optional_error_as_mut!(error);
+    let read_preference = safe_as_mut_with_error!(read_preference, error);
+
+    if v.ptr.is_null() {
+        read_preference.set_tag_sets_push(TagSet::new());
+        return;
+    }
+
+    let v = safe_bson_view_with_error!(v, error);
+
+    let mut tag_set = TagSet::new();
+    for (i, element) in v.iter().enumerate() {
+        let (key, value) = match element {
+            Ok(v) => v,
+            Err(e) => {
+                crate::private::safety::invalid_argument(
+                    error,
+                    format!("tag set element at index {i}: {e}"),
+                );
+                return;
+            }
+        };
+
+        let Some(value) = value.as_str() else {
+            crate::private::safety::invalid_argument(
+                error,
+                format!("tag set element at index {i}: must be a string"),
+            );
+            return;
+        };
+
+        tag_set.insert(key.to_string(), value.to_string());
+    }
+    read_preference.set_tag_sets_push(tag_set);
+}
 
 impl ReadPreferenceT {
     fn get_max_staleness(&self) -> Option<Duration> {
         self.get_options_as_ref().and_then(|v| v.max_staleness)
+    }
+
+    fn get_tag_sets(&self) -> Option<&[TagSet]> {
+        self.get_options_as_ref()
+            .and_then(|v| v.tag_sets.as_deref())
     }
 
     fn get_options_as_mut(&mut self) -> Option<&mut Option<ReadPreferenceOptions>> {
@@ -155,9 +241,19 @@ impl ReadPreferenceT {
         }
     }
 
-    fn set_max_staleness(&mut self, max_staleness: Option<Duration>) {
+    fn set_max_staleness(&mut self, v: Option<Duration>) {
         if let Some(options) = self.get_options_as_mut() {
-            options.get_or_insert_default().max_staleness = max_staleness;
+            options.get_or_insert_default().max_staleness = v;
+        }
+    }
+
+    fn set_tag_sets_push(&mut self, tag_set: TagSet) {
+        if let Some(options) = self.get_options_as_mut() {
+            options
+                .get_or_insert_default()
+                .tag_sets
+                .get_or_insert_default()
+                .push(tag_set);
         }
     }
 

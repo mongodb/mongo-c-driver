@@ -64,6 +64,10 @@ unique_bson_ptr from_mongoac(mongoac_bson_t&& bson) {
     return ret;
 }
 
+unique_bson_array_ptr from_mongoac(mongoac_bson_array_t&& bson) {
+    return unique_bson_array_ptr{bson.ptr, bson_array_deleter{bson.len}};
+}
+
 std::optional<bson_t> to_bson(unique_bson_ptr const& bson) {
     return to_bson(to_mongoac(bson.get()));
 }
