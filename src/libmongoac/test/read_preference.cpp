@@ -487,6 +487,7 @@ TEST_CASE("set_tag_sets_push_document", "[mongoac][read_preference]") {
         {
             auto const e1_owner =
                 from_mongoac(mongoac_read_preference_get_tag_sets_get_as_document(read_preference, 1u, error));
+            CHECK_MONGOAC_ERROR_OK(error);
             CHECK(e1_owner == nullptr);
         }
 
@@ -521,6 +522,7 @@ TEST_CASE("set_tag_sets_push_document", "[mongoac][read_preference]") {
         {
             auto const e2_owner =
                 from_mongoac(mongoac_read_preference_get_tag_sets_get_as_document(read_preference, 2u, error));
+            CHECK_MONGOAC_ERROR_OK(error);
             CHECK(e2_owner == nullptr);
         }
     }
