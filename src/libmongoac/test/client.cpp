@@ -34,6 +34,7 @@
 #include <catch2/generators/catch_generators_range.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 
+#include <algorithm>
 #include <cstdint>
 #include <string_view>
 
@@ -263,6 +264,91 @@ TEST_CASE("get_default_database", "[mongoac][client]") {
 
         auto const db = make_unique(mongoac_client_get_default_database(client), &mongoac_database_destroy);
         CHECK(db.get() == nullptr);
+    }
+}
+
+TEST_CASE("list_database_names", "[mongoac][client]") {
+    auto const error_owner = REQUIRE_MAKE_UNIQUE(mongoac_error_new(), &mongoac_error_destroy);
+    auto const error = error_owner.get();
+
+    SECTION("null client") {
+        CHECK(mongoac_client_list_database_names(nullptr, nullptr, nullptr, error).ptr == nullptr);
+        CHECK_MONGOAC_ERROR_INVALID_ARGUMENT(error);
+    }
+
+    SECTION("basic") {
+        auto const client_owner =
+            REQUIRE_MAKE_UNIQUE(mongoac_client_new_with_uri_str(default_uri(), nullptr), &mongoac_client_destroy);
+        auto const client = client_owner.get();
+        auto const db_owner = REQUIRE_MAKE_UNIQUE(
+            mongoac_client_get_database(client, "mongoac_client_list_database_names"_sv, nullptr),
+            &mongoac_database_destroy);
+        auto const db = db_owner.get();
+
+        // Start from a known state.
+        mongoac_database_drop(db, nullptr, nullptr, error);
+        REQUIRE_MONGOAC_ERROR_OK(error);
+
+        mongoac_database_create_collection(db, nullptr, "coll"_sv, nullptr, error);
+        REQUIRE_MONGOAC_ERROR_OK(error);
+
+        auto const names = mongoac_client_list_database_names(client, nullptr, nullptr, error);
+        REQUIRE_MONGOAC_ERROR_OK(error);
+        REQUIRE(names.ptr != nullptr);
+
+        auto const end = names.ptr + names.len;
+        CHECK(std::find_if(names.ptr, end, [](mongoac_string_t const name) {
+                  return std::string_view(name.ptr, name.len) == "mongoac_client_list_database_names";
+              }) != end);
+
+        mongoac_string_array_destroy(names);
+    }
+}
+
+TEST_CASE("list_database_names_async", "[mongoac][client]") {
+    auto const error_owner = REQUIRE_MAKE_UNIQUE(mongoac_error_new(), &mongoac_error_destroy);
+    auto const error = error_owner.get();
+
+    SECTION("null client") {
+        auto const future =
+            make_unique(mongoac_client_list_database_names_async(nullptr, nullptr, nullptr), &mongoac_future_destroy);
+        CHECK(future.get() == nullptr);
+    }
+
+    SECTION("basic") {
+        auto const client_owner =
+            REQUIRE_MAKE_UNIQUE(mongoac_client_new_with_uri_str(default_uri(), nullptr), &mongoac_client_destroy);
+        auto const client = client_owner.get();
+        auto const db_owner = REQUIRE_MAKE_UNIQUE(
+            mongoac_client_get_database(client, "mongoac_client_list_database_names_async"_sv, nullptr),
+            &mongoac_database_destroy);
+        auto const db = db_owner.get();
+
+        // Start from a known state.
+        mongoac_database_drop(db, nullptr, nullptr, error);
+        REQUIRE_MONGOAC_ERROR_OK(error);
+
+        mongoac_database_create_collection(db, nullptr, "coll"_sv, nullptr, error);
+        REQUIRE_MONGOAC_ERROR_OK(error);
+
+        auto const future_owner = REQUIRE_MAKE_UNIQUE(
+            mongoac_client_list_database_names_async(client, nullptr, nullptr), &mongoac_future_destroy);
+        auto const future = future_owner.get();
+
+        {
+            auto const runtime = REQUIRE_MAKE_UNIQUE(mongoac_client_get_runtime(client), &mongoac_runtime_destroy);
+            mongoac_runtime_block_on(runtime.get(), future, error);
+            CHECK_MONGOAC_ERROR_OK(error);
+        }
+
+        auto const names = mongoac_future_get_string_array(future, error);
+        REQUIRE_MONGOAC_ERROR_OK(error);
+        REQUIRE(names.ptr != nullptr);
+
+        auto const end = names.ptr + names.len;
+        CHECK(std::find_if(names.ptr, end, [](mongoac_string_view_t const name) {
+                  return from_mongoac(name) == "mongoac_client_list_database_names_async";
+              }) != end);
     }
 }
 

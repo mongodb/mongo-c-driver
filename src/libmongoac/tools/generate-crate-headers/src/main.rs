@@ -155,6 +155,7 @@ fn configure(name: &str, config: &mut cbindgen::Config) {
                 "mongoac/database-fwd.h",
                 "mongoac/error-fwd.h",
                 "mongoac/future-fwd.h",
+                "mongoac/list_databases_options-fwd.h",
                 "mongoac/runtime-fwd.h",
                 "mongoac/session_options-fwd.h",
                 "mongoac/string.h",
