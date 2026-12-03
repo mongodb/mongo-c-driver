@@ -21,7 +21,7 @@ use crate::private::macros::*;
 use crate::read_preference::ReadPreferenceT;
 use crate::string::StringViewT;
 
-use mongodb::bson::{Bson, RawDocumentBuf};
+use mongodb::bson::{Bson, RawBsonRef};
 use mongodb::options::{CursorType, ReadPreference, RunCursorCommandOptions, SelectionCriteria};
 
 #[derive(Clone)]
@@ -68,12 +68,11 @@ pub extern "C" fn mongoac_run_cursor_command_options_get_comment(
     let error = safe_optional_error_as_mut!(error);
     let options = safe_as_ref_with_error!(options, error);
 
-    let doc = match &options.0.comment {
-        Some(v) => mongodb::bson::doc! {"v": v.clone()},
-        None => return BsonT::default(),
+    let Some(value) = &options.0.comment else {
+        return BsonT::default();
     };
 
-    safe_result!(RawDocumentBuf::try_from(doc), error).into()
+    safe_result_bvt!(value, error)
 }
 
 #[unsafe(no_mangle)]
@@ -174,14 +173,9 @@ pub extern "C" fn mongoac_run_cursor_command_options_set_comment(
 ) {
     let error = safe_optional_error_as_mut!(error);
     let options = safe_as_mut_with_error!(options, error);
-    let v = safe_bson_view_with_error!(v, error);
+    let v = safe_bvt_with_error!(v, error);
 
-    let Some(v) = safe_result!(v.get("v"), error) else {
-        crate::private::safety::invalid_argument(error, "missing field 'v'");
-        return;
-    };
-
-    options.0.comment = Some(safe_result!(v.try_into(), error));
+    safe_result!(options.set_comment(v), error);
 }
 
 #[unsafe(no_mangle)]
@@ -253,6 +247,13 @@ pub extern "C" fn mongoac_run_cursor_command_options_set_read_preference(
 }
 
 // TODO: CDRIVER-6396: server_selector (`SelectionCriteria::Predicate`)
+
+impl RunCursorCommandOptionsT {
+    fn set_comment(&mut self, value: RawBsonRef<'_>) -> mongodb::bson::error::Result<()> {
+        self.0.comment = Some(value.try_into()?);
+        Ok(())
+    }
+}
 
 impl From<&RunCursorCommandOptionsT> for RunCursorCommandOptions {
     fn from(value: &RunCursorCommandOptionsT) -> Self {

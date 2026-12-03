@@ -16,7 +16,6 @@ use crate::bson::BsonT;
 use crate::error::ErrorT;
 use crate::private::macros::*;
 
-use mongodb::bson::RawDocumentBuf;
 use mongodb::results::UpdateResult;
 
 #[derive(Clone)]
@@ -66,8 +65,7 @@ pub extern "C" fn mongoac_update_result_get_upserted_id(
         return BsonT::default();
     };
 
-    let doc = mongodb::bson::doc! { "v": id.clone() };
-    safe_result!(RawDocumentBuf::try_from(doc), error).into()
+    safe_result_bvt!(id, error)
 }
 
 impl From<UpdateResult> for UpdateResultT {

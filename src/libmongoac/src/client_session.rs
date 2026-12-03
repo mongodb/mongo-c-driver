@@ -50,7 +50,7 @@ pub extern "C" fn mongoac_client_session_get_id(
     let error = safe_optional_error_as_mut!(error);
     let session = safe_as_ref_with_error!(session, error);
 
-    safe_result!(RawDocumentBuf::try_from(&session.id), error).into()
+    safe_result!(session.get_id(), error).into()
 }
 
 // TODO: abort_transaction
@@ -69,6 +69,10 @@ impl ClientSessionT {
         let state = Arc::new(Mutex::new(session));
 
         Self { state, id }
+    }
+
+    fn get_id(&self) -> mongodb::bson::error::Result<RawDocumentBuf> {
+        RawDocumentBuf::try_from(&self.id)
     }
 
     /// This lock acquisition is unlikely to be contended given normal usage patterns.
