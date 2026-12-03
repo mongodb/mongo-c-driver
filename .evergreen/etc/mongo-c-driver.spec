@@ -27,7 +27,7 @@
 
 Name:      mongo-c-driver
 Summary:   Client library written in C for MongoDB
-Version:   2.5.7
+Version:   2.5.10
 Release:   1%{?dist}
 # See THIRD_PARTY_NOTICES
 License:   Apache-2.0 AND ISC AND MIT AND Zlib
@@ -272,6 +272,15 @@ exit $ret
 
 
 %changelog
+* Thu Nov 26 2026 Remi Collet <remi@remirepo.net> - 2.5.10-1
+- update to 2.5.10
+
+* Tue Nov 24 2026 Remi Collet <remi@remirepo.net> - 2.5.9-1
+- update to 2.5.9
+
+* Wed Nov  4 2026 Remi Collet <remi@remirepo.net> - 2.5.8-1
+- update to 2.5.8
+
 * Tue Oct 27 2026 Remi Collet <remi@remirepo.net> - 2.5.7-1
 - update to 2.5.7
 
