@@ -33,7 +33,6 @@
 
 #include <cstdint>
 #include <string_view>
-#include <unordered_map>
 
 using mongoac::test::from_mongoac;
 using mongoac::test::make_unique;
