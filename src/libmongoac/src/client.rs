@@ -296,9 +296,9 @@ impl RuntimeAware for ClientT {
 fn with_driver_info<Fn>(
     mut opts: ClientOptions,
     new_with_options: Fn,
-) -> Result<Client, mongodb::error::Error>
+) -> mongodb::error::Result<Client>
 where
-    Fn: FnOnce(ClientOptions) -> Result<Client, mongodb::error::Error>,
+    Fn: FnOnce(ClientOptions) -> mongodb::error::Result<Client>,
 {
     // Save user driver info to append after mongoac's driver info.
     let user_driver_info = opts.driver_info.take();

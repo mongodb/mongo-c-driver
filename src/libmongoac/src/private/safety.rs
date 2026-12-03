@@ -307,6 +307,39 @@ macro_rules! safe_result {
     }};
 }
 
+/// Safely serialize the BSON value type into an owning `BsonT` of the form `{"v": <value>}`.
+///
+/// When the value cannot be serialized, set `error` and early-return from the function via
+/// `return Default::default();`.
+///
+/// Usage:
+///
+/// ```rust
+/// fn example(v: Bson, error: Option<&mut ErrorT>) -> R {
+///     let res: BsonT = safe_result_bvt!(&v, error);
+///
+///     let doc = safe_bson_view!(BsonViewT { ptr: res.ptr, len: res.len });
+///     assert_eq!(doc.get("v").ok().flatten().and_then(|raw| Bson::try_from(raw).ok()), Some(v));
+///
+///     mongoac_bson_destroy(res);
+/// }
+/// ```
+///
+/// Preconditions:
+///
+/// - When `Some(e) = error`, `e` is in its default state (cleared).
+#[macro_export]
+macro_rules! safe_result_bvt {
+    ($v:expr, $error:expr) => {{
+        let v: &mongodb::bson::Bson = $v;
+
+        $crate::bson::BsonT::from($crate::safe_result!(
+            $crate::bson::BsonValueType::serialize(v),
+            $error
+        ))
+    }};
+}
+
 /// Safely convert the optional raw error pointer into a mutable reference.
 ///
 /// When `ptr` is null, returns `None`.
@@ -637,6 +670,40 @@ macro_rules! safe_bson_view_array_with_error {
             Ok(v) => v,
             Err(e) => {
                 $crate::private::safety::invalid_argument($error, e.message(stringify!($arr)));
+                return Default::default();
+            }
+        }
+    }};
+}
+
+/// Safely return the `"v"` field of the `BsonViewT` as a `RawBsonRef<'_>` (BSON value type).
+///
+/// When `bson.ptr` is null, `bson` contains invalid BSON, or `"v"` is missing, set `error` and early-return from the
+/// function via `return Default::default();`.
+///
+/// Usage:
+///
+/// ```rust
+/// fn example(bson: BsonViewT, error: Option<&mut ErrorT>) -> R {
+///     let res: RawBsonRef<'_> = safe_bvt_with_error!(bson, error);
+///
+///     let doc = safe_bson_view!(bson);
+///     assert_eq!(doc.get("v").ok().flatten(), Some(res));
+/// }
+/// ```
+///
+/// Preconditions:
+///
+/// - Same as [`crate::safe_bson_view_with_error!`].
+#[macro_export]
+macro_rules! safe_bvt_with_error {
+    ($bson:expr, $error:expr) => {{
+        let bson: &mongodb::bson::RawDocument = $crate::safe_bson_view_with_error!($bson, $error);
+
+        match $crate::safe_result!($crate::bson::BsonValueType::deserialize(bson), $error) {
+            Some(v) => v,
+            None => {
+                $crate::private::safety::invalid_argument($error, "missing field 'v'");
                 return Default::default();
             }
         }

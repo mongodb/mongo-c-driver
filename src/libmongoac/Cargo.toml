@@ -44,6 +44,10 @@ version = "*"
 [dependencies.num_enum]
 version = "*"
 
+[dependencies.serde]
+version = "*"
+features = ["derive"]
+
 [dependencies.strum]
 version = "*"
 features = ["derive"]
