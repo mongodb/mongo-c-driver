@@ -31,6 +31,7 @@
 #include <catch2/generators/catch_generators_range.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 
+#include <cstddef>
 #include <cstdint>
 #include <string_view>
 
@@ -41,6 +42,7 @@ using mongoac::test::to_bson;
 using mongoac::test::operator""_bson;
 using mongoac::test::as_json;
 using mongoac::test::to_mongoac;
+using mongoac::test::unique_bson_ptr;
 
 namespace {
 
@@ -437,7 +439,17 @@ TEST_CASE("set_tag_sets_push_document", "[mongoac][read_preference]") {
     }
 
     SECTION("primary") {
-        mongoac_read_preference_set_tag_sets_push_document(read_preference, {}, error);
+        auto const tag_sets = to_array<unique_bson_ptr>({
+            {nullptr, &bson_destroy},
+            REQUIRE_MAKE_UNIQUE(R"({"key1": "value1"})"_bson, &bson_destroy),
+        });
+
+        static constexpr auto len = tag_sets.size();
+        auto const idx = GENERATE(range<std::size_t>(0u, len));
+        CAPTURE(idx);
+        auto const tag_set = tag_sets[idx].get();
+
+        mongoac_read_preference_set_tag_sets_push_document(read_preference, to_mongoac(tag_set), error);
         CHECK_MONGOAC_ERROR_OK(error);
         CHECK(mongoac_read_preference_get_tag_sets_len(read_preference) == 0u);
     }
