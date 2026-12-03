@@ -84,6 +84,7 @@ fn rename_structs() -> std::collections::HashMap<String, String> {
         ("InsertManyResultT", "mongoac_insert_many_result_t"),
         ("InsertOneOptionsT", "mongoac_insert_one_options_t"),
         ("InsertOneResultT", "mongoac_insert_one_result_t"),
+        ("ListDatabasesOptionsT", "mongoac_list_databases_options_t"),
         ("ReadPreferenceT", "mongoac_read_preference_t"),
         ("ReplaceOptionsT", "mongoac_replace_options_t"),
         ("RunCommandOptionsT", "mongoac_run_command_options_t"),
@@ -210,6 +211,7 @@ fn configure(name: &str, config: &mut cbindgen::Config) {
             "insert_many_result" => &["mongoac/bson.h", "mongoac/error-fwd.h", "stdint.h"],
             "insert_one_options" => &[],
             "insert_one_result" => &["mongoac/bson.h", "mongoac/error-fwd.h"],
+            "list_databases_options" => &[],
             "read_preference" => &[
                 "mongoac/bson.h",
                 "mongoac/error-fwd.h",
