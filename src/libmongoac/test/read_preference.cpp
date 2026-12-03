@@ -447,7 +447,7 @@ TEST_CASE("set_tag_sets_push_document", "[mongoac][read_preference]") {
         CAPTURE(mode);
         mongoac_read_preference_set_mode(read_preference, mode);
 
-        // Duplicate "key2": "value2" is overwridded by "value3".
+        // Duplicate "key2": "value2" is overwritted by "value3".
         mongoac_read_preference_set_tag_sets_push_document(
             read_preference,
             to_mongoac(
