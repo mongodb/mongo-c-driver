@@ -110,3 +110,37 @@ impl From<Vec<String>> for StringArrayT {
         }
     }
 }
+
+/// Owns the storage backing a [`StringViewArrayT`].
+///
+/// The views in `views` reference the strings in `strings`, which are never mutated after construction.
+pub(crate) struct StringArrayValueT {
+    // Only accessed by `Drop`; kept to keep the backing strings alive for the views.
+    #[allow(dead_code)]
+    strings: Vec<String>,
+    views: Vec<StringViewT>,
+}
+
+impl StringArrayValueT {
+    #[must_use]
+    pub(crate) fn new(strings: Vec<String>) -> Self {
+        let views = strings
+            .iter()
+            .map(|s| StringViewT::from(s.as_str()))
+            .collect();
+
+        Self { strings, views }
+    }
+
+    #[must_use]
+    pub(crate) fn as_view_array(&self) -> StringViewArrayT {
+        StringViewArrayT {
+            ptr: self.views.as_ptr(),
+            len: self.views.len(),
+        }
+    }
+}
+
+// SAFETY: `views` only references data owned by `strings`, which is never mutated after construction.
+unsafe impl Send for StringArrayValueT {}
+unsafe impl Sync for StringArrayValueT {}
