@@ -73,7 +73,6 @@ When the mode is set to "primary", all fields are reset to ``None``.
     mongoac_read_preference_get_max_staleness_as_secs
     mongoac_read_preference_get_max_staleness_is_none
     mongoac_read_preference_get_mode
-    mongoac_read_preference_get_tag_sets_as_documents
     mongoac_read_preference_get_tag_sets_get_as_document
     mongoac_read_preference_get_tag_sets_len
 

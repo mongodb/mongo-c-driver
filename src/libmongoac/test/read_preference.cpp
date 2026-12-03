@@ -213,35 +213,6 @@ TEST_CASE("get_tag_sets_len", "[mongoac][read_preference]") {
     }
 }
 
-TEST_CASE("get_tag_sets_as_documents", "[mongoac][read_preference]") {
-    auto const error_owner = REQUIRE_MAKE_UNIQUE(mongoac_error_new(), &mongoac_error_destroy);
-    auto const error = error_owner.get();
-
-    SECTION("null") {
-        auto const result = from_mongoac(mongoac_read_preference_get_tag_sets_as_documents(nullptr, error));
-        CHECK_MONGOAC_ERROR_INVALID_ARGUMENT(error);
-        CHECK(result == nullptr);
-        CHECK(result.get_deleter().len == std::uintptr_t{}); // Default::default()
-    }
-
-    SECTION("none") {
-        auto const v = GENERATE(from_range(mode_cases));
-
-        CAPTURE(v);
-
-        auto const read_preference_owner =
-            REQUIRE_MAKE_UNIQUE(mongoac_read_preference_new(), &mongoac_read_preference_destroy);
-        auto const read_preference = read_preference_owner.get();
-
-        mongoac_read_preference_set_mode(read_preference, v);
-
-        auto const result = from_mongoac(mongoac_read_preference_get_tag_sets_as_documents(read_preference, error));
-        CHECK_MONGOAC_ERROR_OK(error);
-        CHECK(result == nullptr);
-        CHECK(result.get_deleter().len == 0u);
-    }
-}
-
 TEST_CASE("set_max_staleness_from_secs", "[mongoac][read_preference]") {
     SECTION("null") {
         mongoac_read_preference_set_max_staleness_from_secs(nullptr, 123);
@@ -375,12 +346,6 @@ TEST_CASE("set_tag_sets_none", "[mongoac][read_preference]") {
             mongoac_read_preference_set_tag_sets_none(read_preference);
             CHECK(mongoac_read_preference_get_tag_sets_len(read_preference) == 0u);
         }
-
-        auto const result = mongoac_read_preference_get_tag_sets_as_documents(read_preference, error);
-        CHECK_MONGOAC_ERROR_OK(error);
-        CHECK(result.ptr == nullptr);
-        CHECK(result.len == 0u);
-        mongoac_bson_array_destroy(result);
     }
 }
 
@@ -494,38 +459,24 @@ TEST_CASE("set_tag_sets_push_document", "[mongoac][read_preference]") {
         CHECK(mongoac_read_preference_get_tag_sets_len(read_preference) == 1);
 
         {
-            auto const tag_sets =
-                from_mongoac(mongoac_read_preference_get_tag_sets_as_documents(read_preference, error));
-            CHECK_MONGOAC_ERROR_OK(error);
-            REQUIRE(tag_sets != nullptr);
-            REQUIRE(tag_sets.get_deleter().len == 1u);
+            auto const e0_owner =
+                from_mongoac(mongoac_read_preference_get_tag_sets_get_as_document(read_preference, 0u, error));
+            auto const e0 = e0_owner.get();
+            REQUIRE(e0 != nullptr);
+            CAPTURE(as_json(*e0));
+            REQUIRE(bson_count_keys(e0) == 2);
 
-            {
-                auto const tag_set_owner = from_mongoac(tag_sets[0]);
-                auto const tag_set = tag_set_owner.get();
-                REQUIRE(tag_set != nullptr);
-                CAPTURE(as_json(*tag_set));
-                REQUIRE(bson_count_keys(tag_set) == 2);
+            auto const key1_iter = REQUIRE_BSON_ITER_FIND(*e0, "key1");
+            auto const key2_iter = REQUIRE_BSON_ITER_FIND(*e0, "key2");
 
-                auto const key1_iter = REQUIRE_BSON_ITER_FIND(*tag_set, "key1");
-                auto const key2_iter = REQUIRE_BSON_ITER_FIND(*tag_set, "key2");
+            CHECK_THAT(bson_iter_utf8(&key1_iter, nullptr), Catch::Matchers::Equals("value1"));
+            CHECK_THAT(bson_iter_utf8(&key2_iter, nullptr), Catch::Matchers::Equals("value3"));
+        }
 
-                CHECK_THAT(bson_iter_utf8(&key1_iter, nullptr), Catch::Matchers::Equals("value1"));
-                CHECK_THAT(bson_iter_utf8(&key2_iter, nullptr), Catch::Matchers::Equals("value3"));
-
-                auto const e0_owner =
-                    from_mongoac(mongoac_read_preference_get_tag_sets_get_as_document(read_preference, 0u, error));
-                auto const e0 = e0_owner.get();
-                REQUIRE(e0 != nullptr);
-                CAPTURE(as_json(*e0));
-                CHECK(bson_equal(tag_set, e0));
-            }
-
-            {
-                auto const e1 =
-                    from_mongoac(mongoac_read_preference_get_tag_sets_get_as_document(read_preference, 1u, error));
-                CHECK(e1 == nullptr);
-            }
+        {
+            auto const e1_owner =
+                from_mongoac(mongoac_read_preference_get_tag_sets_get_as_document(read_preference, 1u, error));
+            CHECK(e1_owner == nullptr);
         }
 
         mongoac_read_preference_set_tag_sets_push_document(read_preference, {}, error);
@@ -533,47 +484,33 @@ TEST_CASE("set_tag_sets_push_document", "[mongoac][read_preference]") {
         CHECK(mongoac_read_preference_get_tag_sets_len(read_preference) == 2);
 
         {
-            auto const tag_sets =
-                from_mongoac(mongoac_read_preference_get_tag_sets_as_documents(read_preference, error));
-            CHECK_MONGOAC_ERROR_OK(error);
-            REQUIRE(tag_sets != nullptr);
-            REQUIRE(tag_sets.get_deleter().len == 2u);
+            auto const e0_owner =
+                from_mongoac(mongoac_read_preference_get_tag_sets_get_as_document(read_preference, 0u, error));
+            auto const e0 = e0_owner.get();
+            REQUIRE(e0 != nullptr);
+            CAPTURE(as_json(*e0));
+            REQUIRE(bson_count_keys(e0) == 2);
 
-            {
-                auto const tag_set_owner = from_mongoac(tag_sets[0]);
-                auto const tag_set = tag_set_owner.get();
-                REQUIRE(tag_set != nullptr);
-                CAPTURE(as_json(*tag_set));
-                REQUIRE(bson_count_keys(tag_set) == 2);
+            auto const key1_iter = REQUIRE_BSON_ITER_FIND(*e0, "key1");
+            auto const key2_iter = REQUIRE_BSON_ITER_FIND(*e0, "key2");
 
-                auto const key1_iter = REQUIRE_BSON_ITER_FIND(*tag_set, "key1");
-                auto const key2_iter = REQUIRE_BSON_ITER_FIND(*tag_set, "key2");
+            CHECK_THAT(bson_iter_utf8(&key1_iter, nullptr), Catch::Matchers::Equals("value1"));
+            CHECK_THAT(bson_iter_utf8(&key2_iter, nullptr), Catch::Matchers::Equals("value3"));
+        }
 
-                CHECK_THAT(bson_iter_utf8(&key1_iter, nullptr), Catch::Matchers::Equals("value1"));
-                CHECK_THAT(bson_iter_utf8(&key2_iter, nullptr), Catch::Matchers::Equals("value3"));
+        {
+            auto const e1_owner =
+                from_mongoac(mongoac_read_preference_get_tag_sets_get_as_document(read_preference, 1u, error));
+            auto const e1 = e1_owner.get();
+            REQUIRE(e1 != nullptr);
+            CAPTURE(as_json(*e1));
+            REQUIRE(bson_count_keys(e1) == 0);
+        }
 
-                auto const e0_owner =
-                    from_mongoac(mongoac_read_preference_get_tag_sets_get_as_document(read_preference, 0u, error));
-                auto const e0 = e0_owner.get();
-                REQUIRE(e0 != nullptr);
-                CAPTURE(as_json(*e0));
-                CHECK(bson_equal(tag_set, e0));
-            }
-
-            {
-                auto const tag_set_owner = from_mongoac(tag_sets[1]);
-                auto const tag_set = tag_set_owner.get();
-                REQUIRE(tag_set != nullptr);
-                CAPTURE(as_json(*tag_set));
-                REQUIRE(bson_count_keys(tag_set) == 0);
-
-                auto const e0_owner =
-                    from_mongoac(mongoac_read_preference_get_tag_sets_get_as_document(read_preference, 1u, error));
-                auto const e0 = e0_owner.get();
-                REQUIRE(e0 != nullptr);
-                CAPTURE(as_json(*e0));
-                CHECK(bson_equal(tag_set, e0));
-            }
+        {
+            auto const e2_owner =
+                from_mongoac(mongoac_read_preference_get_tag_sets_get_as_document(read_preference, 2u, error));
+            CHECK(e2_owner == nullptr);
         }
     }
 }

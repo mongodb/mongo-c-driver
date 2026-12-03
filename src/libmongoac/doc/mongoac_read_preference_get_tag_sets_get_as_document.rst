@@ -36,6 +36,5 @@ This function may return the following errors:
 
 .. seealso::
 
-   | :symbol:`mongoac_read_preference_get_tag_sets_as_documents`
    | :symbol:`mongoac_read_preference_get_tag_sets_len`
    | :symbol:`mongoac_read_preference_set_tag_sets_push_document`

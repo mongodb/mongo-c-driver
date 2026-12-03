@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-use crate::bson::{BsonArrayT, BsonT, BsonViewT};
+use crate::bson::{BsonT, BsonViewT};
 use crate::error::ErrorT;
 use crate::private::macros::*;
 
@@ -118,28 +118,6 @@ pub extern "C" fn mongoac_read_preference_get_tag_sets_len(
     safe_optional_as_ref!(read_preference)
         .and_then(ReadPreferenceT::get_tag_sets)
         .map_or(usize::default(), <[_]>::len)
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn mongoac_read_preference_get_tag_sets_as_documents(
-    read_preference: *const ReadPreferenceT,
-    error: *mut ErrorT,
-) -> BsonArrayT {
-    let error = safe_optional_error_as_mut!(error);
-    let read_preference = safe_as_ref_with_error!(read_preference, error);
-
-    let Some(tag_sets) = read_preference.get_tag_sets() else {
-        return BsonArrayT::default();
-    };
-
-    safe_result!(
-        tag_sets
-            .iter()
-            .map(serialize_to_raw_document_buf)
-            .collect::<Result<Vec<_>, _>>(),
-        error
-    )
-    .into()
 }
 
 #[unsafe(no_mangle)]
