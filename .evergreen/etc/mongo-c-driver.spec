@@ -10,7 +10,7 @@
 %global gh_project   mongo-c-driver
 %global libname      libmongoc
 %global libver       1.0
-%global up_version   1.30.14
+%global up_version   1.30.17
 #global up_prever    rc0
 # disabled as require a MongoDB server
 %bcond_with          tests
@@ -275,6 +275,15 @@ exit $ret
 
 
 %changelog
+* Thu Nov 26 2026 Remi Collet <remi@remirepo.net> - 1.30.17-1
+- update to 1.30.17
+
+* Tue Nov 24 2026 Remi Collet <remi@remirepo.net> - 1.30.16-1
+- update to 1.30.16
+
+* Wed Nov  4 2026 Remi Collet <remi@remirepo.net> - 1.30.15-1
+- update to 1.30.15
+
 * Tue Oct 27 2026 Remi Collet <remi@remirepo.net> - 1.30.14-1
 - update to 1.30.14
 
