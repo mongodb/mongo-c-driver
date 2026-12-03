@@ -21,7 +21,7 @@ Appends ``v`` to the "tag sets" field of the given :symbol:`mongoac_read_prefere
 
 When ``v`` is null, an empty tag set ``{}`` is appended.
 
-When the mode is "primary", validates ``v`` but does not append it.
+When the mode is "primary", validates ``v`` (when not null) but does not append it.
 
 The key-value pairs in ``v`` are first `inserted <https://docs.rs/mongodb/latest/mongodb/options/type.TagSet.html#method.insert>`_ into a `TagSet <https://docs.rs/mongodb/latest/mongodb/options/type.TagSet.html>`_ in sequential order.
 The ``TagSet`` is then appended to the "tag sets" field.
