@@ -15,6 +15,10 @@ Synopsis
                                                              const mongoac_list_databases_options_t *options,
                                                              mongoac_error_t *error);
 
+.. important::
+
+   This function is a :ref:`progress function <progress-functions>`.
+
 Description
 -----------
 
