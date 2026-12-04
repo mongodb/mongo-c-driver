@@ -119,6 +119,10 @@ class unique_array_ptr {
     }
 };
 
+inline auto make_unique(mongoac_string_array_t array) {
+    return unique_array_ptr<mongoac_string_array_t, &mongoac_string_array_destroy>{array};
+}
+
 inline auto make_unique(mongoac_string_view_array_t array) {
     return unique_array_ptr<mongoac_string_view_array_t, &mongoac_string_view_array_destroy>{array};
 }
