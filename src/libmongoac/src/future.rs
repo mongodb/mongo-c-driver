@@ -22,7 +22,7 @@ use crate::insert_many_result::InsertManyResultT;
 use crate::insert_one_result::InsertOneResultT;
 use crate::private::macros::*;
 use crate::runtime::{RuntimeAware, RuntimeT};
-use crate::string::{StringArrayValueT, StringViewArrayT};
+use crate::string::StringViewArrayT;
 use crate::update_result::UpdateResultT;
 
 use mongodb::bson::RawDocumentBuf;
@@ -184,7 +184,7 @@ pub extern "C" fn mongoac_future_get_string_array(
     let error = safe_optional_error_as_mut!(error);
     let future = safe_as_ref_with_error!(future, error);
 
-    safe_result!(future.get_string_array(), error)
+    safe_result!(future.get_string_array(), error).into()
 }
 
 #[unsafe(no_mangle)]
@@ -276,10 +276,8 @@ impl FutureT {
         self.get::<Option<RawDocumentBuf>>("optional_bson")
     }
 
-    fn get_string_array(&self) -> Result<StringViewArrayT, ErrorT> {
-        Ok(self
-            .get::<StringArrayValueT>("string_array")?
-            .as_view_array())
+    fn get_string_array(&self) -> Result<&Vec<String>, ErrorT> {
+        self.get::<Vec<String>>("string_array")
     }
 
     fn get_uint64(&self) -> Result<&u64, ErrorT> {

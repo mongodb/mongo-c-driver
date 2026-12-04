@@ -22,7 +22,7 @@ use crate::list_databases_options::ListDatabasesOptionsT;
 use crate::private::macros::*;
 use crate::runtime::{RuntimeAware, RuntimeT};
 use crate::session_options::SessionOptionsT;
-use crate::string::{StringArrayT, StringArrayValueT, StringViewT};
+use crate::string::{StringArrayT, StringViewT};
 use crate::version::{MONGOAC_BUILD_PLATFORM, MONGOAC_VERSION_FULL};
 
 use mongodb::Client;
@@ -282,11 +282,8 @@ impl ClientT {
         let session = session.map(|s| s.clone());
         let options: Option<ListDatabasesOptions> = options.map(Into::into);
 
-        self.spawn::<StringArrayValueT>(async move {
-            let names: Vec<String> =
-                session_op!(client.list_database_names().with_options(options), session)?;
-
-            Ok(StringArrayValueT::new(names))
+        self.spawn::<Vec<String>>(async move {
+            session_op!(client.list_database_names().with_options(options), session)
         })
     }
 

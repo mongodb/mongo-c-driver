@@ -18,10 +18,12 @@ Description
 
 Obtain the :ref:`result <future-result>` of the given :symbol:`mongoac_future_t`.
 
+The returned :symbol:`mongoac_string_view_array_t` must be destroyed with :symbol:`mongoac_string_view_array_destroy()`.
+
 Lifetime
 --------
 
-The returned array and its views are valid only within the lifetime of the associated future.
+Access to the data pointed to by each :symbol:`mongoac_string_view_t` in :symbol:`mongoac_string_view_array_t` MUST be within the lifetime of the associated future.
 
 Errors
 ------
