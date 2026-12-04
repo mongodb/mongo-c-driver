@@ -18,14 +18,15 @@ use crate::database::DatabaseT;
 use crate::database_options::DatabaseOptionsT;
 use crate::error::{ErrorCodeT, ErrorT};
 use crate::future::FutureT;
+use crate::list_databases_options::ListDatabasesOptionsT;
 use crate::private::macros::*;
 use crate::runtime::{RuntimeAware, RuntimeT};
 use crate::session_options::SessionOptionsT;
-use crate::string::StringViewT;
+use crate::string::{StringArrayT, StringViewT};
 use crate::version::{MONGOAC_BUILD_PLATFORM, MONGOAC_VERSION_FULL};
 
 use mongodb::Client;
-use mongodb::options::{ClientOptions, DriverInfo, SessionOptions};
+use mongodb::options::{ClientOptions, DriverInfo, ListDatabasesOptions, SessionOptions};
 
 #[derive(Clone)]
 pub struct ClientT {
@@ -98,6 +99,34 @@ pub extern "C" fn mongoac_client_get_default_database(client: *const ClientT) ->
         Some(db) => safe_into_raw!(db),
         None => std::ptr::null_mut(),
     }
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn mongoac_client_list_database_names(
+    client: *const ClientT,
+    session: *mut ClientSessionT,
+    options: *const ListDatabasesOptionsT,
+    error: *mut ErrorT,
+) -> StringArrayT {
+    let error = safe_optional_error_as_mut!(error);
+    let client = safe_as_ref_with_error!(client, error);
+    let session = safe_optional_as_mut!(session);
+    let options = safe_optional_as_ref!(options);
+
+    safe_result!(client.list_database_names(session, options), error).into()
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn mongoac_client_list_database_names_async(
+    client: *const ClientT,
+    session: *mut ClientSessionT,
+    options: *const ListDatabasesOptionsT,
+) -> *mut FutureT {
+    let client = safe_as_ref!(client);
+    let session = safe_optional_as_mut!(session);
+    let options = safe_optional_as_ref!(options);
+
+    safe_into_raw!(client.list_database_names_async(session, options))
 }
 
 #[unsafe(no_mangle)]
@@ -227,6 +256,35 @@ impl ClientT {
             .map(|db| DatabaseT::new(&self.inner, self.runtime.clone(), db.name(), None))
     }
 
+    fn list_database_names(
+        &self,
+        session: Option<&mut ClientSessionT>,
+        options: Option<&ListDatabasesOptionsT>,
+    ) -> Result<Vec<String>, ErrorT> {
+        self.runtime.block_on(async {
+            session_op!(
+                self.inner
+                    .list_database_names()
+                    .with_options(options.map(Into::into)),
+                session
+            )
+        })
+    }
+
+    fn list_database_names_async(
+        &self,
+        session: Option<&mut ClientSessionT>,
+        options: Option<&ListDatabasesOptionsT>,
+    ) -> FutureT {
+        let client = self.inner.clone();
+        let session = session.map(|s| s.clone());
+        let options: Option<ListDatabasesOptions> = options.map(Into::into);
+
+        self.spawn::<Vec<String>>(async move {
+            session_op!(client.list_database_names().with_options(options), session)
+        })
+    }
+
     fn shutdown(&mut self) {
         let client = self.inner.clone(); // Avoid consuming `self.inner`.
 
@@ -271,7 +329,6 @@ impl ClientT {
 
     // TODO: append_metadata
     // TODO: bulk_write
-    // TODO: list_database_names
     // TODO: list_databases
     // TODO: read_concern
     // TODO: selection_criteria
