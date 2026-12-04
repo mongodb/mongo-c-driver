@@ -113,7 +113,7 @@ pub extern "C" fn mongoac_client_list_database_names(
     let session = safe_optional_as_mut!(session);
     let options = safe_optional_as_ref!(options);
 
-    safe_result!(client.list_database_names(session, options), error)
+    safe_result!(client.list_database_names(session, options), error).into()
 }
 
 #[unsafe(no_mangle)]
@@ -260,16 +260,14 @@ impl ClientT {
         &self,
         session: Option<&mut ClientSessionT>,
         options: Option<&ListDatabasesOptionsT>,
-    ) -> Result<StringArrayT, ErrorT> {
+    ) -> Result<Vec<String>, ErrorT> {
         self.runtime.block_on(async {
-            let names: Vec<String> = session_op!(
+            session_op!(
                 self.inner
                     .list_database_names()
                     .with_options(options.map(Into::into)),
                 session
-            )?;
-
-            Ok(names.into())
+            )
         })
     }
 
