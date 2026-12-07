@@ -49,6 +49,7 @@ pub mod run_cursor_command_options;
 pub mod runtime;
 pub mod session_options;
 pub mod string;
+pub mod transaction_options;
 pub mod update_options;
 pub mod update_result;
 pub mod version;

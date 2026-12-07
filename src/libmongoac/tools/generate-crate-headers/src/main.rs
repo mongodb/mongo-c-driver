@@ -102,6 +102,7 @@ fn rename_structs() -> std::collections::HashMap<String, String> {
         ("StringT", "mongoac_string_t"),
         ("StringViewArrayT", "mongoac_string_view_array_t"),
         ("StringViewT", "mongoac_string_view_t"),
+        ("TransactionOptionsT", "mongoac_transaction_options_t"),
         ("UpdateOptionsT", "mongoac_update_options_t"),
         ("UpdateResultT", "mongoac_update_result_t"),
     ];
@@ -241,6 +242,7 @@ fn configure(name: &str, config: &mut cbindgen::Config) {
             "runtime" => &["mongoac/future-fwd.h", "mongoac/error-fwd.h", "stdint.h"],
             "session_options" => &[],
             "string" => &["stdint.h"],
+            "transaction_options" => &[],
             "update_options" => &[],
             "update_result" => &["mongoac/bson.h", "mongoac/error-fwd.h", "stdint.h"],
             _ => {
