@@ -350,18 +350,17 @@ TEST_CASE("list_collection_names", "[mongoac][database]") {
         mongoac_database_drop(db, nullptr, nullptr, error);
         REQUIRE_MONGOAC_ERROR_OK(error);
 
-        mongoac_database_create_collection(db, nullptr, "coll1"_sv, nullptr, error);
-        REQUIRE_MONGOAC_ERROR_OK(error);
-        mongoac_database_create_collection(db, nullptr, "coll2"_sv, nullptr, error);
-        REQUIRE_MONGOAC_ERROR_OK(error);
-        mongoac_database_create_collection(db, nullptr, "coll3"_sv, nullptr, error);
-        REQUIRE_MONGOAC_ERROR_OK(error);
+        auto const expected = to_array({"coll1"_sv, "coll2"_sv, "coll3"_sv});
+        for (auto const name : expected) {
+            CAPTURE(name);
+            mongoac_database_create_collection(db, nullptr, name, nullptr, error);
+            REQUIRE_MONGOAC_ERROR_OK(error);
+        }
 
-        auto const names = make_unique(mongoac_database_list_collection_names(db, nullptr, nullptr, error));
-        REQUIRE(names.value().ptr != nullptr);
+        auto const actual = make_unique(mongoac_database_list_collection_names(db, nullptr, nullptr, error));
+        REQUIRE(actual.value().ptr != nullptr);
         REQUIRE_MONGOAC_ERROR_OK(error);
-
-        CHECK_THAT(names, Catch::Matchers::UnorderedRangeEquals({"coll1"_sv, "coll2"_sv, "coll3"_sv}));
+        CHECK_THAT(actual, Catch::Matchers::UnorderedRangeEquals(expected));
     }
 }
 
@@ -387,12 +386,12 @@ TEST_CASE("list_collection_names_async", "[mongoac][database]") {
         mongoac_database_drop(db, nullptr, nullptr, error);
         REQUIRE_MONGOAC_ERROR_OK(error);
 
-        mongoac_database_create_collection(db, nullptr, "coll1"_sv, nullptr, error);
-        REQUIRE_MONGOAC_ERROR_OK(error);
-        mongoac_database_create_collection(db, nullptr, "coll2"_sv, nullptr, error);
-        REQUIRE_MONGOAC_ERROR_OK(error);
-        mongoac_database_create_collection(db, nullptr, "coll3"_sv, nullptr, error);
-        REQUIRE_MONGOAC_ERROR_OK(error);
+        auto const expected = to_array({"coll1"_sv, "coll2"_sv, "coll3"_sv});
+        for (auto const name : expected) {
+            CAPTURE(name);
+            mongoac_database_create_collection(db, nullptr, name, nullptr, error);
+            REQUIRE_MONGOAC_ERROR_OK(error);
+        }
 
         auto const future_owner = REQUIRE_MAKE_UNIQUE(
             mongoac_database_list_collection_names_async(db, nullptr, nullptr), &mongoac_future_destroy);
@@ -404,11 +403,10 @@ TEST_CASE("list_collection_names_async", "[mongoac][database]") {
             CHECK_MONGOAC_ERROR_OK(error);
         }
 
-        auto const names = make_unique(mongoac_future_get_string_array(future, error));
-        REQUIRE(names.value().ptr != nullptr);
+        auto const actual = make_unique(mongoac_future_get_string_array(future, error));
+        REQUIRE(actual.value().ptr != nullptr);
         REQUIRE_MONGOAC_ERROR_OK(error);
-
-        CHECK_THAT(names, Catch::Matchers::UnorderedRangeEquals({"coll1"_sv, "coll2"_sv, "coll3"_sv}));
+        CHECK_THAT(actual, Catch::Matchers::UnorderedRangeEquals(expected));
     }
 }
 
