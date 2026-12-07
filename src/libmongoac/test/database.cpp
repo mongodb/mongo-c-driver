@@ -24,7 +24,6 @@
 #include <mongoac/test/memory.hh>
 #include <mongoac/test/string.hh>
 
-#include <mongoac/aggregate_options.h>
 #include <mongoac/client.h>
 #include <mongoac/collection.h>
 #include <mongoac/cursor.h>
