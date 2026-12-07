@@ -14,6 +14,7 @@
 
 #pragma once
 
+#include <mongoac/bson.h>
 #include <mongoac/string.h>
 
 #include <array>
@@ -118,6 +119,14 @@ class unique_array_ptr {
         *this = {};
     }
 };
+
+inline auto make_unique(mongoac_bson_array_t array) {
+    return unique_array_ptr<mongoac_bson_array_t, &mongoac_bson_array_destroy>{array};
+}
+
+inline auto make_unique(mongoac_bson_view_array_t array) {
+    return unique_array_ptr<mongoac_bson_view_array_t, &mongoac_bson_view_array_destroy>{array};
+}
 
 inline auto make_unique(mongoac_string_array_t array) {
     return unique_array_ptr<mongoac_string_array_t, &mongoac_string_array_destroy>{array};
