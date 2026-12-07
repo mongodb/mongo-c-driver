@@ -19,6 +19,7 @@ pub mod bson;
 pub mod client;
 pub mod client_options;
 pub mod client_session;
+pub mod cluster_time;
 pub mod collection;
 pub mod collection_options;
 pub mod count_options;

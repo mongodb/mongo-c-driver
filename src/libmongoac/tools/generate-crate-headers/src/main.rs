@@ -55,6 +55,7 @@ fn rename_structs() -> std::collections::HashMap<String, String> {
         ("ClientOptionsT", "mongoac_client_options_t"),
         ("ClientSessionT", "mongoac_client_session_t"),
         ("ClientT", "mongoac_client_t"),
+        ("ClusterTimeT", "mongoac_cluster_time_t"),
         ("CollectionOptionsT", "mongoac_collection_options_t"),
         ("CollectionT", "mongoac_collection_t"),
         ("CountOptionsT", "mongoac_count_options_t"),
@@ -123,7 +124,7 @@ fn configure(name: &str, config: &mut cbindgen::Config) {
             "aggregate_options" => &[],
             "bson" => &["stdint.h"],
             "client_options" => &[],
-            "client_session" => &["mongoac/bson.h", "mongoac/error-fwd.h"],
+            "cluster_time" => &["stdint.h"],
             "collection_options" => &[],
             "collection" => &[
                 "mongoac/aggregate_options-fwd.h",

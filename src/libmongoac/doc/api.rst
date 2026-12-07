@@ -14,6 +14,7 @@ API Reference
    mongoac_bson_view_t
    mongoac_client_session_t
    mongoac_client_t
+   mongoac_cluster_time_t
    mongoac_collection_t
    mongoac_cursor_t
    mongoac_cursor_type_t
