@@ -22,7 +22,7 @@ Synopsis
 Description
 -----------
 
-Lists the names of all databases in the cluster via `Client::list_database_names() <https://docs.rs/mongodb/latest/mongodb/struct.Client.html#method.list_database_names>`_.
+Gets the names of the databases present in the cluster via `Client::list_database_names() <https://docs.rs/mongodb/latest/mongodb/struct.Client.html#method.list_database_names>`_.
 
 The returned :symbol:`mongoac_string_array_t` must be destroyed with :symbol:`mongoac_string_array_destroy()`.
 
