@@ -24,17 +24,18 @@ use crate::database_options::DatabaseOptionsT;
 use crate::drop_database_options::DropDatabaseOptionsT;
 use crate::error::ErrorT;
 use crate::future::FutureT;
+use crate::list_collections_options::ListCollectionsOptionsT;
 use crate::private::macros::*;
 use crate::run_command_options::RunCommandOptionsT;
 use crate::run_cursor_command_options::RunCursorCommandOptionsT;
 use crate::runtime::{RuntimeAware, RuntimeT};
-use crate::string::StringViewT;
+use crate::string::{StringArrayT, StringViewT};
 
 use mongodb::Database;
 use mongodb::bson::{Document, RawDocument, RawDocumentBuf};
 use mongodb::options::{
-    AggregateOptions, CreateCollectionOptions, DropDatabaseOptions, RunCommandOptions,
-    RunCursorCommandOptions,
+    AggregateOptions, CreateCollectionOptions, DropDatabaseOptions, ListCollectionsOptions,
+    RunCommandOptions, RunCursorCommandOptions,
 };
 
 #[derive(Clone)]
@@ -169,6 +170,34 @@ pub extern "C" fn mongoac_database_drop_async(
     let options = safe_optional_as_ref!(options);
 
     safe_into_raw!(db.drop_async(session, options))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn mongoac_database_list_collection_names(
+    db: *const DatabaseT,
+    session: *mut ClientSessionT,
+    options: *const ListCollectionsOptionsT,
+    error: *mut ErrorT,
+) -> StringArrayT {
+    let error = safe_optional_error_as_mut!(error);
+    let db = safe_as_ref_with_error!(db, error);
+    let session = safe_optional_as_mut!(session);
+    let options = safe_optional_as_ref!(options);
+
+    safe_result!(db.list_collection_names(session, options), error).into()
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn mongoac_database_list_collection_names_async(
+    db: *const DatabaseT,
+    session: *mut ClientSessionT,
+    options: *const ListCollectionsOptionsT,
+) -> *mut FutureT {
+    let db = safe_as_ref!(db);
+    let session = safe_optional_as_mut!(session);
+    let options = safe_optional_as_ref!(options);
+
+    safe_into_raw!(db.list_collection_names_async(session, options))
 }
 
 #[unsafe(no_mangle)]
@@ -390,6 +419,35 @@ impl DatabaseT {
         self.spawn::<()>(async move { session_op!(db.drop().with_options(options), session) })
     }
 
+    fn list_collection_names(
+        &self,
+        session: Option<&mut ClientSessionT>,
+        options: Option<&ListCollectionsOptionsT>,
+    ) -> Result<Vec<String>, ErrorT> {
+        self.runtime.block_on(async {
+            session_op!(
+                self.inner
+                    .list_collection_names()
+                    .with_options(options.map(Into::into)),
+                session
+            )
+        })
+    }
+
+    fn list_collection_names_async(
+        &self,
+        session: Option<&mut ClientSessionT>,
+        options: Option<&ListCollectionsOptionsT>,
+    ) -> FutureT {
+        let db = self.inner.clone();
+        let session = session.map(|s| s.clone());
+        let options: Option<ListCollectionsOptions> = options.map(Into::into);
+
+        self.spawn::<Vec<String>>(async move {
+            session_op!(db.list_collection_names().with_options(options), session)
+        })
+    }
+
     fn run_command(
         &self,
         session: Option<&mut ClientSessionT>,
@@ -465,7 +523,6 @@ impl DatabaseT {
     }
 
     // TODO: gridfs_bucket
-    // TODO: list_collection_names
     // TODO: list_collections
     // TODO: read_concern
     // TODO: selection_criteria

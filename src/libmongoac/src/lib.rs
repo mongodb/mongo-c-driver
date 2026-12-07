@@ -40,6 +40,7 @@ pub mod insert_many_options;
 pub mod insert_many_result;
 pub mod insert_one_options;
 pub mod insert_one_result;
+pub mod list_collections_options;
 pub mod list_databases_options;
 pub mod read_preference;
 pub mod replace_options;
