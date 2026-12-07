@@ -627,7 +627,7 @@ impl CollectionT {
 
     #[must_use]
     fn get_client(&self) -> ClientT {
-        ClientT::new_from_client(self.inner.client(), &self.runtime)
+        ClientT::new_from_client(self.inner.client().clone(), self.runtime.clone())
     }
 
     #[must_use]

@@ -336,10 +336,10 @@ impl ClientT {
     // TODO: watch
     // TODO: write_concern
 
-    pub(crate) fn new_from_client(client: &Client, runtime: &RuntimeT) -> Self {
+    pub(crate) fn new_from_client(client: Client, runtime: RuntimeT) -> Self {
         ClientT {
-            inner: client.clone(),
-            runtime: runtime.clone(),
+            inner: client,
+            runtime,
         }
     }
 }
