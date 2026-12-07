@@ -341,7 +341,7 @@ TEST_CASE("list_database_names_async", "[mongoac][client]") {
         REQUIRE(names.value().ptr != nullptr);
         REQUIRE_MONGOAC_ERROR_OK(error);
 
-        CHECK_THAT(names, Catch::Matchers::Contains("mongoac_client_list_database_names"_sv));
+        CHECK_THAT(names, Catch::Matchers::Contains("mongoac_client_list_database_names_async"_sv));
     }
 }
 
