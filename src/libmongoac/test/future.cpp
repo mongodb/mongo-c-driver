@@ -322,6 +322,15 @@ TEST_CASE("getters", "[mongoac][future]") {
         CHECK_MONGOAC_ERROR_MESSAGE_CONTAINS(error, "future does not return optional_bson");
     }
 
+    SECTION("type mismatch: string_array") {
+        mongoac_runtime_block_on(runtime, future, error);
+        CHECK_MONGOAC_ERROR_OK(error);
+
+        CHECK(mongoac_future_get_string_array(future, error).ptr == nullptr); // Default::default()
+        CHECK_MONGOAC_ERROR_INVALID_ARGUMENT(error);
+        CHECK_MONGOAC_ERROR_MESSAGE_CONTAINS(error, "future does not return string_array");
+    }
+
     SECTION("type mismatch: uint64") {
         mongoac_runtime_block_on(runtime, future, error);
         CHECK_MONGOAC_ERROR_OK(error);
