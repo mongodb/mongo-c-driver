@@ -295,16 +295,13 @@ TEST_CASE("list_database_names", "[mongoac][client]") {
         mongoac_database_create_collection(db, nullptr, "coll"_sv, nullptr, error);
         REQUIRE_MONGOAC_ERROR_OK(error);
 
-        auto const names_owner = make_unique(mongoac_client_list_database_names(client, nullptr, nullptr, error));
+        auto const names = make_unique(mongoac_client_list_database_names(client, nullptr, nullptr, error));
+        REQUIRE(names.value().ptr != nullptr);
         REQUIRE_MONGOAC_ERROR_OK(error);
 
-        auto const names = names_owner.value();
-        REQUIRE(names.ptr != nullptr);
-
-        auto const end = names.ptr + names.len;
-        CHECK(std::find_if(names.ptr, end, [](mongoac_string_t const name) {
+        CHECK(std::find_if(names.begin(), names.end(), [](mongoac_string_t const name) {
                   return std::string_view(name.ptr, name.len) == "mongoac_client_list_database_names";
-              }) != end);
+              }) != names.end());
     }
 }
 
@@ -344,15 +341,13 @@ TEST_CASE("list_database_names_async", "[mongoac][client]") {
             CHECK_MONGOAC_ERROR_OK(error);
         }
 
-        auto const names_owner = make_unique(mongoac_future_get_string_array(future, error));
+        auto const names = make_unique(mongoac_future_get_string_array(future, error));
+        REQUIRE(names.value().ptr != nullptr);
         REQUIRE_MONGOAC_ERROR_OK(error);
 
-        auto const names = names_owner.value();
-        REQUIRE(names.ptr != nullptr);
-
-        CHECK(std::find_if(names_owner.begin(), names_owner.end(), [](mongoac_string_view_t const name) {
+        CHECK(std::find_if(names.begin(), names.end(), [](mongoac_string_view_t const name) {
                   return from_mongoac(name) == "mongoac_client_list_database_names_async";
-              }) != names_owner.end());
+              }) != names.end());
     }
 }
 
