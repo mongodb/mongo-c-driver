@@ -46,6 +46,8 @@ The associated runtime may be obtained with :symbol:`mongoac_database_get_runtim
     mongoac_database_create_collection_async
     mongoac_database_drop
     mongoac_database_drop_async
+    mongoac_database_list_collection_names
+    mongoac_database_list_collection_names_async
     mongoac_database_run_command
     mongoac_database_run_command_async
     mongoac_database_run_cursor_command

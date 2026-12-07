@@ -32,6 +32,7 @@
 #include <mongoac/future.h>
 #include <mongoac/insert_one_result.h>
 #include <mongoac/runtime.h>
+#include <mongoac/string.h>
 
 #include <bson/bson.h>
 
@@ -39,6 +40,7 @@
 #include <catch2/generators/catch_generators_range.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <string_view>
@@ -323,6 +325,89 @@ TEST_CASE("drop_async", "[mongoac][database]") {
 
         mongoac_future_get_void(future, error);
         CHECK_MONGOAC_ERROR_OK(error);
+    }
+}
+
+TEST_CASE("list_collection_names", "[mongoac][database]") {
+    auto const error_owner = REQUIRE_MAKE_UNIQUE(mongoac_error_new(), &mongoac_error_destroy);
+    auto const error = error_owner.get();
+
+    SECTION("null db") {
+        auto const names = make_unique(mongoac_database_list_collection_names(nullptr, nullptr, nullptr, error));
+
+        CHECK(names.value().ptr == nullptr);
+        CHECK_MONGOAC_ERROR_INVALID_ARGUMENT(error);
+    }
+
+    SECTION("basic") {
+        auto const client_owner =
+            REQUIRE_MAKE_UNIQUE(mongoac_client_new_with_uri_str(default_uri(), nullptr), &mongoac_client_destroy);
+        auto const client = client_owner.get();
+        auto const db_owner = REQUIRE_MAKE_UNIQUE(
+            mongoac_client_get_database(client, "mongoac_database_list_collection_names"_sv, nullptr),
+            &mongoac_database_destroy);
+        auto const db = db_owner.get();
+
+        // Start from a known state.
+        mongoac_database_drop(db, nullptr, nullptr, error);
+        REQUIRE_MONGOAC_ERROR_OK(error);
+
+        mongoac_database_create_collection(db, nullptr, "coll"_sv, nullptr, error);
+        REQUIRE_MONGOAC_ERROR_OK(error);
+
+        auto const names = make_unique(mongoac_database_list_collection_names(db, nullptr, nullptr, error));
+        REQUIRE(names.value().ptr != nullptr);
+        REQUIRE_MONGOAC_ERROR_OK(error);
+
+        CHECK(std::find_if(names.begin(), names.end(), [](mongoac_string_t const name) {
+                  return std::string_view(name.ptr, name.len) == "coll";
+              }) != names.end());
+    }
+}
+
+TEST_CASE("list_collection_names_async", "[mongoac][database]") {
+    auto const error_owner = REQUIRE_MAKE_UNIQUE(mongoac_error_new(), &mongoac_error_destroy);
+    auto const error = error_owner.get();
+
+    SECTION("null db") {
+        auto const future = make_unique(
+            mongoac_database_list_collection_names_async(nullptr, nullptr, nullptr), &mongoac_future_destroy);
+        CHECK(future.get() == nullptr);
+    }
+
+    SECTION("basic") {
+        auto const client_owner =
+            REQUIRE_MAKE_UNIQUE(mongoac_client_new_with_uri_str(default_uri(), nullptr), &mongoac_client_destroy);
+        auto const client = client_owner.get();
+        auto const db_owner = REQUIRE_MAKE_UNIQUE(
+            mongoac_client_get_database(client, "mongoac_database_list_collection_names_async"_sv, nullptr),
+            &mongoac_database_destroy);
+        auto const db = db_owner.get();
+
+        // Start from a known state.
+        mongoac_database_drop(db, nullptr, nullptr, error);
+        REQUIRE_MONGOAC_ERROR_OK(error);
+
+        mongoac_database_create_collection(db, nullptr, "coll"_sv, nullptr, error);
+        REQUIRE_MONGOAC_ERROR_OK(error);
+
+        auto const future_owner = REQUIRE_MAKE_UNIQUE(
+            mongoac_database_list_collection_names_async(db, nullptr, nullptr), &mongoac_future_destroy);
+        auto const future = future_owner.get();
+
+        {
+            auto const runtime = REQUIRE_MAKE_UNIQUE(mongoac_database_get_runtime(db), &mongoac_runtime_destroy);
+            mongoac_runtime_block_on(runtime.get(), future, error);
+            CHECK_MONGOAC_ERROR_OK(error);
+        }
+
+        auto const names = make_unique(mongoac_future_get_string_array(future, error));
+        REQUIRE(names.value().ptr != nullptr);
+        REQUIRE_MONGOAC_ERROR_OK(error);
+
+        CHECK(std::find_if(names.begin(), names.end(), [](mongoac_string_view_t const name) {
+                  return from_mongoac(name) == "coll";
+              }) != names.end());
     }
 }
 
