@@ -124,6 +124,16 @@ fn configure(name: &str, config: &mut cbindgen::Config) {
             "aggregate_options" => &[],
             "bson" => &["stdint.h"],
             "client_options" => &[],
+            "client_session" => &[
+                "mongoac/bson.h",
+                "mongoac/client-fwd.h",
+                "mongoac/cluster_time-fwd.h",
+                "mongoac/error-fwd.h",
+                "mongoac/future-fwd.h",
+                "mongoac/runtime-fwd.h",
+                "mongoac/transaction_options-fwd.h",
+                "stdint.h",
+            ],
             "cluster_time" => &["stdint.h"],
             "collection_options" => &[],
             "collection" => &[

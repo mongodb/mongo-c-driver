@@ -53,3 +53,9 @@ impl From<ClusterTime> for ClusterTimeT {
         Self(value)
     }
 }
+
+impl AsRef<ClusterTime> for ClusterTimeT {
+    fn as_ref(&self) -> &ClusterTime {
+        &self.0
+    }
+}

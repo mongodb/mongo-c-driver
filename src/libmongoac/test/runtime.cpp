@@ -25,6 +25,8 @@
 #include <mongoac/test/string.hh>
 
 #include <mongoac/client.h>
+#include <mongoac/client_session.h>
+#include <mongoac/cursor.h>
 #include <mongoac/error.h>
 #include <mongoac/future.h>
 
@@ -40,6 +42,7 @@
 #include <cstdint>
 #include <iterator>
 
+using mongoac::test::default_uri;
 using mongoac::test::doesnotexist_uri;
 using mongoac::test::from_mongoac;
 using mongoac::test::make_unique;
@@ -97,6 +100,45 @@ TEST_CASE("destroy", "[mongoac][runtime]") {
 
         // Drop the final remaining runtime-aware handle.
         // The *weak* pointer to the associated runtime MUST NOT prevent destruction of the associated runtime.
+        future.reset();
+    }
+
+    SECTION("client session ownership") {
+        auto const error_owner = REQUIRE_MAKE_UNIQUE(mongoac_error_new(), &mongoac_error_destroy);
+        auto const error = error_owner.get();
+
+        // ClientT and DatabaseT are runtime-aware (shared ownership of the associated runtime).
+        auto client =
+            REQUIRE_MAKE_UNIQUE(mongoac_client_new_with_uri_str(default_uri(), error), &mongoac_client_destroy);
+        auto db = REQUIRE_MAKE_UNIQUE(
+            mongoac_client_get_database(client.get(), "mongoac_session_cursor_ownership"_sv, nullptr),
+            &mongoac_database_destroy);
+
+        // ClientSessionT is runtime-aware.
+        auto session =
+            make_unique(mongoac_client_start_session(client.get(), nullptr, error), &mongoac_client_session_destroy);
+        REQUIRE_MONGOAC_ERROR_OK(error);
+
+        // CursorT construction requires a *weak* pointer to the associated runtime and a mutable reference to the
+        // associated session.
+        auto cursor = make_unique(
+            mongoac_database_run_cursor_command(
+                db.get(),
+                session.get(),
+                to_mongoac(REQUIRE_MAKE_UNIQUE(R"({"find": "coll", "batchSize": 0})"_bson, &bson_destroy).get()),
+                nullptr,
+                error),
+            &mongoac_cursor_destroy);
+        REQUIRE_MONGOAC_ERROR_OK(error);
+        auto future = REQUIRE_MAKE_UNIQUE(mongoac_cursor_next_async(cursor.get()), &mongoac_future_destroy);
+
+        // Drop all other handles which share ownership of the associated runtime and session.
+        cursor.reset();
+        session.reset();
+        db.reset();
+        client.reset();
+
+        // Drop the final remaining runtime-aware and session-aware handle.
         future.reset();
     }
 }

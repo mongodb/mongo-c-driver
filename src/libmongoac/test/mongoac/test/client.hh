@@ -16,7 +16,13 @@
 
 #include <mongoac/test/string.hh>
 
+#include <mongoac/client-fwd.h>
+#include <mongoac/error-fwd.h>
+
 #include <mongoac/string.h>
+
+#include <optional>
+#include <ostream>
 
 namespace mongoac::test {
 
@@ -29,5 +35,15 @@ constexpr mongoac_string_view_t doesnotexist_uri() {
     // attempt to connect to a cluster when it should not.
     return to_mongoac("mongodb://doesnotexist.invalid:27017?serverSelectionTimeoutMS=1");
 }
+
+// Approximation using a "hello" command.
+enum struct topology_type {
+    single,
+    replica_set,
+    sharded,
+};
+std::ostream& operator<<(std::ostream& os, topology_type type);
+
+std::optional<topology_type> get_topology_type(mongoac_client_t const* client, mongoac_error_t* error);
 
 } // namespace mongoac::test
