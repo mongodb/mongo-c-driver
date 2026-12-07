@@ -18,6 +18,7 @@
 
 #include <cstddef>
 #include <cstring>
+#include <ostream>
 #include <string>
 #include <string_view>
 
@@ -71,3 +72,47 @@ constexpr mongoac_string_view_t operator""_sv(char const* str, std::size_t len) 
 }
 
 } // namespace mongoac::test
+
+inline bool operator==(mongoac_string_view_t lhs, mongoac_string_view_t rhs) {
+    return mongoac::test::from_mongoac(lhs) == mongoac::test::from_mongoac(rhs);
+}
+inline bool operator!=(mongoac_string_view_t lhs, mongoac_string_view_t rhs) {
+    return !(lhs == rhs);
+}
+
+inline bool operator==(mongoac_string_view_t lhs, mongoac_string_t&& rhs) = delete;
+inline bool operator==(mongoac_string_view_t lhs, mongoac_string_t const& rhs) {
+    return mongoac::test::from_mongoac(lhs) == mongoac::test::from_mongoac(rhs);
+}
+inline bool operator!=(mongoac_string_view_t lhs, mongoac_string_t&& rhs) = delete;
+inline bool operator!=(mongoac_string_view_t lhs, mongoac_string_t const& rhs) {
+    return !(lhs == rhs);
+}
+
+inline bool operator!=(mongoac_string_t&& lhs, mongoac_string_view_t rhs) = delete;
+inline bool operator==(mongoac_string_t const& lhs, mongoac_string_view_t rhs) {
+    return mongoac::test::from_mongoac(lhs) == mongoac::test::from_mongoac(rhs);
+}
+inline bool operator==(mongoac_string_t&& lhs, mongoac_string_view_t rhs) = delete;
+inline bool operator!=(mongoac_string_t const& lhs, mongoac_string_view_t rhs) {
+    return !(lhs == rhs);
+}
+
+inline bool operator==(mongoac_string_t&& lhs, mongoac_string_t&& rhs) = delete;
+inline bool operator==(mongoac_string_t const& lhs, mongoac_string_t const& rhs) {
+    return mongoac::test::from_mongoac(lhs) == mongoac::test::from_mongoac(rhs);
+}
+inline bool operator!=(mongoac_string_t&& lhs, mongoac_string_t&& rhs) = delete;
+inline bool operator!=(mongoac_string_t const& lhs, mongoac_string_t const& rhs) {
+    return !(lhs == rhs);
+}
+
+inline std::ostream& operator<<(std::ostream& os, mongoac_string_view_t v) {
+    return os << mongoac::test::from_mongoac(v);
+}
+
+// Do not delete: Catch2 detects `os << std::declval<T>()` instead of `os << std::declval<T const&>()`.
+// inline std::ostream& operator<<(std::ostream& os, mongoac_string_t&& v) = delete;
+inline std::ostream& operator<<(std::ostream& os, mongoac_string_t const& v) {
+    return os << mongoac::test::from_mongoac(v);
+}
