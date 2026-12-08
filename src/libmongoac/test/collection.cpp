@@ -52,6 +52,7 @@
 #include <string_view>
 #include <vector>
 
+using mongoac::test::as_json;
 using mongoac::test::doesnotexist_uri;
 using mongoac::test::from_mongoac;
 using mongoac::test::make_unique;
@@ -91,6 +92,26 @@ void check_update_result(
     auto const upserted_id = from_mongoac(mongoac_update_result_get_upserted_id(result, error));
     CHECK_MONGOAC_ERROR_OK(error);
     CHECK(upserted_id == nullptr);
+}
+
+template <typename ArrayT>
+std::vector<std::int32_t> extract_distinct_int32_values(ArrayT const& values) {
+    std::vector<std::int32_t> actual;
+
+    for (std::uintptr_t i = 0u; i < values.len; ++i) {
+        auto const& e = values.ptr[i];
+
+        CAPTURE(i);
+        CAPTURE(as_json(e));
+
+        auto const doc = REQUIRE_BSON_STATIC(e);
+        auto const iter = REQUIRE_BSON_ITER_FIND(doc, "v");
+
+        REQUIRE(bson_iter_type(&iter) == BSON_TYPE_INT32);
+        actual.push_back(bson_iter_int32(&iter));
+    }
+
+    return actual;
 }
 
 } // namespace
@@ -3301,17 +3322,7 @@ TEST_CASE("distinct", "[mongoac][collection]") {
         auto const values = values_owner.value();
         REQUIRE(values.len == 2u);
 
-        std::vector<std::int32_t> actual;
-
-        for (std::uintptr_t i = 0u; i < values.len; ++i) {
-            CAPTURE(i);
-
-            auto const elem = REQUIRE_BSON_STATIC(values.ptr[i]);
-            auto const iter = REQUIRE_BSON_ITER_FIND(elem, "v");
-
-            REQUIRE(bson_iter_type(&iter) == BSON_TYPE_INT32);
-            actual.push_back(bson_iter_int32(&iter));
-        }
+        auto const actual = extract_distinct_int32_values(values);
 
         CHECK_THAT(actual, Catch::Matchers::UnorderedRangeEquals({1, 2}));
     }
@@ -3332,17 +3343,7 @@ TEST_CASE("distinct", "[mongoac][collection]") {
         auto const values = values_owner.value();
         REQUIRE(values.len == 2u);
 
-        std::vector<std::int32_t> actual;
-
-        for (std::uintptr_t i = 0u; i < values.len; ++i) {
-            CAPTURE(i);
-
-            auto const elem = REQUIRE_BSON_STATIC(values.ptr[i]);
-            auto const iter = REQUIRE_BSON_ITER_FIND(elem, "v");
-
-            REQUIRE(bson_iter_type(&iter) == BSON_TYPE_INT32);
-            actual.push_back(bson_iter_int32(&iter));
-        }
+        auto const actual = extract_distinct_int32_values(values);
 
         CHECK_THAT(actual, Catch::Matchers::UnorderedRangeEquals({2, 3}));
     }
@@ -3438,17 +3439,7 @@ TEST_CASE("distinct_async", "[mongoac][collection]") {
         auto const values = values_owner.value();
         REQUIRE(values.len == 2u);
 
-        std::vector<std::int32_t> actual;
-
-        for (std::uintptr_t i = 0u; i < values.len; ++i) {
-            CAPTURE(i);
-
-            auto const elem = REQUIRE_BSON_STATIC(values.ptr[i]);
-            auto const iter = REQUIRE_BSON_ITER_FIND(elem, "v");
-
-            REQUIRE(bson_iter_type(&iter) == BSON_TYPE_INT32);
-            actual.push_back(bson_iter_int32(&iter));
-        }
+        auto const actual = extract_distinct_int32_values(values);
 
         CHECK_THAT(actual, Catch::Matchers::UnorderedRangeEquals({1, 2}));
     }
