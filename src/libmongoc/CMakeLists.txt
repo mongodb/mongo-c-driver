@@ -190,8 +190,13 @@ function(_auto_pick_tls_lib)
       # Windows has SecureChannel
       _use_named_tls_lib(WINDOWS)
    elseif(APPLE)
-      # Apple has SecureTransport
-      _use_named_tls_lib(DARWIN)
+      # Prefer OpenSSL when available. Fall back to deprecated SecureTransport otherwise.
+      find_package(OpenSSL QUIET)
+      if(OpenSSL_FOUND)
+         _use_named_tls_lib(OPENSSL)
+      else()
+         _use_named_tls_lib(DARWIN)
+      endif()
    else()
       # Try to find one of the common open-source TLS libraries
       find_package(OpenSSL)
@@ -239,6 +244,12 @@ get_directory_property(TLS_BACKEND _mongoc-tls-backend)
 message(STATUS "libmongoc TLS : ${TLS_BACKEND}")
 # Used by *-config.cmake to do a find_dependency():
 get_directory_property(TLS_IMPORT_PACKAGE _mongoc-tls-package)
+if(TLS_BACKEND STREQUAL "SecureTransport")
+   message(
+      WARNING
+      "The Secure Transport TLS backend (ENABLE_SSL=DARWIN) is deprecated. Prefer ENABLE_SSL=OPENSSL."
+   )
+endif()
 set_package_properties(
    OpenSSL PROPERTIES
    DESCRIPTION "the standard open-source implementation of TLS, X509, and more"
