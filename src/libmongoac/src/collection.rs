@@ -13,7 +13,7 @@
 // limitations under the License.
 
 use crate::aggregate_options::AggregateOptionsT;
-use crate::bson::{BsonT, BsonViewArrayT, BsonViewT};
+use crate::bson::{BsonArrayT, BsonT, BsonValueType, BsonViewArrayT, BsonViewT};
 use crate::client::ClientT;
 use crate::client_session::ClientSessionT;
 use crate::collection_options::CollectionOptionsT;
@@ -21,6 +21,7 @@ use crate::count_options::CountOptionsT;
 use crate::cursor::CursorT;
 use crate::delete_options::DeleteOptionsT;
 use crate::delete_result::DeleteResultT;
+use crate::distinct_options::DistinctOptionsT;
 use crate::drop_collection_options::DropCollectionOptionsT;
 use crate::error::ErrorT;
 use crate::estimated_document_count_options::EstimatedDocumentCountOptionsT;
@@ -41,7 +42,7 @@ use crate::update_result::UpdateResultT;
 use mongodb::Collection;
 use mongodb::bson::{Document, RawDocument, RawDocumentBuf};
 use mongodb::options::{
-    AggregateOptions, CountOptions, DeleteOptions, DropCollectionOptions,
+    AggregateOptions, CountOptions, DeleteOptions, DistinctOptions, DropCollectionOptions,
     EstimatedDocumentCountOptions, FindOneOptions, FindOptions, InsertManyOptions,
     InsertOneOptions, ReplaceOptions, UpdateModifications, UpdateOptions,
 };
@@ -202,6 +203,42 @@ pub extern "C" fn mongoac_collection_delete_one_async(
     let options = safe_optional_as_ref!(options);
 
     safe_into_raw!(coll.delete_one_async(session, filter, options))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn mongoac_collection_distinct(
+    coll: *const CollectionT,
+    session: *mut ClientSessionT,
+    field_name: StringViewT,
+    filter: BsonViewT,
+    options: *const DistinctOptionsT,
+    error: *mut ErrorT,
+) -> BsonArrayT {
+    let error = safe_optional_error_as_mut!(error);
+    let coll = safe_as_ref_with_error!(coll, error);
+    let session = safe_optional_as_mut!(session);
+    let field_name = safe_string_view_with_error!(field_name, error);
+    let filter = safe_bson_view_with_error!(filter, error);
+    let options = safe_optional_as_ref!(options);
+
+    safe_result!(coll.distinct(session, field_name, filter, options), error).into()
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn mongoac_collection_distinct_async(
+    coll: *const CollectionT,
+    session: *mut ClientSessionT,
+    field_name: StringViewT,
+    filter: BsonViewT,
+    options: *const DistinctOptionsT,
+) -> *mut FutureT {
+    let coll = safe_as_ref!(coll);
+    let session = safe_optional_as_mut!(session);
+    let field_name = safe_string_view!(field_name);
+    let filter = safe_bson_view!(filter);
+    let options = safe_optional_as_ref!(options);
+
+    safe_into_raw!(coll.distinct_async(session, field_name, filter, options))
 }
 
 #[unsafe(no_mangle)]
@@ -797,6 +834,60 @@ impl CollectionT {
         })
     }
 
+    fn distinct(
+        &self,
+        session: Option<&mut ClientSessionT>,
+        field_name: &str,
+        filter: &RawDocument,
+        options: Option<&DistinctOptionsT>,
+    ) -> Result<Vec<RawDocumentBuf>, ErrorT> {
+        self.runtime.block_on(async {
+            let filter = Document::try_from(filter)?;
+
+            let values = session_op!(
+                self.inner
+                    .distinct(field_name, filter)
+                    .with_options(options.map(Into::into)),
+                session
+            )?;
+
+            values
+                .iter()
+                .map(BsonValueType::serialize)
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(ErrorT::from)
+        })
+    }
+
+    fn distinct_async(
+        &self,
+        session: Option<&mut ClientSessionT>,
+        field_name: &str,
+        filter: &RawDocument,
+        options: Option<&DistinctOptionsT>,
+    ) -> FutureT {
+        let coll = self.inner.clone();
+        let session = session.map(|s| s.clone());
+        let field_name = field_name.to_owned();
+        let filter = filter.to_owned();
+        let options: Option<DistinctOptions> = options.map(Into::into);
+
+        self.spawn::<Vec<RawDocumentBuf>>(async move {
+            let filter = Document::try_from(filter)?;
+
+            let values = session_op!(
+                coll.distinct(&field_name, filter).with_options(options),
+                session
+            )?;
+
+            values
+                .iter()
+                .map(BsonValueType::serialize)
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(ErrorT::from)
+        })
+    }
+
     fn drop(
         &self,
         session: Option<&mut ClientSessionT>,
@@ -1240,7 +1331,6 @@ impl CollectionT {
     // TODO: create_indexes
     // TODO: create_search_index
     // TODO: create_search_indexes
-    // TODO: distinct
     // TODO: drop_index
     // TODO: drop_indexes
     // TODO: drop_search_index

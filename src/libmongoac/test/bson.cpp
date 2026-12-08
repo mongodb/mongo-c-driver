@@ -30,6 +30,15 @@ TEST_CASE("destroy", "[mongoac][bson]") {
     }
 }
 
+TEST_CASE("destroy", "[mongoac][bson_view_array]") {
+    SECTION("null") {
+        auto const len = GENERATE(values<std::uintptr_t>({0u, 1u, UINTPTR_MAX - 1u, UINTPTR_MAX}));
+
+        mongoac_bson_view_array_destroy(mongoac_bson_view_array_t{nullptr, len});
+        SUCCEED();
+    }
+}
+
 TEST_CASE("destroy", "[mongoac][bson_array]") {
     SECTION("null") {
         auto const len = GENERATE(values<std::uintptr_t>({0u, 1u, UINTPTR_MAX - 1u, UINTPTR_MAX}));
