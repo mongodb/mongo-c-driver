@@ -16,12 +16,27 @@
 
 #include <mongoac/string.h>
 
+#include <cstddef>
+#include <cstring>
+#include <ostream>
 #include <string>
 #include <string_view>
 
 namespace mongoac::test {
 
-inline std::string_view from_mongoac(mongoac_string_view_t v) {
+constexpr mongoac_string_view_t to_mongoac(char const* v) {
+    if (v == nullptr) {
+        return {};
+    }
+
+    return {v, std::char_traits<char>::length(v)};
+}
+
+constexpr mongoac_string_view_t to_mongoac(std::string_view v) {
+    return {v.data(), v.size()};
+}
+
+constexpr std::string_view from_mongoac(mongoac_string_view_t v) {
     if (v.ptr == nullptr) {
         return {};
     }
@@ -52,4 +67,52 @@ inline std::string from_mongoac(mongoac_string_t&& v) {
     return ret;
 }
 
+constexpr mongoac_string_view_t operator""_sv(char const* str, std::size_t len) {
+    return {str, len};
+}
+
 } // namespace mongoac::test
+
+inline bool operator==(mongoac_string_view_t lhs, mongoac_string_view_t rhs) {
+    return mongoac::test::from_mongoac(lhs) == mongoac::test::from_mongoac(rhs);
+}
+inline bool operator!=(mongoac_string_view_t lhs, mongoac_string_view_t rhs) {
+    return !(lhs == rhs);
+}
+
+inline bool operator==(mongoac_string_view_t lhs, mongoac_string_t&& rhs) = delete;
+inline bool operator==(mongoac_string_view_t lhs, mongoac_string_t const& rhs) {
+    return mongoac::test::from_mongoac(lhs) == mongoac::test::from_mongoac(rhs);
+}
+inline bool operator!=(mongoac_string_view_t lhs, mongoac_string_t&& rhs) = delete;
+inline bool operator!=(mongoac_string_view_t lhs, mongoac_string_t const& rhs) {
+    return !(lhs == rhs);
+}
+
+inline bool operator!=(mongoac_string_t&& lhs, mongoac_string_view_t rhs) = delete;
+inline bool operator==(mongoac_string_t const& lhs, mongoac_string_view_t rhs) {
+    return mongoac::test::from_mongoac(lhs) == mongoac::test::from_mongoac(rhs);
+}
+inline bool operator==(mongoac_string_t&& lhs, mongoac_string_view_t rhs) = delete;
+inline bool operator!=(mongoac_string_t const& lhs, mongoac_string_view_t rhs) {
+    return !(lhs == rhs);
+}
+
+inline bool operator==(mongoac_string_t&& lhs, mongoac_string_t&& rhs) = delete;
+inline bool operator==(mongoac_string_t const& lhs, mongoac_string_t const& rhs) {
+    return mongoac::test::from_mongoac(lhs) == mongoac::test::from_mongoac(rhs);
+}
+inline bool operator!=(mongoac_string_t&& lhs, mongoac_string_t&& rhs) = delete;
+inline bool operator!=(mongoac_string_t const& lhs, mongoac_string_t const& rhs) {
+    return !(lhs == rhs);
+}
+
+inline std::ostream& operator<<(std::ostream& os, mongoac_string_view_t v) {
+    return os << mongoac::test::from_mongoac(v);
+}
+
+// Do not delete: Catch2 detects `os << std::declval<T>()` instead of `os << std::declval<T const&>()`.
+// inline std::ostream& operator<<(std::ostream& os, mongoac_string_t&& v) = delete;
+inline std::ostream& operator<<(std::ostream& os, mongoac_string_t const& v) {
+    return os << mongoac::test::from_mongoac(v);
+}

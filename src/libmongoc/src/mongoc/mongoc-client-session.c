@@ -18,7 +18,6 @@
 #include <common-bson-dsl-private.h>
 #include <mongoc/mongoc-client-private.h>
 #include <mongoc/mongoc-client-session-private.h>
-#include <mongoc/mongoc-cluster-private.h>
 #include <mongoc/mongoc-error-private.h>
 #include <mongoc/mongoc-rand-private.h>
 #include <mongoc/mongoc-read-concern-private.h>
@@ -668,28 +667,30 @@ _mongoc_client_session_handle_reply(mongoc_client_session_t *session,
    while (bson_iter_next(&iter)) {
       if (!strcmp(bson_iter_key(&iter), "$clusterTime") && BSON_ITER_HOLDS_DOCUMENT(&iter)) {
          bson_iter_document(&iter, &len, &data);
-         BSON_ASSERT(bson_init_static(&cluster_time, data, (size_t)len));
-
-         mongoc_client_session_advance_cluster_time(session, &cluster_time);
+         // A malformed $clusterTime (from the server reply) is ignored.
+         if (bson_init_static(&cluster_time, data, (size_t)len)) {
+            mongoc_client_session_advance_cluster_time(session, &cluster_time);
+         }
       } else if (!strcmp(bson_iter_key(&iter), "operationTime") && BSON_ITER_HOLDS_TIMESTAMP(&iter) &&
                  is_acknowledged) {
          bson_iter_timestamp(&iter, &operation_t, &operation_i);
          mongoc_client_session_advance_operation_time(session, operation_t, operation_i);
       } else if (is_find_aggregate_distinct && !strcmp(bson_iter_key(&iter), "atClusterTime") &&
-                 mongoc_session_opts_get_snapshot(&session->opts) && !session->snapshot_time_set) {
+                 BSON_ITER_HOLDS_TIMESTAMP(&iter) && mongoc_session_opts_get_snapshot(&session->opts) &&
+                 !session->snapshot_time_set) {
          /* If command is "find", "aggregate" or "distinct", atClusterTime is on
           * top level of reply, snapshot is enabled for the session, and
           * snapshot_time has not already been set, set it. */
          bson_iter_timestamp(&iter, &snapshot_t, &snapshot_i);
          _mongoc_client_session_set_snapshot_time(session, snapshot_t, snapshot_i);
       } else if (is_find_aggregate_distinct && !strcmp(bson_iter_key(&iter), "cursor") &&
-                 mongoc_session_opts_get_snapshot(&session->opts) && !session->snapshot_time_set) {
+                 mongoc_session_opts_get_snapshot(&session->opts) && !session->snapshot_time_set &&
+                 bson_iter_recurse(&iter, &cursor_iter)) {
          /* If command is "find", "aggregate" or "distinct", cursor is present,
           * snapshot is enabled for the session, and snapshot_time has not
           * already been set, try to find atClusterTime in cursor field to set
-          * snapshot_time. */
-         bson_iter_recurse(&iter, &cursor_iter);
-
+          * snapshot_time. Do not assume "cursor" is a document: it comes from
+          * the server reply. */
          while (bson_iter_next(&cursor_iter)) {
             /* If atClusterTime is in cursor and is a valid timestamp, use it to
              * set snapshot_time. */
@@ -1130,20 +1131,12 @@ mongoc_client_session_start_transaction(mongoc_client_session_t *session,
                                         const mongoc_transaction_opt_t *opts,
                                         bson_error_t *error)
 {
-   mongoc_server_stream_t *server_stream = NULL;
    bool ret;
 
    ENTRY;
    BSON_ASSERT(session);
 
    ret = true;
-   const mongoc_ss_log_context_t ss_log_context = {.operation = "mongoc_client_session_start_transaction"};
-   server_stream = mongoc_cluster_stream_for_writes(
-      &session->client->cluster, &ss_log_context, session, NULL /* deprioritized servers */, NULL /* reply */, error);
-   if (!server_stream) {
-      ret = false;
-      GOTO(done);
-   }
 
    if (mongoc_session_opts_get_snapshot(&session->opts)) {
       _mongoc_set_error(error,
@@ -1206,7 +1199,6 @@ mongoc_client_session_start_transaction(mongoc_client_session_t *session,
    session->recovery_token = NULL;
 
 done:
-   mongoc_server_stream_cleanup(server_stream);
    return ret;
 }
 

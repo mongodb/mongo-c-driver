@@ -19,22 +19,39 @@
 #include <mongoac/test/memory.hh>
 #include <mongoac/test/string.hh>
 
+#include <mongoac/string.h>
+
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators_range.hpp>
 
 #include <cstdint>
 #include <memory>
+#include <string_view>
 
 using mongoac::test::from_mongoac;
 using mongoac::test::make_unique;
 
-TEST_CASE("default", "[mongoac][error]") {
+TEST_CASE("destroy", "[mongoac][error]") {
+    SECTION("null") {
+        mongoac_error_destroy(nullptr);
+        SUCCEED();
+    }
+}
+
+TEST_CASE("new", "[mongoac][error]") {
     auto const error_owner = make_unique(mongoac_error_new(), &mongoac_error_destroy);
     auto const error = error_owner.get();
 
     CHECK(error != nullptr);
     CHECK(mongoac_error_category(error) == MONGOAC_ERROR_CATEGORY_NONE);
     CHECK(mongoac_error_code(error) == MONGOAC_ERROR_CODE_OK);
+
+    {
+        auto const msg = mongoac_error_message(error);
+        CHECK(msg.ptr == nullptr);
+        CHECK(msg.len == 0u);
+        mongoac_string_destroy(msg);
+    }
 }
 
 TEST_CASE("clone", "[mongoac][error]") {
@@ -45,8 +62,8 @@ TEST_CASE("clone", "[mongoac][error]") {
         CHECK(copy == nullptr);
     }
 
-    SECTION("default") {
-        auto const error_owner = make_unique(mongoac_error_new(), &mongoac_error_destroy);
+    SECTION("basic") {
+        auto const error_owner = REQUIRE_MAKE_UNIQUE(mongoac_error_new(), &mongoac_error_destroy);
         auto const error = error_owner.get();
 
         auto const copy_owner = make_unique(mongoac_error_clone(error), &mongoac_error_destroy);
@@ -58,7 +75,7 @@ TEST_CASE("clone", "[mongoac][error]") {
     }
 
     SECTION("custom") {
-        auto const error_owner = make_unique(mongoac_error_new(), &mongoac_error_destroy);
+        auto const error_owner = REQUIRE_MAKE_UNIQUE(mongoac_error_new(), &mongoac_error_destroy);
         auto const error = error_owner.get();
 
         auto const category = GENERATE(
@@ -83,7 +100,7 @@ TEST_CASE("clone", "[mongoac][error]") {
                 INT32_MAX,
             }));
 
-        CHECK_NOTHROW(mongoac_error_set(error, category, code));
+        mongoac_error_set(error, category, code);
 
         auto const copy_owner = make_unique(mongoac_error_clone(error), &mongoac_error_destroy);
         auto const copy = copy_owner.get();
@@ -96,60 +113,53 @@ TEST_CASE("clone", "[mongoac][error]") {
 
 TEST_CASE("category", "[mongoac][error]") {
     SECTION("null") {
-        CHECK(mongoac_error_category(nullptr) == MONGOAC_ERROR_CATEGORY_NONE);
+        CHECK(mongoac_error_category(nullptr) == std::int32_t{}); // MONGOAC_ERROR_CATEGORY_NONE
     }
 }
 
 TEST_CASE("code", "[mongoac][error]") {
     SECTION("null") {
-        CHECK(mongoac_error_code(nullptr) == MONGOAC_ERROR_CODE_OK);
+        CHECK(mongoac_error_code(nullptr) == std::int32_t{}); // MONGOAC_ERROR_CODE_OK
     }
 }
 
 TEST_CASE("message", "[mongoac][error]") {
+    auto const error_owner = REQUIRE_MAKE_UNIQUE(mongoac_error_new(), &mongoac_error_destroy);
+    auto const error = error_owner.get();
+
     SECTION("null") {
-        CHECK(from_mongoac(mongoac_error_message(nullptr)) == "");
+        CHECK(from_mongoac(mongoac_error_message(nullptr)) == std::string_view{});
     }
 
-    SECTION("default") {
-        auto const error_owner = make_unique(mongoac_error_new(), &mongoac_error_destroy);
-        auto const error = error_owner.get();
-
-        SECTION("default") {
-            CHECK(from_mongoac(mongoac_error_message(error)) == "");
+    SECTION("basic") {
+        SECTION("basic") {
+            CHECK(from_mongoac(mongoac_error_message(error)) == std::string_view{});
         }
     }
 
     SECTION("mongoac") {
-        auto const error_owner = make_unique(mongoac_error_new(), &mongoac_error_destroy);
-        auto const error = error_owner.get();
-
         SECTION("ok") {
-            CHECK_NOTHROW(mongoac_error_set(error, MONGOAC_ERROR_CATEGORY_MONGOAC, MONGOAC_ERROR_CODE_OK));
+            mongoac_error_set(error, MONGOAC_ERROR_CATEGORY_MONGOAC, MONGOAC_ERROR_CODE_OK);
             CHECK(from_mongoac(mongoac_error_message(error)) == "ok");
         }
 
         SECTION("invalid argument") {
-            CHECK_NOTHROW(
-                mongoac_error_set(error, MONGOAC_ERROR_CATEGORY_MONGOAC, MONGOAC_ERROR_CODE_INVALID_ARGUMENT));
+            mongoac_error_set(error, MONGOAC_ERROR_CATEGORY_MONGOAC, MONGOAC_ERROR_CODE_INVALID_ARGUMENT);
             CHECK(from_mongoac(mongoac_error_message(error)) == "invalid argument");
         }
 
         SECTION("runtime error") {
-            CHECK_NOTHROW(mongoac_error_set(error, MONGOAC_ERROR_CATEGORY_MONGOAC, MONGOAC_ERROR_CODE_RUNTIME_ERROR));
+            mongoac_error_set(error, MONGOAC_ERROR_CATEGORY_MONGOAC, MONGOAC_ERROR_CODE_RUNTIME_ERROR);
             CHECK(from_mongoac(mongoac_error_message(error)) == "runtime error");
         }
 
         SECTION("unknown error code") {
-            CHECK_NOTHROW(mongoac_error_set(error, MONGOAC_ERROR_CATEGORY_MONGOAC, -1));
+            mongoac_error_set(error, MONGOAC_ERROR_CATEGORY_MONGOAC, -1);
             CHECK(from_mongoac(mongoac_error_message(error)) == "unknown error code");
         }
     }
 
     SECTION("unknown") {
-        auto const error_owner = make_unique(mongoac_error_new(), &mongoac_error_destroy);
-        auto const error = error_owner.get();
-
         auto const code = GENERATE(
             values<std::int32_t>({
                 INT32_MIN,
@@ -161,21 +171,22 @@ TEST_CASE("message", "[mongoac][error]") {
                 INT32_MAX,
             }));
 
-        CHECK_NOTHROW(mongoac_error_set(error, MONGOAC_ERROR_CATEGORY_UNKNOWN, code));
+        mongoac_error_set(error, MONGOAC_ERROR_CATEGORY_UNKNOWN, code);
         CHECK(from_mongoac(mongoac_error_message(error)) == "");
     }
 }
 
 TEST_CASE("clear", "[mongoac][error]") {
     SECTION("null") {
-        CHECK_NOTHROW(mongoac_error_clear(nullptr));
+        mongoac_error_clear(nullptr);
+        SUCCEED();
     }
 
-    SECTION("default") {
-        auto const error_owner = make_unique(mongoac_error_new(), &mongoac_error_destroy);
+    SECTION("basic") {
+        auto const error_owner = REQUIRE_MAKE_UNIQUE(mongoac_error_new(), &mongoac_error_destroy);
         auto const error = error_owner.get();
 
-        CHECK_NOTHROW(mongoac_error_clear(error));
+        mongoac_error_clear(error);
 
         CHECK(mongoac_error_category(error) == MONGOAC_ERROR_CATEGORY_NONE);
         CHECK(mongoac_error_code(error) == MONGOAC_ERROR_CODE_OK);
@@ -183,15 +194,16 @@ TEST_CASE("clear", "[mongoac][error]") {
 }
 
 TEST_CASE("set", "[mongoac][error]") {
-    auto const error_owner = make_unique(mongoac_error_new(), &mongoac_error_destroy);
+    auto const error_owner = REQUIRE_MAKE_UNIQUE(mongoac_error_new(), &mongoac_error_destroy);
     auto const error = error_owner.get();
 
     SECTION("null") {
-        CHECK_NOTHROW(mongoac_error_set(nullptr, MONGOAC_ERROR_CATEGORY_NONE, MONGOAC_ERROR_CODE_OK));
+        mongoac_error_set(nullptr, MONGOAC_ERROR_CATEGORY_NONE, MONGOAC_ERROR_CODE_OK);
+        SUCCEED();
     }
 
-    SECTION("default") {
-        CHECK_NOTHROW(mongoac_error_set(error, MONGOAC_ERROR_CATEGORY_NONE, MONGOAC_ERROR_CODE_OK));
+    SECTION("basic") {
+        mongoac_error_set(error, MONGOAC_ERROR_CATEGORY_NONE, MONGOAC_ERROR_CODE_OK);
         CHECK(mongoac_error_category(error) == MONGOAC_ERROR_CATEGORY_NONE);
         CHECK(mongoac_error_code(error) == MONGOAC_ERROR_CODE_OK);
     }
@@ -219,8 +231,14 @@ TEST_CASE("set", "[mongoac][error]") {
                 INT32_MAX,
             }));
 
-        CHECK_NOTHROW(mongoac_error_set(error, category, code));
+        mongoac_error_set(error, category, code);
         CHECK(mongoac_error_category(error) == category);
         CHECK(mongoac_error_code(error) == code);
+
+        if (category == MONGOAC_ERROR_CATEGORY_MONGOAC) {
+            CHECK(from_mongoac(mongoac_error_message(error)) != "");
+        } else {
+            CHECK(from_mongoac(mongoac_error_message(error)) == "");
+        }
     }
 }

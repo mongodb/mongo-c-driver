@@ -33,30 +33,36 @@
       "version": "v2.11.3"
     },
     {
-      "bom-ref": "pkg:github/madler/zlib@v1.3.1",
+      "bom-ref": "pkg:github/madler/zlib@v1.3.2",
       "copyright": "(C) 1995-2024 Jean-loup Gailly and Mark Adler",
+      "evidence": {
+        "licenses": [
+          {
+            "license": {
+              "id": "BSL-1.0"
+            }
+          }
+        ]
+      },
       "externalReferences": [
         {
-          "type": "distribution",
-          "url": "https://github.com/madler/zlib/archive/refs/tags/v1.3.1.tar.gz"
-        },
-        {
-          "type": "website",
-          "url": "https://github.com/madler/zlib/tree/v1.3.1"
+          "comment": "License metadata retrieved via socket.dev lookup.",
+          "type": "evidence",
+          "url": "https://socket.dev/api/ecosystems/artifact/license-details?type=github&namespace=madler&name=zlib&version=v1.3.2"
         }
       ],
       "group": "madler",
       "licenses": [
         {
           "license": {
-            "id": "Zlib"
+            "id": "BSL-1.0"
           }
         }
       ],
       "name": "zlib",
-      "purl": "pkg:github/madler/zlib@v1.3.1",
+      "purl": "pkg:github/madler/zlib@v1.3.2",
       "type": "library",
-      "version": "v1.3.1"
+      "version": "v1.3.2"
     },
     {
       "bom-ref": "pkg:github/mnunberg/jsonsl",
@@ -111,7 +117,7 @@
       "ref": "pkg:github/juliastrings/utf8proc@v2.11.3"
     },
     {
-      "ref": "pkg:github/madler/zlib@v1.3.1"
+      "ref": "pkg:github/madler/zlib@v1.3.2"
     },
     {
       "ref": "pkg:github/mnunberg/jsonsl"
@@ -121,7 +127,7 @@
     }
   ],
   "metadata": {
-    "timestamp": "2026-08-21T14:33:32.789459+00:00",
+    "timestamp": "2026-11-19T13:52:33.320483+00:00",
     "tools": [
       {
         "externalReferences": [
@@ -164,7 +170,7 @@
       }
     ]
   },
-  "serialNumber": "urn:uuid:fcc43679-10c7-4160-bcbd-7b8afb4bcf0e",
+  "serialNumber": "urn:uuid:546826a6-26f7-4d10-8482-9c1957359486",
   "version": 1,
   "$schema": "http://cyclonedx.org/schema/bom-1.5.schema.json",
   "bomFormat": "CycloneDX",
