@@ -867,7 +867,7 @@ impl CollectionT {
         options: Option<&DistinctOptionsT>,
     ) -> FutureT {
         let coll = self.inner.clone();
-        let session = session.map(|s| s.clone());
+        let session = session.map(|s| s.state());
         let field_name = field_name.to_owned();
         let filter = filter.to_owned();
         let options: Option<DistinctOptions> = options.map(Into::into);
