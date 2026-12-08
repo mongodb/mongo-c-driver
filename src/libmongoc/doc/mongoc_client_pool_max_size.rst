@@ -18,6 +18,16 @@ Increasing the maximum wakes threads waiting in :symbol:`mongoc_client_pool_pop(
 so they can create clients up to the new limit without waiting for a client to
 be returned to the pool.
 
+Decreasing the maximum immediately destroys idle clients until the total number
+of clients is within the new limit or no idle clients remain. Checked-out
+clients are not interrupted. If they keep the pool above the new limit, they
+are destroyed as they are returned with :symbol:`mongoc_client_pool_push()`
+until the pool is within the limit.
+
+A pool drained to zero can also be destroyed without increasing its maximum.
+In that case, no client is available for the best-effort ``endSessions`` command,
+so it is not sent.
+
 Parameters
 ----------
 
