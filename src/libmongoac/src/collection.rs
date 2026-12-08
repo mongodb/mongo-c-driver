@@ -40,7 +40,7 @@ use crate::update_options::UpdateOptionsT;
 use crate::update_result::UpdateResultT;
 
 use mongodb::Collection;
-use mongodb::bson::{Bson, Document, RawDocument, RawDocumentBuf};
+use mongodb::bson::{Document, RawDocument, RawDocumentBuf};
 use mongodb::options::{
     AggregateOptions, CountOptions, DeleteOptions, DistinctOptions, DropCollectionOptions,
     EstimatedDocumentCountOptions, FindOneOptions, FindOptions, InsertManyOptions,
@@ -221,15 +221,7 @@ pub extern "C" fn mongoac_collection_distinct(
     let filter = safe_bson_view_with_error!(filter, error);
     let options = safe_optional_as_ref!(options);
 
-    let values = safe_result!(coll.distinct(session, field_name, filter, options), error);
-
-    BsonArrayT::from(safe_result!(
-        values
-            .iter()
-            .map(BsonValueType::serialize)
-            .collect::<Result<Vec<_>, _>>(),
-        error
-    ))
+    safe_result!(coll.distinct(session, field_name, filter, options), error).into()
 }
 
 #[unsafe(no_mangle)]
@@ -848,16 +840,22 @@ impl CollectionT {
         field_name: &str,
         filter: &RawDocument,
         options: Option<&DistinctOptionsT>,
-    ) -> Result<Vec<Bson>, ErrorT> {
+    ) -> Result<Vec<RawDocumentBuf>, ErrorT> {
         self.runtime.block_on(async {
             let filter = Document::try_from(filter)?;
 
-            session_op!(
+            let values = session_op!(
                 self.inner
                     .distinct(field_name, filter)
                     .with_options(options.map(Into::into)),
                 session
-            )
+            )?;
+
+            values
+                .iter()
+                .map(BsonValueType::serialize)
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(ErrorT::from)
         })
     }
 
