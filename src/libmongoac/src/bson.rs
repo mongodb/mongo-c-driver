@@ -51,6 +51,11 @@ pub extern "C" fn mongoac_bson_destroy(bson: BsonT) {
 }
 
 #[unsafe(no_mangle)]
+pub extern "C" fn mongoac_bson_view_array_destroy(array: BsonViewArrayT) {
+    safe_array_drop!(array, |_| {});
+}
+
+#[unsafe(no_mangle)]
 pub extern "C" fn mongoac_bson_array_destroy(array: BsonArrayT) {
     safe_array_drop!(array, mongoac_bson_destroy);
 }
@@ -129,5 +134,17 @@ impl BsonValueType<'_> {
         doc: &RawDocument,
     ) -> mongodb::bson::error::Result<Option<RawBsonRef<'_>>> {
         doc.get("v")
+    }
+}
+
+impl From<&Vec<RawDocumentBuf>> for BsonViewArrayT {
+    fn from(documents: &Vec<RawDocumentBuf>) -> Self {
+        let elements: Vec<BsonViewT> = documents.iter().map(Into::into).collect();
+        let raw = safe_slice_into_raw!(elements);
+
+        BsonViewArrayT {
+            ptr: raw.cast(),
+            len: raw.len(),
+        }
     }
 }

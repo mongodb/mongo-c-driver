@@ -33,9 +33,9 @@
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators_range.hpp>
+#include <catch2/matchers/catch_matchers_contains.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 
-#include <algorithm>
 #include <cstdint>
 #include <string_view>
 
@@ -288,7 +288,6 @@ TEST_CASE("list_database_names", "[mongoac][client]") {
             &mongoac_database_destroy);
         auto const db = db_owner.get();
 
-        // Start from a known state.
         mongoac_database_drop(db, nullptr, nullptr, error);
         REQUIRE_MONGOAC_ERROR_OK(error);
 
@@ -299,9 +298,7 @@ TEST_CASE("list_database_names", "[mongoac][client]") {
         REQUIRE(names.value().ptr != nullptr);
         REQUIRE_MONGOAC_ERROR_OK(error);
 
-        CHECK(std::find_if(names.begin(), names.end(), [](mongoac_string_t const name) {
-                  return std::string_view(name.ptr, name.len) == "mongoac_client_list_database_names";
-              }) != names.end());
+        CHECK_THAT(names, Catch::Matchers::Contains(mongoac_database_get_name(db)));
     }
 }
 
@@ -324,7 +321,6 @@ TEST_CASE("list_database_names_async", "[mongoac][client]") {
             &mongoac_database_destroy);
         auto const db = db_owner.get();
 
-        // Start from a known state.
         mongoac_database_drop(db, nullptr, nullptr, error);
         REQUIRE_MONGOAC_ERROR_OK(error);
 
@@ -345,9 +341,7 @@ TEST_CASE("list_database_names_async", "[mongoac][client]") {
         REQUIRE(names.value().ptr != nullptr);
         REQUIRE_MONGOAC_ERROR_OK(error);
 
-        CHECK(std::find_if(names.begin(), names.end(), [](mongoac_string_view_t const name) {
-                  return from_mongoac(name) == "mongoac_client_list_database_names_async";
-              }) != names.end());
+        CHECK_THAT(names, Catch::Matchers::Contains(mongoac_database_get_name(db)));
     }
 }
 

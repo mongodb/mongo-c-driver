@@ -35,12 +35,11 @@
 #include <catch2/benchmark/catch_benchmark.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators_range.hpp>
+#include <catch2/matchers/catch_matchers_contains.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 
-#include <algorithm>
 #include <chrono>
 #include <cstdint>
-#include <iterator>
 
 using mongoac::test::default_uri;
 using mongoac::test::doesnotexist_uri;
@@ -375,7 +374,7 @@ TEST_CASE("block_on_any", "[mongoac][runtime]") {
         // When not null, the iterator must always point to an element in the futures array.
         REQUIRE(iter != nullptr);
         CAPTURE(futures, *iter);
-        REQUIRE(std::find(std::begin(futures), std::end(futures), *iter) != std::end(futures));
+        REQUIRE_THAT(futures, Catch::Matchers::Contains(*iter));
         auto const ready = (iter == &futures[0] ? f1 : f2);
         auto const pending = (iter == &futures[0] ? f2 : f1);
 
@@ -479,7 +478,7 @@ TEST_CASE("block_on_any_with_timeout", "[mongoac][runtime]") {
         // When not null, the iterator must always point to an element in the futures array.
         REQUIRE(iter != nullptr);
         CAPTURE(futures, *iter);
-        REQUIRE(std::find(std::begin(futures), std::end(futures), *iter) != std::end(futures));
+        REQUIRE_THAT(futures, Catch::Matchers::Contains(*iter));
         auto const ready = (iter == &futures[0] ? f1 : f2);
         auto const pending = (iter == &futures[0] ? f2 : f1);
 

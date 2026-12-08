@@ -43,13 +43,16 @@
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators_range.hpp>
+#include <catch2/matchers/catch_matchers_range_equals.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 
 #include <cstddef>
 #include <cstdint>
 #include <set>
 #include <string_view>
+#include <vector>
 
+using mongoac::test::as_json;
 using mongoac::test::doesnotexist_uri;
 using mongoac::test::from_mongoac;
 using mongoac::test::make_unique;
@@ -89,6 +92,26 @@ void check_update_result(
     auto const upserted_id = from_mongoac(mongoac_update_result_get_upserted_id(result, error));
     CHECK_MONGOAC_ERROR_OK(error);
     CHECK(upserted_id == nullptr);
+}
+
+template <typename ArrayT>
+std::vector<std::int32_t> extract_distinct_int32_values(ArrayT const& values) {
+    std::vector<std::int32_t> actual;
+
+    for (std::uintptr_t i = 0u; i < values.len; ++i) {
+        auto const& e = values.ptr[i];
+
+        CAPTURE(i);
+        CAPTURE(as_json(e));
+
+        auto const doc = REQUIRE_BSON_STATIC(e);
+        auto const iter = REQUIRE_BSON_ITER_FIND(doc, "v");
+
+        REQUIRE(bson_iter_type(&iter) == BSON_TYPE_INT32);
+        actual.push_back(bson_iter_int32(&iter));
+    }
+
+    return actual;
 }
 
 } // namespace
@@ -3223,5 +3246,201 @@ TEST_CASE("aggregate_async", "[mongoac][collection]") {
 
         CHECK(done == nullptr);
         CHECK(idempotency == nullptr);
+    }
+}
+
+TEST_CASE("distinct", "[mongoac][collection]") {
+    auto const error_owner = REQUIRE_MAKE_UNIQUE(mongoac_error_new(), &mongoac_error_destroy);
+    auto const error = error_owner.get();
+
+    auto const client_owner =
+        REQUIRE_MAKE_UNIQUE(mongoac_client_new_with_uri_str(default_uri(), nullptr), &mongoac_client_destroy);
+    auto const client = client_owner.get();
+    auto const db_owner = REQUIRE_MAKE_UNIQUE(
+        mongoac_client_get_database(client, "mongoac_collection_distinct"_sv, nullptr), &mongoac_database_destroy);
+    auto const db = db_owner.get();
+    auto const coll_owner =
+        REQUIRE_MAKE_UNIQUE(mongoac_database_get_collection(db, "coll"_sv, nullptr), &mongoac_collection_destroy);
+    auto const coll = coll_owner.get();
+
+    mongoac_database_drop(db, nullptr, nullptr, error);
+    REQUIRE_MONGOAC_ERROR_OK(error);
+
+    SECTION("null collection") {
+        auto const values_owner =
+            make_unique(mongoac_collection_distinct(nullptr, nullptr, "x"_sv, {}, nullptr, error));
+        CHECK(values_owner.value().ptr == nullptr);
+        CHECK_MONGOAC_ERROR_INVALID_ARGUMENT(error);
+    }
+
+    SECTION("null field_name") {
+        auto const filter = REQUIRE_MAKE_UNIQUE(R"({})"_bson, &bson_destroy);
+
+        auto const values_owner =
+            make_unique(mongoac_collection_distinct(coll, nullptr, {}, to_mongoac(filter.get()), nullptr, error));
+        CHECK(values_owner.value().ptr == nullptr);
+        CHECK_MONGOAC_ERROR_INVALID_ARGUMENT(error);
+    }
+
+    SECTION("null filter") {
+        auto const values_owner = make_unique(mongoac_collection_distinct(coll, nullptr, "x"_sv, {}, nullptr, error));
+        CHECK(values_owner.value().ptr == nullptr);
+        CHECK_MONGOAC_ERROR_INVALID_ARGUMENT(error);
+    }
+
+    SECTION("invalid BSON filter") {
+        std::uint8_t const bytes = {};
+
+        auto const values_owner =
+            make_unique(mongoac_collection_distinct(coll, nullptr, "x"_sv, {&bytes, 1u}, nullptr, error));
+        CHECK(values_owner.value().ptr == nullptr);
+        CHECK_MONGOAC_ERROR_INVALID_ARGUMENT(error);
+    }
+
+    SECTION("none") {
+        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
+
+        auto const values_owner =
+            make_unique(mongoac_collection_distinct(coll, nullptr, "x"_sv, to_mongoac(filter.get()), nullptr, error));
+        CHECK_MONGOAC_ERROR_OK(error);
+        CHECK(values_owner.value().len == 0u);
+    }
+
+    SECTION("basic") {
+        auto const insert = REQUIRE_MAKE_UNIQUE(
+            R"({"insert": "coll", "documents": [{"x": 1}, {"x": 2}, {"x": 2}]})"_bson, &bson_destroy);
+
+        (void)from_mongoac(mongoac_database_run_command(db, nullptr, to_mongoac(insert.get()), nullptr, error));
+        REQUIRE_MONGOAC_ERROR_OK(error);
+
+        auto const filter = REQUIRE_MAKE_UNIQUE(R"({})"_bson, &bson_destroy);
+
+        auto const values_owner =
+            make_unique(mongoac_collection_distinct(coll, nullptr, "x"_sv, to_mongoac(filter.get()), nullptr, error));
+        CHECK_MONGOAC_ERROR_OK(error);
+
+        auto const values = values_owner.value();
+        REQUIRE(values.len == 2u);
+
+        auto const actual = extract_distinct_int32_values(values);
+
+        CHECK_THAT(actual, Catch::Matchers::UnorderedRangeEquals({1, 2}));
+    }
+
+    SECTION("filter") {
+        auto const insert = REQUIRE_MAKE_UNIQUE(
+            R"({"insert": "coll", "documents": [{"x": 1}, {"x": 2}, {"x": 3}]})"_bson, &bson_destroy);
+
+        (void)from_mongoac(mongoac_database_run_command(db, nullptr, to_mongoac(insert.get()), nullptr, error));
+        REQUIRE_MONGOAC_ERROR_OK(error);
+
+        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": {"$gt": 1}})"_bson, &bson_destroy);
+
+        auto const values_owner =
+            make_unique(mongoac_collection_distinct(coll, nullptr, "x"_sv, to_mongoac(filter.get()), nullptr, error));
+        CHECK_MONGOAC_ERROR_OK(error);
+
+        auto const values = values_owner.value();
+        REQUIRE(values.len == 2u);
+
+        auto const actual = extract_distinct_int32_values(values);
+
+        CHECK_THAT(actual, Catch::Matchers::UnorderedRangeEquals({2, 3}));
+    }
+}
+
+TEST_CASE("distinct_async", "[mongoac][collection]") {
+    auto const error_owner = REQUIRE_MAKE_UNIQUE(mongoac_error_new(), &mongoac_error_destroy);
+    auto const error = error_owner.get();
+
+    auto const client_owner =
+        REQUIRE_MAKE_UNIQUE(mongoac_client_new_with_uri_str(default_uri(), nullptr), &mongoac_client_destroy);
+    auto const client = client_owner.get();
+    auto const runtime_owner = REQUIRE_MAKE_UNIQUE(mongoac_client_get_runtime(client), &mongoac_runtime_destroy);
+    auto const runtime = runtime_owner.get();
+    auto const db_owner = REQUIRE_MAKE_UNIQUE(
+        mongoac_client_get_database(client, "mongoac_collection_distinct_async"_sv, nullptr),
+        &mongoac_database_destroy);
+    auto const db = db_owner.get();
+    auto const coll_owner =
+        REQUIRE_MAKE_UNIQUE(mongoac_database_get_collection(db, "coll"_sv, nullptr), &mongoac_collection_destroy);
+    auto const coll = coll_owner.get();
+
+    mongoac_database_drop(db, nullptr, nullptr, error);
+    REQUIRE_MONGOAC_ERROR_OK(error);
+
+    SECTION("null collection") {
+        auto const future = make_unique(
+            mongoac_collection_distinct_async(nullptr, nullptr, "x"_sv, {}, nullptr), &mongoac_future_destroy);
+        CHECK(future == nullptr);
+    }
+
+    SECTION("null field_name") {
+        auto const filter = REQUIRE_MAKE_UNIQUE(R"({})"_bson, &bson_destroy);
+
+        auto const future = make_unique(
+            mongoac_collection_distinct_async(coll, nullptr, {}, to_mongoac(filter.get()), nullptr),
+            &mongoac_future_destroy);
+        CHECK(future == nullptr);
+    }
+
+    SECTION("null filter") {
+        auto const future =
+            make_unique(mongoac_collection_distinct_async(coll, nullptr, "x"_sv, {}, nullptr), &mongoac_future_destroy);
+        CHECK(future == nullptr);
+    }
+
+    SECTION("invalid BSON filter") {
+        std::uint8_t const bytes = {};
+
+        auto const future = make_unique(
+            mongoac_collection_distinct_async(coll, nullptr, "x"_sv, {&bytes, 1u}, nullptr), &mongoac_future_destroy);
+        CHECK(future == nullptr);
+    }
+
+    SECTION("none") {
+        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
+
+        auto const future_owner = REQUIRE_MAKE_UNIQUE(
+            mongoac_collection_distinct_async(coll, nullptr, "x"_sv, to_mongoac(filter.get()), nullptr),
+            &mongoac_future_destroy);
+        auto const future = future_owner.get();
+        REQUIRE(future != nullptr);
+
+        mongoac_runtime_block_on(runtime, future, error);
+        CHECK_MONGOAC_ERROR_OK(error);
+
+        auto const values_owner = make_unique(mongoac_future_get_bson_array(future, error));
+        CHECK_MONGOAC_ERROR_OK(error);
+        CHECK(values_owner.value().len == 0u);
+    }
+
+    SECTION("basic") {
+        auto const insert = REQUIRE_MAKE_UNIQUE(
+            R"({"insert": "coll", "documents": [{"x": 1}, {"x": 2}, {"x": 2}]})"_bson, &bson_destroy);
+
+        (void)from_mongoac(mongoac_database_run_command(db, nullptr, to_mongoac(insert.get()), nullptr, error));
+        REQUIRE_MONGOAC_ERROR_OK(error);
+
+        auto const filter = REQUIRE_MAKE_UNIQUE(R"({})"_bson, &bson_destroy);
+
+        auto const future_owner = REQUIRE_MAKE_UNIQUE(
+            mongoac_collection_distinct_async(coll, nullptr, "x"_sv, to_mongoac(filter.get()), nullptr),
+            &mongoac_future_destroy);
+        auto const future = future_owner.get();
+        REQUIRE(future != nullptr);
+
+        mongoac_runtime_block_on(runtime, future, error);
+        CHECK_MONGOAC_ERROR_OK(error);
+
+        auto const values_owner = make_unique(mongoac_future_get_bson_array(future, error));
+        CHECK_MONGOAC_ERROR_OK(error);
+
+        auto const values = values_owner.value();
+        REQUIRE(values.len == 2u);
+
+        auto const actual = extract_distinct_int32_values(values);
+
+        CHECK_THAT(actual, Catch::Matchers::UnorderedRangeEquals({1, 2}));
     }
 }

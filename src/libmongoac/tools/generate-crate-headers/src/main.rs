@@ -68,6 +68,7 @@ fn rename_structs() -> std::collections::HashMap<String, String> {
         ("DatabaseT", "mongoac_database_t"),
         ("DeleteOptionsT", "mongoac_delete_options_t"),
         ("DeleteResultT", "mongoac_delete_result_t"),
+        ("DistinctOptionsT", "mongoac_distinct_options_t"),
         (
             "DropCollectionOptionsT",
             "mongoac_drop_collection_options_t",
@@ -145,6 +146,7 @@ fn configure(name: &str, config: &mut cbindgen::Config) {
                 "mongoac/cursor-fwd.h",
                 "mongoac/delete_options-fwd.h",
                 "mongoac/delete_result-fwd.h",
+                "mongoac/distinct_options-fwd.h",
                 "mongoac/drop_collection_options-fwd.h",
                 "mongoac/error-fwd.h",
                 "mongoac/estimated_document_count_options-fwd.h",
@@ -206,6 +208,7 @@ fn configure(name: &str, config: &mut cbindgen::Config) {
             ],
             "delete_options" => &[],
             "delete_result" => &["mongoac/error-fwd.h", "stdint.h"],
+            "distinct_options" => &[],
             "drop_collection_options" => &[],
             "drop_database_options" => &[],
             "estimated_document_count_options" => &[],

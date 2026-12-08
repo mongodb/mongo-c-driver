@@ -30,6 +30,7 @@ pub mod database;
 pub mod database_options;
 pub mod delete_options;
 pub mod delete_result;
+pub mod distinct_options;
 pub mod drop_collection_options;
 pub mod drop_database_options;
 pub mod error;

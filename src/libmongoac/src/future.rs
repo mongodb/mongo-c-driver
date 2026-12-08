@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-use crate::bson::BsonViewT;
+use crate::bson::{BsonViewArrayT, BsonViewT};
 use crate::client::ClientT;
 use crate::client_session::ClientSessionT;
 use crate::cursor::CursorT;
@@ -83,6 +83,17 @@ pub extern "C" fn mongoac_future_get_bson(future: *const FutureT, error: *mut Er
     let future = safe_as_ref_with_error!(future, error);
 
     safe_result!(future.get_bson(), error).into()
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn mongoac_future_get_bson_array(
+    future: *const FutureT,
+    error: *mut ErrorT,
+) -> BsonViewArrayT {
+    let error = safe_optional_error_as_mut!(error);
+    let future = safe_as_ref_with_error!(future, error);
+
+    safe_result!(future.get_bson_array(), error).into()
 }
 
 #[unsafe(no_mangle)]
@@ -246,6 +257,10 @@ impl FutureT {
 
     fn get_bson(&self) -> Result<&RawDocumentBuf, ErrorT> {
         self.get::<RawDocumentBuf>("bson")
+    }
+
+    fn get_bson_array(&self) -> Result<&Vec<RawDocumentBuf>, ErrorT> {
+        self.get::<Vec<RawDocumentBuf>>("bson_array")
     }
 
     fn get_client(&self) -> Result<&ClientT, ErrorT> {
