@@ -880,12 +880,11 @@ impl CollectionT {
                 session
             )?;
 
-            let documents = values
+            values
                 .iter()
                 .map(BsonValueType::serialize)
-                .collect::<Result<Vec<_>, _>>()?;
-
-            Ok(documents)
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(ErrorT::from)
         })
     }
 
