@@ -22,7 +22,7 @@ Description
 
 Returns the "cluster time" field of the given ``session``.
 
-When ``session`` is null orthe field is ``None``, returns a null pointer.
+When ``session`` is null or the field is ``None``, returns a null pointer.
 
 The returned :symbol:`mongoac_cluster_time_t` must be destroyed with :symbol:`mongoac_cluster_time_destroy()`.
 

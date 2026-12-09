@@ -15,9 +15,9 @@ Synopsis
 Description
 -----------
 
-Returns a new :symbol:`mongoac_cluster_time_t` with the same state as ``time``.
+Returns a new :symbol:`mongoac_cluster_time_t` with the same state as ``cluster_time``.
 
-When ``time`` is null, returns a null pointer.
+When ``cluster_time`` is null, returns a null pointer.
 
 Must be destroyed with :symbol:`mongoac_cluster_time_destroy()`.
 

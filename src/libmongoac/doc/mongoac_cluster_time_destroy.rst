@@ -17,7 +17,7 @@ Description
 
 Destroys the given :symbol:`mongoac_cluster_time_t`.
 
-When ``time`` is null, does nothing.
+When ``cluster_time`` is null, does nothing.
 
 .. seealso::
 
