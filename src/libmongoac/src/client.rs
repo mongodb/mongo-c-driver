@@ -184,18 +184,6 @@ pub extern "C" fn mongoac_client_start_session_async(
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn mongoac_client_warm_connection_pool(client: *const ClientT) {
-    safe_as_ref!(client).warm_connection_pool();
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn mongoac_client_warm_connection_pool_async(
-    client: *const ClientT,
-) -> *mut FutureT {
-    safe_into_raw!(safe_as_ref!(client).warm_connection_pool_async())
-}
-
-#[unsafe(no_mangle)]
 pub extern "C" fn mongoac_client_get_runtime(client: *const ClientT) -> *mut RuntimeT {
     safe_into_raw!(safe_as_ref!(client).get_runtime())
 }
@@ -372,23 +360,6 @@ impl ClientT {
                 .await
                 .map_err(ErrorT::from)
                 .map(|session| ClientSessionT::new(session, RuntimeT::upgrade(&runtime)))
-        })
-    }
-
-    fn warm_connection_pool(&self) {
-        let client = self.inner.clone();
-
-        self.runtime.block_on(async {
-            client.warm_connection_pool().await;
-        });
-    }
-
-    fn warm_connection_pool_async(&self) -> FutureT {
-        let client = self.inner.clone();
-
-        self.spawn::<()>(async move {
-            client.warm_connection_pool().await;
-            Ok(())
         })
     }
 
