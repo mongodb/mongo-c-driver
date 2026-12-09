@@ -1,11 +1,13 @@
 from shrub.v3.evg_build_variant import BuildVariant
 from shrub.v3.evg_command import EvgCommandType, FunctionCall, ec2_assume_role, expansions_update, s3_put
 from shrub.v3.evg_task import EvgTask, EvgTaskDependency, EvgTaskRef
+from shrub.v3.evg_task_group import EvgTaskGroup
 
 from config_generator.components.funcs.csfle_setup import CSFLESetup
 from config_generator.components.funcs.csfle_teardown import CSFLETeardown
 from config_generator.components.funcs.fetch_build import FetchBuild
 from config_generator.components.funcs.fetch_det import FetchDET
+from config_generator.components.funcs.fetch_source import FetchSource
 from config_generator.components.funcs.run_simple_http_server import RunSimpleHTTPServer
 from config_generator.components.funcs.run_tests import RunTests
 from config_generator.components.funcs.upload_build import UploadBuild
@@ -16,9 +18,9 @@ from config_generator.etc.utils import bash_exec
 _DISTRO_NAME = 'ubuntu2404'
 _COMPILER = 'gcc'
 
-# Pinned SLS image tag. Resolving the newest mainline tag at run time picked up a build whose services crash-loop
-# (all SLS containers stuck in `restarting`); bump deliberately after checking a newer tag comes up healthy.
-_SLS_TAG = 'linux-x86-64-f987ae59a6f61e0b4e3edc73663992e15c4e9261'
+_DISTRO_STR = make_distro_str(_DISTRO_NAME, _COMPILER, None)
+_COMPILE_NAMES = [f'dsc-{_DISTRO_STR}-compile', f'dsc-{_DISTRO_STR}-cse-compile']
+_TEST_NAMES = [f'dsc-{_DISTRO_STR}-test-replset', f'dsc-{_DISTRO_STR}-cse-test-replset']
 
 
 def functions():
@@ -57,8 +59,8 @@ def functions():
                 file='mongoc/crypt-shared-expansion.yml',
             ),
         ],
-        # Also called from the top-level `post` so logs are collected when tasks fail. Tasks that did not fetch
-        # drivers-evergreen-tools did not start a deployment. teardown.sh does nothing if no deployment was started.
+        # Called from the `teardown_task` of the DSC task group, so it runs only for tasks that start a deployment.
+        # teardown.sh does nothing if no deployment was started.
         'stop-dsc': [
             bash_exec(
                 working_dir='mongoc',
@@ -83,11 +85,27 @@ def functions():
     }
 
 
-def tasks():
-    distro_str = make_distro_str(_DISTRO_NAME, _COMPILER, None)
+def task_groups():
+    return [
+        EvgTaskGroup(
+            name='dsc-task-group',
+            tasks=_TEST_NAMES,
+            max_hosts=len(_TEST_NAMES),
+            setup_group_can_fail_task=True,
+            # `pre` and `post` do not run for tasks in a task group.
+            setup_group=[FetchSource.call()],
+            teardown_task=[
+                FunctionCall(func='backtrace'),
+                FunctionCall(func='upload-test-results'),
+                FunctionCall(func='stop-dsc'),
+            ],
+        ),
+    ]
 
+
+def tasks():
     # Full suite: without CLIENT_SIDE_ENCRYPTION=on, run-tests.sh does not limit the tests to run.
-    compile_name = f'dsc-{distro_str}-compile'
+    compile_name = _COMPILE_NAMES[0]
     yield EvgTask(
         name=compile_name,
         run_on=find_large_distro(_DISTRO_NAME).name,
@@ -105,17 +123,14 @@ def tasks():
     )
 
     yield EvgTask(
-        name=f'dsc-{distro_str}-test-replset',
+        name=_TEST_NAMES[0],
         depends_on=[EvgTaskDependency(name=compile_name)],
         run_on=find_large_distro(_DISTRO_NAME).name,
         tags=['dsc', 'replset-3', _DISTRO_NAME, _COMPILER],
         commands=[
             FetchBuild.call(build_name=compile_name),
             FetchDET.call(),
-            FunctionCall(
-                func='start-dsc',
-                vars={'DSC_SLS_TAG': _SLS_TAG},
-            ),
+            FunctionCall(func='start-dsc'),
             RunSimpleHTTPServer.call(),
             RunTests().call(
                 vars={
@@ -129,7 +144,7 @@ def tasks():
 
     # Client-side encryption: libmongocrypt is required at compile time, and `CLIENT_SIDE_ENCRYPTION=on` limits
     # run-tests.sh to the CSE and unified tests.
-    cse_compile_name = f'dsc-{distro_str}-cse-compile'
+    cse_compile_name = _COMPILE_NAMES[1]
     yield EvgTask(
         name=cse_compile_name,
         run_on=find_large_distro(_DISTRO_NAME).name,
@@ -151,17 +166,14 @@ def tasks():
     )
 
     yield EvgTask(
-        name=f'dsc-{distro_str}-cse-test-replset',
+        name=_TEST_NAMES[1],
         depends_on=[EvgTaskDependency(name=cse_compile_name)],
         run_on=find_large_distro(_DISTRO_NAME).name,
         tags=['dsc', 'cse', 'replset-3', _DISTRO_NAME, _COMPILER],
         commands=[
             FetchBuild.call(build_name=cse_compile_name),
             FetchDET.call(),
-            FunctionCall(
-                func='start-dsc',
-                vars={'DSC_SLS_TAG': _SLS_TAG},
-            ),
+            FunctionCall(func='start-dsc'),
             FunctionCall(func='fetch-dsc-crypt-shared'),
             CSFLESetup.call(),
             RunTests().call(
@@ -182,6 +194,6 @@ def variants():
         BuildVariant(
             name='dsc',
             display_name='Disaggregated storage (DSC)',
-            tasks=[EvgTaskRef(name='.dsc')]
+            tasks=[EvgTaskRef(name=name) for name in _COMPILE_NAMES] + [EvgTaskRef(name='dsc-task-group')],
         ),
     ]

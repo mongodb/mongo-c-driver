@@ -5199,8 +5199,6 @@ tasks:
           BUILD_NAME: dsc-ubuntu2404-gcc-cse-compile
       - func: fetch-det
       - func: start-dsc
-        vars:
-          DSC_SLS_TAG: linux-x86-64-f987ae59a6f61e0b4e3edc73663992e15c4e9261
       - func: fetch-dsc-crypt-shared
       - func: csfle-setup
       - func: run-tests
@@ -5220,8 +5218,6 @@ tasks:
           BUILD_NAME: dsc-ubuntu2404-gcc-compile
       - func: fetch-det
       - func: start-dsc
-        vars:
-          DSC_SLS_TAG: linux-x86-64-f987ae59a6f61e0b4e3edc73663992e15c4e9261
       - func: run-simple-http-server
       - func: run-tests
         vars:

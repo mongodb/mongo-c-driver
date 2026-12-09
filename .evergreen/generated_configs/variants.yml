@@ -234,7 +234,9 @@ buildvariants:
   - name: dsc
     display_name: Disaggregated storage (DSC)
     tasks:
-      - name: .dsc
+      - name: dsc-ubuntu2404-gcc-compile
+      - name: dsc-ubuntu2404-gcc-cse-compile
+      - name: dsc-task-group
   - name: loadbalanced
     display_name: loadbalanced
     tasks:
