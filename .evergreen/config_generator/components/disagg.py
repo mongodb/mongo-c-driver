@@ -95,7 +95,7 @@ def tasks():
         commands=[
             bash_exec(
                 command_type=EvgCommandType.TEST,
-                env={'CC': _COMPILER, 'CFLAGS': '-fno-omit-frame-pointer', 'SSL': 'OPENSSL'},
+                env={'CC': _COMPILER, 'SSL': 'OPENSSL'},
                 include_expansions_in_env=['distro_id'],
                 working_dir='mongoc',
                 script='.evergreen/scripts/compile.sh',
@@ -105,7 +105,7 @@ def tasks():
     )
 
     yield EvgTask(
-        name=f'dsc-{distro_str}-test-replset-3',
+        name=f'dsc-{distro_str}-test-replset',
         depends_on=[EvgTaskDependency(name=compile_name)],
         run_on=find_large_distro(_DISTRO_NAME).name,
         tags=['dsc', 'replset-3', _DISTRO_NAME, _COMPILER],
@@ -139,7 +139,6 @@ def tasks():
                 command_type=EvgCommandType.TEST,
                 env={
                     'CC': _COMPILER,
-                    'CFLAGS': '-fno-omit-frame-pointer',
                     'SSL': 'OPENSSL',
                     'COMPILE_LIBMONGOCRYPT': 'ON',
                 },
@@ -152,7 +151,7 @@ def tasks():
     )
 
     yield EvgTask(
-        name=f'dsc-{distro_str}-cse-test-replset-3',
+        name=f'dsc-{distro_str}-cse-test-replset',
         depends_on=[EvgTaskDependency(name=cse_compile_name)],
         run_on=find_large_distro(_DISTRO_NAME).name,
         tags=['dsc', 'cse', 'replset-3', _DISTRO_NAME, _COMPILER],
@@ -183,9 +182,6 @@ def variants():
         BuildVariant(
             name='dsc',
             display_name='Disaggregated storage (DSC)',
-            tasks=[EvgTaskRef(name='.dsc')],
-            # Not yet stable: limit to at most once a day in mainline.
-            # TODO: promote to a per-commit variant once stable.
-            batchtime=1440,  # 1 day
+            tasks=[EvgTaskRef(name='.dsc')]
         ),
     ]

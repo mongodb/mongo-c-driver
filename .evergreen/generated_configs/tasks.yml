@@ -5163,7 +5163,6 @@ tasks:
           working_dir: mongoc
           env:
             CC: gcc
-            CFLAGS: -fno-omit-frame-pointer
             SSL: OPENSSL
           include_expansions_in_env:
             - distro_id
@@ -5182,7 +5181,6 @@ tasks:
           working_dir: mongoc
           env:
             CC: gcc
-            CFLAGS: -fno-omit-frame-pointer
             COMPILE_LIBMONGOCRYPT: "ON"
             SSL: OPENSSL
           include_expansions_in_env:
@@ -5191,7 +5189,7 @@ tasks:
             - -c
             - EXTRA_CONFIGURE_FLAGS="-DENABLE_PIC=ON ${EXTRA_CONFIGURE_FLAGS}" .evergreen/scripts/compile.sh
       - func: upload-build
-  - name: dsc-ubuntu2404-gcc-cse-test-replset-3
+  - name: dsc-ubuntu2404-gcc-cse-test-replset
     run_on: ubuntu2404-large
     tags: [dsc, cse, replset-3, ubuntu2404, gcc]
     depends_on: [{ name: dsc-ubuntu2404-gcc-cse-compile }]
@@ -5212,7 +5210,7 @@ tasks:
           DSC: "on"
           URI: ${MONGODB_URI}
       - func: csfle-teardown
-  - name: dsc-ubuntu2404-gcc-test-replset-3
+  - name: dsc-ubuntu2404-gcc-test-replset
     run_on: ubuntu2404-large
     tags: [dsc, replset-3, ubuntu2404, gcc]
     depends_on: [{ name: dsc-ubuntu2404-gcc-compile }]

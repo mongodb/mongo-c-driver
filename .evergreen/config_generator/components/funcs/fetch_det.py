@@ -11,8 +11,7 @@ class FetchDET(Function):
             command_type=EvgCommandType.SETUP,
             script="""\
                 if [[ ! -d drivers-evergreen-tools ]]; then
-                    # TODO: revert to mongodb-labs/drivers-evergreen-tools once .evergreen/disagg/ is merged there.
-                    git clone --depth=1 --branch dsc https://github.com/mdb-ad/drivers-evergreen-tools.git
+                    git clone --depth=1 --branch dsc https://github.com/mongodb-labs/drivers-evergreen-tools.git
                 fi
             """,
         ),

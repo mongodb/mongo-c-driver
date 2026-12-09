@@ -233,7 +233,6 @@ buildvariants:
       - name: .cse-matrix-winssl
   - name: dsc
     display_name: Disaggregated storage (DSC)
-    batchtime: 1440
     tasks:
       - name: .dsc
   - name: loadbalanced
