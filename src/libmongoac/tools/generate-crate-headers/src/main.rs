@@ -20,7 +20,7 @@ use std::path::{Path, PathBuf};
 const SKIP_CRATE_HEADERS: &[&str] = &["lib", "mod", "version"];
 
 // Keep synchronized with `skip_forward_headers` in src/libmongoac/CMakeLists.txt.
-const SKIP_FORWARD_HEADERS: &[&str] = &["bson", "cursor_type", "string"];
+const SKIP_FORWARD_HEADERS: &[&str] = &["bson", "cursor_type", "driver_info", "string"];
 
 // Prelude shared by all generated headers.
 fn generate_header() -> String {
@@ -73,6 +73,7 @@ fn rename_structs() -> std::collections::HashMap<String, String> {
             "DropCollectionOptionsT",
             "mongoac_drop_collection_options_t",
         ),
+        ("DriverInfoT", "mongoac_driver_info_t"),
         ("DropDatabaseOptionsT", "mongoac_drop_database_options_t"),
         ("ErrorT", "mongoac_error_t"),
         (
@@ -171,6 +172,7 @@ fn configure(name: &str, config: &mut cbindgen::Config) {
                 "mongoac/client_session-fwd.h",
                 "mongoac/database_options-fwd.h",
                 "mongoac/database-fwd.h",
+                "mongoac/driver_info.h",
                 "mongoac/error-fwd.h",
                 "mongoac/future-fwd.h",
                 "mongoac/list_collections_options-fwd.h",
@@ -209,6 +211,7 @@ fn configure(name: &str, config: &mut cbindgen::Config) {
             "delete_options" => &[],
             "delete_result" => &["mongoac/error-fwd.h", "stdint.h"],
             "distinct_options" => &[],
+            "driver_info" => &["mongoac/string.h"],
             "drop_collection_options" => &[],
             "drop_database_options" => &[],
             "estimated_document_count_options" => &[],
@@ -274,6 +277,7 @@ fn configure(name: &str, config: &mut cbindgen::Config) {
     {
         let exports: &[&str] = match name {
             "bson" => &["BsonViewArrayT", "BsonViewT"],
+            "driver_info" => &["DriverInfoT"],
             "string" => &["StringViewArrayT", "StringViewT"],
             _ => &[],
         };

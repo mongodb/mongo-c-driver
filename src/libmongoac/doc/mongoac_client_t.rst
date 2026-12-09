@@ -48,7 +48,10 @@ The associated runtime may be obtained with :symbol:`mongoac_client_get_runtime(
     mongoac_client_list_database_names
     mongoac_client_list_database_names_async
 
+    mongoac_client_append_metadata
     mongoac_client_shutdown
     mongoac_client_shutdown_async
     mongoac_client_start_session
     mongoac_client_start_session_async
+    mongoac_client_warm_connection_pool
+    mongoac_client_warm_connection_pool_async

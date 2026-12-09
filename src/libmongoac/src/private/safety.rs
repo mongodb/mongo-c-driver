@@ -502,7 +502,7 @@ macro_rules! safe_string_view {
     }};
 }
 
-/// Safely convert the `StringViewT` into a `str` when not null.
+/// Safely convert the `StringViewT` into a `&str` when not null.
 ///
 /// When `sv.ptr` is null or `sv` contains invalid UTF-8, set `error` and early-return from the function via
 /// `return Default::default();`.
@@ -536,6 +536,44 @@ macro_rules! safe_string_view_with_error {
                 return Default::default();
             }
         }
+    }};
+}
+
+/// Safely convert the `StringViewT` into an optional `&str`.
+///
+/// When `sv` contains invalid UTF-8, set `error` and early-return from the function via `return Default::default();`.
+///
+/// Usage:
+///
+/// ```rust
+/// fn example(sv: StringViewT, error: Option<&mut ErrorT>) -> R {
+///     let res: Option<&str> = safe_optional_string_view_with_error!(sv, error);
+///     assert_eq!(res.is_none(), sv.ptr.is_null());
+/// }
+/// ```
+///
+/// Preconditions:
+///
+/// - `sv.ptr` must either be null or a valid pointer to a valid UTF-8 string.
+/// - `sv.ptr` must not be mutably accessed concurrently by any other function.
+/// - When `sv.ptr` is not null, the range `[sv.ptr, sv.ptr + sv.len)` must be valid and accessible.
+/// - `error` must be null or in its default state (cleared).
+#[macro_export]
+macro_rules! safe_optional_string_view_with_error {
+    ($sv:expr, $error:expr) => {{
+        use $crate::private::safety::AsSafeRef as _;
+
+        let sv: $crate::string::StringViewT = $sv;
+
+        let res: Option<&str> = match unsafe { sv.as_safe_ref() } {
+            Ok(v) => Some(v),
+            Err($crate::private::safety::AsSafeRefError::Null) => None,
+            Err(e) => {
+                $crate::private::safety::invalid_argument($error, e.message(stringify!($sv)));
+                return Default::default();
+            }
+        };
+        res
     }};
 }
 

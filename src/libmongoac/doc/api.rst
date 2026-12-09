@@ -20,6 +20,7 @@ API Reference
    mongoac_cursor_type_t
    mongoac_database_t
    mongoac_delete_result_t
+   mongoac_driver_info_t
    mongoac_error_t
    mongoac_future_t
    mongoac_insert_many_result_t
