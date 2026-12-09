@@ -82,29 +82,17 @@ TEST_CASE("clone", "[mongoac][cursor]") {
 
         (void)make_unique(
             mongoac_collection_insert_one(
-                coll,
-                nullptr,
-                to_mongoac(REQUIRE_MAKE_UNIQUE(R"({"_id": 1})"_bson, &bson_destroy).get()),
-                nullptr,
-                error),
+                coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"_id": 1})"_bson), nullptr, error),
             &mongoac_insert_one_result_destroy);
         (void)make_unique(
             mongoac_collection_insert_one(
-                coll,
-                nullptr,
-                to_mongoac(REQUIRE_MAKE_UNIQUE(R"({"_id": 2})"_bson, &bson_destroy).get()),
-                nullptr,
-                error),
+                coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"_id": 2})"_bson), nullptr, error),
             &mongoac_insert_one_result_destroy);
         REQUIRE_MONGOAC_ERROR_OK(error);
 
         auto const cursor_owner = REQUIRE_MAKE_UNIQUE(
             mongoac_database_run_cursor_command(
-                db,
-                nullptr,
-                to_mongoac(REQUIRE_MAKE_UNIQUE(R"({"find": "coll", "sort": {"_id": 1}})"_bson, &bson_destroy).get()),
-                nullptr,
-                error),
+                db, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"find": "coll", "sort": {"_id": 1}})"_bson), nullptr, error),
             &mongoac_cursor_destroy);
         REQUIRE_MONGOAC_ERROR_OK(error);
         auto const cursor = cursor_owner.get();
@@ -163,11 +151,7 @@ TEST_CASE("next", "[mongoac][cursor]") {
     SECTION("none") {
         auto const cursor_owner = REQUIRE_MAKE_UNIQUE(
             mongoac_database_run_cursor_command(
-                db,
-                nullptr,
-                to_mongoac(REQUIRE_MAKE_UNIQUE(R"({"find": "coll"})"_bson, &bson_destroy).get()),
-                nullptr,
-                error),
+                db, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"find": "coll"})"_bson), nullptr, error),
             &mongoac_cursor_destroy);
         REQUIRE_MONGOAC_ERROR_OK(error);
         auto const cursor = cursor_owner.get();
@@ -186,26 +170,22 @@ TEST_CASE("next", "[mongoac][cursor]") {
             auto const coll_owner = REQUIRE_MAKE_UNIQUE(
                 mongoac_database_get_collection(db, "coll"_sv, nullptr), &mongoac_collection_destroy);
             auto const coll = coll_owner.get();
-            auto const doc1 = REQUIRE_MAKE_UNIQUE(R"({"_id": 1})"_bson, &bson_destroy);
-            auto const doc2 = REQUIRE_MAKE_UNIQUE(R"({"_id": 2})"_bson, &bson_destroy);
 
             (void)make_unique(
-                mongoac_collection_insert_one(coll, nullptr, to_mongoac(doc1.get()), nullptr, error),
+                mongoac_collection_insert_one(
+                    coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"_id": 1})"_bson), nullptr, error),
                 &mongoac_insert_one_result_destroy);
             REQUIRE_MONGOAC_ERROR_OK(error);
             (void)make_unique(
-                mongoac_collection_insert_one(coll, nullptr, to_mongoac(doc2.get()), nullptr, error),
+                mongoac_collection_insert_one(
+                    coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"_id": 2})"_bson), nullptr, error),
                 &mongoac_insert_one_result_destroy);
             REQUIRE_MONGOAC_ERROR_OK(error);
         }
 
         auto const cursor_owner = REQUIRE_MAKE_UNIQUE(
             mongoac_database_run_cursor_command(
-                db,
-                nullptr,
-                to_mongoac(REQUIRE_MAKE_UNIQUE(R"({"find": "coll", "sort": {"_id": 1}})"_bson, &bson_destroy).get()),
-                nullptr,
-                error),
+                db, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"find": "coll", "sort": {"_id": 1}})"_bson), nullptr, error),
             &mongoac_cursor_destroy);
         REQUIRE_MONGOAC_ERROR_OK(error);
         auto const cursor = cursor_owner.get();
@@ -244,20 +224,12 @@ TEST_CASE("next", "[mongoac][cursor]") {
 
             (void)REQUIRE_MAKE_UNIQUE(
                 mongoac_collection_insert_one(
-                    coll,
-                    nullptr,
-                    to_mongoac(REQUIRE_MAKE_UNIQUE(R"({"_id": 1})"_bson, &bson_destroy).get()),
-                    nullptr,
-                    error),
+                    coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"_id": 1})"_bson), nullptr, error),
                 &mongoac_insert_one_result_destroy);
             REQUIRE_MONGOAC_ERROR_OK(error);
             (void)REQUIRE_MAKE_UNIQUE(
                 mongoac_collection_insert_one(
-                    coll,
-                    nullptr,
-                    to_mongoac(REQUIRE_MAKE_UNIQUE(R"({"_id": 2})"_bson, &bson_destroy).get()),
-                    nullptr,
-                    error),
+                    coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"_id": 2})"_bson), nullptr, error),
                 &mongoac_insert_one_result_destroy);
             REQUIRE_MONGOAC_ERROR_OK(error);
         }
@@ -272,9 +244,7 @@ TEST_CASE("next", "[mongoac][cursor]") {
             mongoac_database_run_cursor_command(
                 db,
                 session,
-                to_mongoac(
-                    REQUIRE_MAKE_UNIQUE(R"({"find": "coll", "sort": {"_id": 1}, "batchSize": 0})"_bson, &bson_destroy)
-                        .get()),
+                REQUIRE_MONGOAC_BSON_TMP(R"({"find": "coll", "sort": {"_id": 1}, "batchSize": 0})"_bson),
                 options.get(),
                 error),
             &mongoac_cursor_destroy);
@@ -328,11 +298,7 @@ TEST_CASE("next_async", "[mongoac][cursor]") {
     SECTION("none") {
         auto const cursor_owner = REQUIRE_MAKE_UNIQUE(
             mongoac_database_run_cursor_command(
-                db,
-                nullptr,
-                to_mongoac(REQUIRE_MAKE_UNIQUE(R"({"find": "coll"})"_bson, &bson_destroy).get()),
-                nullptr,
-                error),
+                db, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"find": "coll"})"_bson), nullptr, error),
             &mongoac_cursor_destroy);
         REQUIRE_MONGOAC_ERROR_OK(error);
         auto const cursor = cursor_owner.get();
@@ -360,26 +326,22 @@ TEST_CASE("next_async", "[mongoac][cursor]") {
             auto const coll_owner = REQUIRE_MAKE_UNIQUE(
                 mongoac_database_get_collection(db, "coll"_sv, nullptr), &mongoac_collection_destroy);
             auto const coll = coll_owner.get();
-            auto const doc1 = REQUIRE_MAKE_UNIQUE(R"({"_id": 1})"_bson, &bson_destroy);
-            auto const doc2 = REQUIRE_MAKE_UNIQUE(R"({"_id": 2})"_bson, &bson_destroy);
 
             (void)make_unique(
-                mongoac_collection_insert_one(coll, nullptr, to_mongoac(doc1.get()), nullptr, error),
+                mongoac_collection_insert_one(
+                    coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"_id": 1})"_bson), nullptr, error),
                 &mongoac_insert_one_result_destroy);
             REQUIRE_MONGOAC_ERROR_OK(error);
             (void)make_unique(
-                mongoac_collection_insert_one(coll, nullptr, to_mongoac(doc2.get()), nullptr, error),
+                mongoac_collection_insert_one(
+                    coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"_id": 2})"_bson), nullptr, error),
                 &mongoac_insert_one_result_destroy);
             REQUIRE_MONGOAC_ERROR_OK(error);
         }
 
         auto const cursor_owner = REQUIRE_MAKE_UNIQUE(
             mongoac_database_run_cursor_command(
-                db,
-                nullptr,
-                to_mongoac(REQUIRE_MAKE_UNIQUE(R"({"find": "coll", "sort": {"_id": 1}})"_bson, &bson_destroy).get()),
-                nullptr,
-                error),
+                db, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"find": "coll", "sort": {"_id": 1}})"_bson), nullptr, error),
             &mongoac_cursor_destroy);
         REQUIRE_MONGOAC_ERROR_OK(error);
         auto const cursor = cursor_owner.get();
@@ -439,15 +401,15 @@ TEST_CASE("next_async", "[mongoac][cursor]") {
             auto const coll_owner = REQUIRE_MAKE_UNIQUE(
                 mongoac_database_get_collection(db, "coll"_sv, nullptr), &mongoac_collection_destroy);
             auto const coll = coll_owner.get();
-            auto const doc1 = REQUIRE_MAKE_UNIQUE(R"({"_id": 1})"_bson, &bson_destroy);
-            auto const doc2 = REQUIRE_MAKE_UNIQUE(R"({"_id": 2})"_bson, &bson_destroy);
 
             (void)REQUIRE_MAKE_UNIQUE(
-                mongoac_collection_insert_one(coll, nullptr, to_mongoac(doc1.get()), nullptr, error),
+                mongoac_collection_insert_one(
+                    coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"_id": 1})"_bson), nullptr, error),
                 &mongoac_insert_one_result_destroy);
             REQUIRE_MONGOAC_ERROR_OK(error);
             (void)REQUIRE_MAKE_UNIQUE(
-                mongoac_collection_insert_one(coll, nullptr, to_mongoac(doc2.get()), nullptr, error),
+                mongoac_collection_insert_one(
+                    coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"_id": 2})"_bson), nullptr, error),
                 &mongoac_insert_one_result_destroy);
             REQUIRE_MONGOAC_ERROR_OK(error);
         }
@@ -462,9 +424,7 @@ TEST_CASE("next_async", "[mongoac][cursor]") {
             mongoac_database_run_cursor_command(
                 db,
                 session,
-                to_mongoac(
-                    REQUIRE_MAKE_UNIQUE(R"({"find": "coll", "sort": {"_id": 1}, "batchSize": 0})"_bson, &bson_destroy)
-                        .get()),
+                REQUIRE_MONGOAC_BSON_TMP(R"({"find": "coll", "sort": {"_id": 1}, "batchSize": 0})"_bson),
                 options.get(),
                 error),
             &mongoac_cursor_destroy);
