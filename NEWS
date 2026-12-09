@@ -1,9 +1,161 @@
-libmongoc 2.6.0 [unreleased]
+libmongoc 2.7.0 [unreleased]
 ============================
+
+## Deprecations
+
+* Deprecate the macOS Secure Transport TLS backend (`ENABLE_SSL=DARWIN`). Secure Transport does not support TLS 1.3. Prefer `ENABLE_SSL=OPENSSL` on macOS (e.g. OpenSSL installed with Homebrew).
+* `ENABLE_SSL=AUTO` now selects OpenSSL on macOS when OpenSSL is available, and only falls back to Secure Transport otherwise. Previously it always selected Secure Transport on macOS. To restore the previous behavior, configure with `-D ENABLE_SSL=DARWIN` on macOS.
+
+
+libmongoc 2.6.1
+===============
+
+## Fixes
+
+* Enable TLS 1.3 on Windows Secure Channel. Support was documented in libmongoc 2.2.0 but disabled.
+
+Thanks to everyone who contributed to the development of this release.
+
+  * Kevin Albertson
+
+
+libmongoc 2.6.0
+===============
 
 ## Notes
 
-* Upgraded bundled zlib from 1.3.1 to 1.3.2.
+* Upgrade bundled zlib from 1.3.1 to 1.3.2.
+* Raise required version of libmongocrypt from 1.20.0 to 1.21.0 to support In-Use Encryption (corresponds to the CMake option: `ENABLE_CLIENT_SIDE_ENCRYPTION`).
+  * The `prefixPreview`, `suffixPreview`, and `substringPreview` query types are no longer supported by In-Use Encryption and now return an error. Use the `prefix`, `suffix`, and `substring` query types instead.
+* The minimum supported MongoDB Server version is raised from 4.2 to 4.4. This is in accordance with [MongoDB Software Lifecycle Schedules](https://www.mongodb.com/legal/support-policy/lifecycles). **Support for MongoDB Server 4.2 is dropped in this release.**
+
+## New Features
+
+* Add the `srvAllowedHostsSuffix` URI option.
+* Support HTTP proxies for In-Use Encryption KMS connections by setting a KMS connect callback (`mongoc_kms_connect_callback_t`) with `mongoc_client_encryption_opts_set_kms_connect_callback` or `mongoc_auto_encryption_opts_set_kms_connect_callback`.
+
+## Improvements
+
+* Allow valid SRV hostnames with fewer than three labels.
+* Report container metadata (Docker, Kubernetes) as `env.container` in the connection handshake.
+
+Thanks to everyone who contributed to the development of this release.
+
+  * Kevin Albertson
+  * Ezra Chung
+  * Connor MacDonald
+  * Sabrina Chang
+  * Roberto C. Sánchez
+  * Colby Pike
+
+libmongoc 2.5.10
+================
+
+## Fixes
+
+* Fix improper validation of OCSP responder authorization.
+* Fix incorrect AWS credential selection when a process-wide credential cache is populated.
+* Fix possible abort or invalid memory access when handling malformed server replies.
+
+Thanks to everyone who contributed to the development of this release.
+
+  * Kevin Albertson
+
+libmongoc 1.30.17
+=================
+
+## Fixes
+
+* Fix improper validation of OCSP responder authorization.
+* Fix incorrect AWS credential selection when a process-wide credential cache is populated.
+* Fix possible abort or invalid memory access when handling malformed server replies.
+
+Thanks to everyone who contributed to the development of this release.
+
+  * Kevin Albertson
+
+
+libmongoc 2.5.9
+===============
+
+## Fixes
+
+* Redact URI values in errors and logs.
+
+Thanks to everyone who contributed to the development of this release.
+
+  * Kevin Albertson
+  * Colby Pike
+
+
+libmongoc 1.30.16
+=================
+
+## Fixes
+
+* Redact URI values in errors and logs.
+
+Thanks to everyone who contributed to the development of this release.
+
+  * Kevin Albertson
+  * Colby Pike
+
+
+libmongoc 2.5.8
+===============
+
+## Fixes
+
+* Fix abort when parsing a cursor namespace without a dot separator.
+* Fix possible abort in `mongoc_gridfs_bucket_download_to_stream` on invalid file metadata.
+* Fix handling of embedded NUL bytes in namespaces.
+* Fix a missing bounds check when reading GridFS files.
+* Fix a memory leak when an OP_COMPRESSED reply fails to parse.
+* Report `writeConcernError` consistently, as mandated by the CRUD spec.
+
+
+Thanks to everyone who contributed to the development of this release.
+
+  * Kevin Albertson
+  * Sabrina Chang
+
+
+libmongoc 1.30.15
+=================
+
+## Fixes
+
+* Fix abort when parsing a cursor namespace without a dot separator.
+* Fix possible abort in `mongoc_gridfs_bucket_download_to_stream` on invalid file metadata.
+* Fix handling of embedded NUL bytes in namespaces.
+* Fix a missing bounds check when reading GridFS files.
+* Fix a memory leak when an OP_COMPRESSED reply fails to parse.
+* Report `writeConcernError` consistently, as mandated by the CRUD spec.
+
+Thanks to everyone who contributed to the development of this release.
+
+  * Kevin Albertson
+  * Sabrina Chang
+
+libmongoc 2.5.7
+===============
+
+## Fixes
+
+* Fix handling of large usernames for GSSAPI on Windows.
+* Fix container client metadata.
+
+Thanks to everyone who contributed to the development of this release.
+
+  * Kevin Albertson
+  * Sabrina Chang
+
+libmongoc 1.30.14
+=================
+
+## Fixes
+
+* Fix handling of large usernames for GSSAPI on Windows.
 
 libmongoc 2.5.6
 ===============

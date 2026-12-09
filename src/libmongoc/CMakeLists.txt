@@ -190,8 +190,13 @@ function(_auto_pick_tls_lib)
       # Windows has SecureChannel
       _use_named_tls_lib(WINDOWS)
    elseif(APPLE)
-      # Apple has SecureTransport
-      _use_named_tls_lib(DARWIN)
+      # Prefer OpenSSL when available. Fall back to deprecated SecureTransport otherwise.
+      find_package(OpenSSL QUIET)
+      if(OpenSSL_FOUND)
+         _use_named_tls_lib(OPENSSL)
+      else()
+         _use_named_tls_lib(DARWIN)
+      endif()
    else()
       # Try to find one of the common open-source TLS libraries
       find_package(OpenSSL)
@@ -239,6 +244,12 @@ get_directory_property(TLS_BACKEND _mongoc-tls-backend)
 message(STATUS "libmongoc TLS : ${TLS_BACKEND}")
 # Used by *-config.cmake to do a find_dependency():
 get_directory_property(TLS_IMPORT_PACKAGE _mongoc-tls-package)
+if(TLS_BACKEND STREQUAL "SecureTransport")
+   message(
+      WARNING
+      "The Secure Transport TLS backend (ENABLE_SSL=DARWIN) is deprecated. Prefer ENABLE_SSL=OPENSSL."
+   )
+endif()
 set_package_properties(
    OpenSSL PROPERTIES
    DESCRIPTION "the standard open-source implementation of TLS, X509, and more"
@@ -492,10 +503,10 @@ elseif (NOT ENABLE_CLIENT_SIDE_ENCRYPTION STREQUAL OFF)
       find_package (mongocrypt QUIET)
    endif ()
 
-   if (mongocrypt_FOUND AND "${mongocrypt_VERSION}" VERSION_LESS 1.20.0)
+   if (mongocrypt_FOUND AND "${mongocrypt_VERSION}" VERSION_LESS 1.21.0)
       message (STATUS "  libmongocrypt found at ${mongocrypt_DIR}")
       message (STATUS "  libmongocrypt version ${mongocrypt_VERSION} found")
-      message (STATUS "  libmongocrypt version 1.20.0 is required to enable In-Use Encryption Support.")
+      message (STATUS "  libmongocrypt version 1.21.0 is required to enable In-Use Encryption Support.")
       set (REQUIRED_MONGOCRYPT_VERSION_FOUND OFF)
    elseif (mongocrypt_FOUND)
       set (REQUIRED_MONGOCRYPT_VERSION_FOUND ON)
@@ -634,6 +645,7 @@ set (MONGOC_SOURCES
    ${PROJECT_SOURCE_DIR}/src/mongoc/mongoc-topology-description-apm.c
    ${PROJECT_SOURCE_DIR}/src/mongoc/mongoc-topology-scanner.c
    ${PROJECT_SOURCE_DIR}/src/mongoc/mongoc-ts-pool.c
+   ${PROJECT_SOURCE_DIR}/src/mongoc/mongoc-punycode.c
    ${PROJECT_SOURCE_DIR}/src/mongoc/mongoc-uri.c
    ${PROJECT_SOURCE_DIR}/src/mongoc/mongoc-util.c
    ${PROJECT_SOURCE_DIR}/src/mongoc/mongoc-version-functions.c
@@ -1112,6 +1124,7 @@ set (test-libmongoc-sources
    ${PROJECT_SOURCE_DIR}/tests/test-mongoc-ns-validation.c
    ${PROJECT_SOURCE_DIR}/tests/test-mongoc-opts.c
    ${PROJECT_SOURCE_DIR}/tests/test-mongoc-primary-stepdown.c
+   ${PROJECT_SOURCE_DIR}/tests/test-mongoc-punycode.c
    ${PROJECT_SOURCE_DIR}/tests/test-mongoc-queue.c
    ${PROJECT_SOURCE_DIR}/tests/test-mongoc-read-concern.c
    ${PROJECT_SOURCE_DIR}/tests/test-mongoc-read-prefs.c
@@ -1329,6 +1342,7 @@ if (ENABLE_EXAMPLES AND ENABLE_SHARED)
       mongoc_add_example (client-side-encryption-explicit ${PROJECT_SOURCE_DIR}/examples/client-side-encryption-explicit.c)
       mongoc_add_example (client-side-encryption-auto-decryption ${PROJECT_SOURCE_DIR}/examples/client-side-encryption-auto-decryption.c)
       mongoc_add_example (client-side-encryption-doc-snippets ${PROJECT_SOURCE_DIR}/examples/client-side-encryption-doc-snippets.c)
+      mongoc_add_example (client-side-encryption-kms-http-proxy ${PROJECT_SOURCE_DIR}/examples/client-side-encryption-kms-http-proxy.c)
    endif ()
 
    # examples/tutorial

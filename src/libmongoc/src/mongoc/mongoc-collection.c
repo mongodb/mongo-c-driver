@@ -1012,8 +1012,16 @@ _mongoc_collection_create_index_if_not_exists(mongoc_collection_t *collection,
          continue;
       }
 
+      // The listIndexes reply comes from the server. An index whose "key" is not a well-formed document cannot match
+      // the requested keys.
+      if (!BSON_ITER_HOLDS_DOCUMENT(&iter)) {
+         continue;
+      }
+
       bson_iter_document(&iter, &data_len, &data);
-      BSON_ASSERT(bson_init_static(&inner_doc, data, data_len));
+      if (!bson_init_static(&inner_doc, data, data_len)) {
+         continue;
+      }
 
       if (_mongoc_collection_index_keys_equal(keys, &inner_doc)) {
          index_exists = true;
@@ -2368,18 +2376,6 @@ mongoc_collection_find_and_modify_with_opts(mongoc_collection_t *collection,
    }
 
    if (appended_opts.hint.value_type) {
-      int max_wire_version = mongoc_write_concern_is_acknowledged(write_concern)
-                                ? WIRE_VERSION_FIND_AND_MODIFY_HINT_SERVER_SIDE_ERROR
-                                : WIRE_VERSION_FIND_AND_MODIFY_HINT;
-
-      if (server_stream->sd->max_wire_version < max_wire_version) {
-         _mongoc_set_error(error,
-                           MONGOC_ERROR_COMMAND,
-                           MONGOC_ERROR_PROTOCOL_BAD_WIRE_VERSION,
-                           "The selected server does not support hint for findAndModify");
-         GOTO(done);
-      }
-
       bson_append_value(&parts.extra, "hint", 4, &appended_opts.hint);
    }
 
@@ -2415,7 +2411,7 @@ mongoc_collection_find_and_modify_with_opts(mongoc_collection_t *collection,
       cluster, &parts.assembled, parts.is_retryable_write, &retry_server_stream, reply, error);
 
    if (bson_iter_init_find(&iter, reply, "writeConcernError") && BSON_ITER_HOLDS_DOCUMENT(&iter)) {
-      const char *errmsg = NULL;
+      const char *errmsg = "(missing or non-string errmsg)";
       uint32_t code = 0;
 
       BSON_ASSERT(bson_iter_recurse(&iter, &inner));
@@ -2423,7 +2419,9 @@ mongoc_collection_find_and_modify_with_opts(mongoc_collection_t *collection,
          if (BSON_ITER_IS_KEY(&inner, "code")) {
             code = (uint32_t)bson_iter_as_int64(&inner);
          } else if (BSON_ITER_IS_KEY(&inner, "errmsg")) {
-            errmsg = bson_iter_utf8(&inner, NULL);
+            if (BSON_ITER_HOLDS_UTF8(&inner)) {
+               errmsg = bson_iter_utf8(&inner, NULL);
+            }
          }
       }
       _mongoc_set_error_with_category(
@@ -2574,7 +2572,6 @@ mongoc_collection_create_indexes_with_opts(mongoc_collection_t *collection,
    // `error` may be NULL.
    bson_t reply_local = BSON_INITIALIZER;
    bson_t *reply_ptr;
-   mongoc_server_stream_t *server_stream = NULL;
    bool ok = false;
    bson_t cmd = BSON_INITIALIZER;
 
@@ -2582,27 +2579,6 @@ mongoc_collection_create_indexes_with_opts(mongoc_collection_t *collection,
    // Always initialize `reply` if set. Caller is expected to `bson_destroy
    // (reply)`.
    bson_init(reply_ptr);
-
-   // Check for commitQuorum option.
-   if (opts && bson_has_field(opts, "commitQuorum")) {
-      const mongoc_ss_log_context_t ss_log_context = {.operation = "createIndexes"};
-      server_stream = mongoc_cluster_stream_for_writes(&collection->client->cluster,
-                                                       &ss_log_context,
-                                                       NULL /* mongoc_client_session_t */,
-                                                       NULL /* deprioritized servers */,
-                                                       reply_ptr,
-                                                       error);
-      if (server_stream->sd->max_wire_version < WIRE_VERSION_4_4) {
-         // Raise an error required by the specification:
-         // "Drivers MUST manually raise an error if this option is specified
-         // when creating an index on a pre 4.4 server."
-         _mongoc_set_error(error,
-                           MONGOC_ERROR_COMMAND,
-                           MONGOC_ERROR_PROTOCOL_BAD_WIRE_VERSION,
-                           "The selected server does not support the commitQuorum option");
-         GOTO(fail);
-      }
-   }
 
    // Build the createIndexes command.
    BSON_ASSERT(BSON_APPEND_UTF8(&cmd, "createIndexes", collection->collection));
@@ -2647,8 +2623,6 @@ mongoc_collection_create_indexes_with_opts(mongoc_collection_t *collection,
 
    ok = mongoc_collection_write_command_with_opts(collection, &cmd, opts, reply_ptr, error);
 
-fail:
-   mongoc_server_stream_cleanup(server_stream);
    bson_destroy(&cmd);
    bson_destroy(&reply_local);
    return ok;
