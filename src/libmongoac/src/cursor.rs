@@ -13,7 +13,7 @@
 // limitations under the License.
 
 use crate::bson::BsonT;
-use crate::client_session::ClientSessionT;
+use crate::client_session::ClientSessionState;
 use crate::error::ErrorT;
 use crate::future::FutureT;
 use crate::private::macros::*;
@@ -84,11 +84,11 @@ impl CursorT {
 
     pub(crate) fn new_with_session(
         cursor: SessionCursor<RawDocumentBuf>,
-        session: ClientSessionT,
+        state: ClientSessionState,
         runtime: RuntimeT,
     ) -> Self {
         Self {
-            state: Arc::new(Mutex::new(CursorState::Session { cursor, session })),
+            state: Arc::new(Mutex::new(CursorState::Session { cursor, state })),
             runtime,
         }
     }
@@ -106,7 +106,7 @@ enum CursorState {
     },
     Session {
         cursor: SessionCursor<RawDocumentBuf>,
-        session: ClientSessionT,
+        state: ClientSessionState,
     },
 }
 
@@ -114,8 +114,8 @@ impl CursorState {
     async fn next(&mut self) -> Result<Option<RawDocumentBuf>, ErrorT> {
         match self {
             CursorState::Plain { cursor } => cursor.try_next().await.map_err(Into::into),
-            CursorState::Session { cursor, session } => cursor
-                .stream(&mut *session.lock().await)
+            CursorState::Session { cursor, state } => cursor
+                .stream(&mut *state.lock().await)
                 .try_next()
                 .await
                 .map_err(Into::into),
@@ -125,28 +125,31 @@ impl CursorState {
 
 #[macro_export]
 macro_rules! cursor_session_op {
-    ($op:expr, $session:expr, $runtime:expr) => {{
+    ($op:expr, $state:expr, $runtime:expr) => {{
         let op = $op;
-        let session = $session;
+        let state: Option<$crate::client_session::ClientSessionState> = $state;
         let runtime: std::sync::Weak<tokio::runtime::Runtime> = $runtime;
-        match session {
-            Some(session) => op
-                .session(&mut *session.lock().await)
-                .await
-                .map_err($crate::error::ErrorT::from)
-                .map(|cursor| {
-                    CursorT::new_with_session(
-                        cursor.with_type(),
-                        session.clone(),
-                        $crate::runtime::RuntimeT::upgrade(&runtime),
-                    )
-                }),
-            None => op.await.map_err($crate::error::ErrorT::from).map(|cursor| {
-                CursorT::new(
+        match state {
+            Some(state) => {
+                let cursor = op
+                    .session(&mut *state.lock().await)
+                    .await
+                    .map_err($crate::error::ErrorT::from)?;
+
+                Ok(CursorT::new_with_session(
+                    cursor.with_type(),
+                    state,
+                    $crate::runtime::RuntimeT::upgrade(&runtime),
+                ))
+            }
+            None => {
+                let cursor = op.await.map_err($crate::error::ErrorT::from)?;
+
+                Ok(CursorT::new(
                     cursor.with_type(),
                     $crate::runtime::RuntimeT::upgrade(&runtime),
-                )
-            }),
+                ))
+            }
         }
     }};
 }

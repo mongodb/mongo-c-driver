@@ -277,7 +277,7 @@ impl ClientT {
         options: Option<&ListDatabasesOptionsT>,
     ) -> FutureT {
         let client = self.inner.clone();
-        let session = session.map(|s| s.clone());
+        let session = session.map(|s| s.state());
         let options: Option<ListDatabasesOptions> = options.map(Into::into);
 
         self.spawn::<Vec<String>>(async move {
@@ -309,12 +309,13 @@ impl ClientT {
                 .with_options(options.map(Into::into))
                 .await
                 .map_err(ErrorT::from)
-                .map(ClientSessionT::new)
+                .map(|session| ClientSessionT::new(session, self.get_runtime()))
         })
     }
 
     fn start_session_async(&self, options: Option<&SessionOptionsT>) -> FutureT {
         let client = self.inner.clone();
+        let runtime = self.runtime.downgrade();
         let options: Option<SessionOptions> = options.map(Into::into);
 
         self.spawn::<ClientSessionT>(async move {
@@ -323,7 +324,7 @@ impl ClientT {
                 .with_options(options)
                 .await
                 .map_err(ErrorT::from)
-                .map(ClientSessionT::new)
+                .map(|session| ClientSessionT::new(session, RuntimeT::upgrade(&runtime)))
         })
     }
 
@@ -336,10 +337,10 @@ impl ClientT {
     // TODO: watch
     // TODO: write_concern
 
-    pub(crate) fn new_from_client(client: &Client, runtime: &RuntimeT) -> Self {
+    pub(crate) fn new_from_client(client: Client, runtime: RuntimeT) -> Self {
         ClientT {
-            inner: client.clone(),
-            runtime: runtime.clone(),
+            inner: client,
+            runtime,
         }
     }
 }

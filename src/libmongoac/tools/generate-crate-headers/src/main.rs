@@ -55,6 +55,7 @@ fn rename_structs() -> std::collections::HashMap<String, String> {
         ("ClientOptionsT", "mongoac_client_options_t"),
         ("ClientSessionT", "mongoac_client_session_t"),
         ("ClientT", "mongoac_client_t"),
+        ("ClusterTimeT", "mongoac_cluster_time_t"),
         ("CollectionOptionsT", "mongoac_collection_options_t"),
         ("CollectionT", "mongoac_collection_t"),
         ("CountOptionsT", "mongoac_count_options_t"),
@@ -103,6 +104,7 @@ fn rename_structs() -> std::collections::HashMap<String, String> {
         ("StringT", "mongoac_string_t"),
         ("StringViewArrayT", "mongoac_string_view_array_t"),
         ("StringViewT", "mongoac_string_view_t"),
+        ("TransactionOptionsT", "mongoac_transaction_options_t"),
         ("UpdateOptionsT", "mongoac_update_options_t"),
         ("UpdateResultT", "mongoac_update_result_t"),
     ];
@@ -123,7 +125,17 @@ fn configure(name: &str, config: &mut cbindgen::Config) {
             "aggregate_options" => &[],
             "bson" => &["stdint.h"],
             "client_options" => &[],
-            "client_session" => &["mongoac/bson.h", "mongoac/error-fwd.h"],
+            "client_session" => &[
+                "mongoac/bson.h",
+                "mongoac/client-fwd.h",
+                "mongoac/cluster_time-fwd.h",
+                "mongoac/error-fwd.h",
+                "mongoac/future-fwd.h",
+                "mongoac/runtime-fwd.h",
+                "mongoac/transaction_options-fwd.h",
+                "stdint.h",
+            ],
+            "cluster_time" => &["stdint.h"],
             "collection_options" => &[],
             "collection" => &[
                 "mongoac/aggregate_options-fwd.h",
@@ -244,6 +256,7 @@ fn configure(name: &str, config: &mut cbindgen::Config) {
             "runtime" => &["mongoac/future-fwd.h", "mongoac/error-fwd.h", "stdint.h"],
             "session_options" => &[],
             "string" => &["stdint.h"],
+            "transaction_options" => &[],
             "update_options" => &[],
             "update_result" => &["mongoac/bson.h", "mongoac/error-fwd.h", "stdint.h"],
             _ => {

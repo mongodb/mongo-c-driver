@@ -664,7 +664,7 @@ impl CollectionT {
 
     #[must_use]
     fn get_client(&self) -> ClientT {
-        ClientT::new_from_client(self.inner.client(), &self.runtime)
+        ClientT::new_from_client(self.inner.client().clone(), self.runtime.clone())
     }
 
     #[must_use]
@@ -689,7 +689,7 @@ impl CollectionT {
                     .aggregate(pipeline)
                     .with_type::<RawDocumentBuf>()
                     .with_options(options.map(Into::into)),
-                session,
+                session.map(|s| s.state()),
                 self.runtime.downgrade()
             )
         })
@@ -703,7 +703,7 @@ impl CollectionT {
     ) -> FutureT {
         let coll = self.inner.clone();
         let runtime = self.runtime.downgrade();
-        let session = session.map(|s| s.clone());
+        let session = session.map(|s| s.state());
         let pipeline = pipeline
             .into_iter()
             .map(ToOwned::to_owned)
@@ -751,7 +751,7 @@ impl CollectionT {
         options: Option<&CountOptionsT>,
     ) -> FutureT {
         let coll = self.inner.clone();
-        let session = session.map(|s| s.clone());
+        let session = session.map(|s| s.state());
         let filter = filter.to_owned();
         let options: Option<CountOptions> = options.map(Into::into);
 
@@ -787,7 +787,7 @@ impl CollectionT {
         options: Option<&DeleteOptionsT>,
     ) -> FutureT {
         let coll = self.inner.clone();
-        let session = session.map(|s| s.clone());
+        let session = session.map(|s| s.state());
         let filter = filter.to_owned();
         let options: Option<DeleteOptions> = options.map(Into::into);
 
@@ -823,7 +823,7 @@ impl CollectionT {
         options: Option<&DeleteOptionsT>,
     ) -> FutureT {
         let coll = self.inner.clone();
-        let session = session.map(|s| s.clone());
+        let session = session.map(|s| s.state());
         let filter = filter.to_owned();
         let options: Option<DeleteOptions> = options.map(Into::into);
 
@@ -867,7 +867,7 @@ impl CollectionT {
         options: Option<&DistinctOptionsT>,
     ) -> FutureT {
         let coll = self.inner.clone();
-        let session = session.map(|s| s.clone());
+        let session = session.map(|s| s.state());
         let field_name = field_name.to_owned();
         let filter = filter.to_owned();
         let options: Option<DistinctOptions> = options.map(Into::into);
@@ -907,7 +907,7 @@ impl CollectionT {
         options: Option<&DropCollectionOptionsT>,
     ) -> FutureT {
         let coll = self.inner.clone();
-        let session = session.map(|s| s.clone());
+        let session = session.map(|s| s.state());
         let options: Option<DropCollectionOptions> = options.map(Into::into);
 
         self.spawn::<()>(async move { session_op!(coll.drop().with_options(options), session) })
@@ -954,7 +954,7 @@ impl CollectionT {
                 self.inner
                     .find(filter)
                     .with_options(options.map(Into::into)),
-                session,
+                session.map(|s| s.state()),
                 self.runtime.downgrade()
             )
         })
@@ -968,7 +968,7 @@ impl CollectionT {
     ) -> FutureT {
         let coll = self.inner.clone();
         let runtime = self.runtime.downgrade();
-        let session = session.map(|s| s.clone());
+        let session = session.map(|s| s.state());
         let filter = filter.to_owned();
         let options: Option<FindOptions> = options.map(Into::into);
 
@@ -1004,7 +1004,7 @@ impl CollectionT {
         options: Option<&FindOneOptionsT>,
     ) -> FutureT {
         let coll = self.inner.clone();
-        let session = session.map(|s| s.clone());
+        let session = session.map(|s| s.state());
         let filter = filter.to_owned();
         let options: Option<FindOneOptions> = options.map(Into::into);
 
@@ -1040,7 +1040,7 @@ impl CollectionT {
         options: Option<&InsertManyOptionsT>,
     ) -> FutureT {
         let coll = self.inner.clone();
-        let session = session.map(|s| s.clone());
+        let session = session.map(|s| s.state());
         let docs: Vec<RawDocumentBuf> = docs.into_iter().map(ToOwned::to_owned).collect();
         let options: Option<InsertManyOptions> = options.map(Into::into);
 
@@ -1072,7 +1072,7 @@ impl CollectionT {
         options: Option<&InsertOneOptionsT>,
     ) -> FutureT {
         let coll = self.inner.clone();
-        let session = session.map(|s| s.clone());
+        let session = session.map(|s| s.state());
         let doc = doc.to_owned();
         let options: Option<InsertOneOptions> = options.map(Into::into);
 
@@ -1108,7 +1108,7 @@ impl CollectionT {
         options: Option<&ReplaceOptionsT>,
     ) -> FutureT {
         let coll = self.inner.clone();
-        let session = session.map(|s| s.clone());
+        let session = session.map(|s| s.state());
         let filter = filter.to_owned();
         let replacement = replacement.to_owned();
         let options: Option<ReplaceOptions> = options.map(Into::into);
@@ -1151,7 +1151,7 @@ impl CollectionT {
         options: Option<&UpdateOptionsT>,
     ) -> FutureT {
         let coll = self.inner.clone();
-        let session = session.map(|s| s.clone());
+        let session = session.map(|s| s.state());
         let filter = filter.to_owned();
         let update = update.to_owned();
         let options: Option<UpdateOptions> = options.map(Into::into);
@@ -1201,7 +1201,7 @@ impl CollectionT {
         options: Option<&UpdateOptionsT>,
     ) -> FutureT {
         let coll = self.inner.clone();
-        let session = session.map(|s| s.clone());
+        let session = session.map(|s| s.state());
         let filter = filter.to_owned();
         let pipeline = pipeline
             .into_iter()
@@ -1253,7 +1253,7 @@ impl CollectionT {
         options: Option<&UpdateOptionsT>,
     ) -> FutureT {
         let coll = self.inner.clone();
-        let session = session.map(|s| s.clone());
+        let session = session.map(|s| s.state());
         let filter = filter.to_owned();
         let update = update.to_owned();
         let options: Option<UpdateOptions> = options.map(Into::into);
@@ -1303,7 +1303,7 @@ impl CollectionT {
         options: Option<&UpdateOptionsT>,
     ) -> FutureT {
         let coll = self.inner.clone();
-        let session = session.map(|s| s.clone());
+        let session = session.map(|s| s.state());
         let filter = filter.to_owned();
         let pipeline = pipeline
             .into_iter()

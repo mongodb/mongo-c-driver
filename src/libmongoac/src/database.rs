@@ -295,7 +295,7 @@ impl DatabaseT {
 
     #[must_use]
     fn get_client(&self) -> ClientT {
-        ClientT::new_from_client(self.inner.client(), &self.runtime)
+        ClientT::new_from_client(self.inner.client().clone(), self.runtime.clone())
     }
 
     #[must_use]
@@ -325,7 +325,7 @@ impl DatabaseT {
                     .aggregate(pipeline)
                     .with_type::<RawDocumentBuf>()
                     .with_options(options.map(Into::into)),
-                session,
+                session.map(|s| s.state()),
                 self.runtime.downgrade()
             )
         })
@@ -339,7 +339,7 @@ impl DatabaseT {
     ) -> FutureT {
         let db = self.inner.clone();
         let runtime = self.runtime.downgrade();
-        let session = session.map(|s| s.clone());
+        let session = session.map(|s| s.state());
         let pipeline = pipeline
             .into_iter()
             .map(ToOwned::to_owned)
@@ -385,7 +385,7 @@ impl DatabaseT {
         options: Option<&CreateCollectionOptionsT>,
     ) -> FutureT {
         let db = self.inner.clone();
-        let session = session.map(|s| s.clone());
+        let session = session.map(|s| s.state());
         let name = name.to_owned();
         let options: Option<CreateCollectionOptions> = options.map(Into::into);
 
@@ -413,7 +413,7 @@ impl DatabaseT {
         options: Option<&DropDatabaseOptionsT>,
     ) -> FutureT {
         let db = self.inner.clone();
-        let session = session.map(|s| s.clone());
+        let session = session.map(|s| s.state());
         let options: Option<DropDatabaseOptions> = options.map(Into::into);
 
         self.spawn::<()>(async move { session_op!(db.drop().with_options(options), session) })
@@ -440,7 +440,7 @@ impl DatabaseT {
         options: Option<&ListCollectionsOptionsT>,
     ) -> FutureT {
         let db = self.inner.clone();
-        let session = session.map(|s| s.clone());
+        let session = session.map(|s| s.state());
         let options: Option<ListCollectionsOptions> = options.map(Into::into);
 
         self.spawn::<Vec<String>>(async move {
@@ -473,7 +473,7 @@ impl DatabaseT {
         options: Option<&RunCommandOptionsT>,
     ) -> FutureT {
         let db = self.inner.clone();
-        let session = session.map(|s| s.clone());
+        let session = session.map(|s| s.state());
         let command = command.to_owned();
         let options: Option<RunCommandOptions> = options.map(Into::into);
 
@@ -495,7 +495,7 @@ impl DatabaseT {
                 self.inner
                     .run_raw_cursor_command(command.to_owned())
                     .with_options(options.map(Into::into)),
-                session,
+                session.map(|s| s.state()),
                 self.runtime.downgrade()
             )
         })
@@ -509,7 +509,7 @@ impl DatabaseT {
     ) -> FutureT {
         let db = self.inner.clone();
         let runtime = self.runtime.downgrade();
-        let session = session.map(|s| s.clone());
+        let session = session.map(|s| s.state());
         let command = command.to_owned();
         let options: Option<RunCursorCommandOptions> = options.map(Into::into);
 

@@ -13,10 +13,15 @@ Synopsis
    mongoac_bson_t mongoac_client_session_get_id(const mongoac_client_session_t *session,
                                                 mongoac_error_t *error);
 
+.. important::
+
+   This function is *conditionally* a :ref:`progress function <progress-functions>`.
+   When ``session`` is accessed exclusively, no runtime progress is required.
+
 Description
 -----------
 
-Returns the id of the given :symbol:`mongoac_client_session_t` as a BSON document of the form ``{"id": <UUID>}``.
+Returns the "id" field of the given ``session`` as a BSON document of the form ``{"id": <UUID>}``.
 
 The returned :symbol:`mongoac_bson_t` must be destroyed with :symbol:`mongoac_bson_destroy()`.
 
