@@ -1,3 +1,8 @@
+libbson 2.6.1
+=============
+
+No changes since 2.6.0. Version incremented to match the libmongoc version.
+
 libbson 2.6.0
 =============
 
