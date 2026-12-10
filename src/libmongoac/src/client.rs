@@ -16,6 +16,7 @@ use crate::client_options::ClientOptionsT;
 use crate::client_session::ClientSessionT;
 use crate::database::DatabaseT;
 use crate::database_options::DatabaseOptionsT;
+use crate::driver_info::DriverInfoT;
 use crate::error::{ErrorCodeT, ErrorT};
 use crate::future::FutureT;
 use crate::list_databases_options::ListDatabasesOptionsT;
@@ -99,6 +100,25 @@ pub extern "C" fn mongoac_client_get_default_database(client: *const ClientT) ->
         Some(db) => safe_into_raw!(db),
         None => std::ptr::null_mut(),
     }
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn mongoac_client_append_metadata(
+    client: *const ClientT,
+    driver_info: DriverInfoT,
+    error: *mut ErrorT,
+) {
+    let error = safe_optional_error_as_mut!(error);
+    let client = safe_as_ref_with_error!(client, error);
+
+    safe_result!(
+        client.append_metadata_strings(
+            safe_string_view_with_error!(driver_info.name, error),
+            safe_optional_string_view_with_error!(driver_info.version, error),
+            safe_optional_string_view_with_error!(driver_info.platform, error)
+        ),
+        error
+    );
 }
 
 #[unsafe(no_mangle)]
@@ -256,6 +276,21 @@ impl ClientT {
             .map(|db| DatabaseT::new(&self.inner, self.runtime.clone(), db.name(), None))
     }
 
+    fn append_metadata_strings(
+        &self,
+        name: &str,
+        version: Option<&str>,
+        platform: Option<&str>,
+    ) -> Result<(), ErrorT> {
+        let driver_info = DriverInfo::builder()
+            .name(name.to_owned())
+            .version(version.map(str::to_owned))
+            .platform(platform.map(str::to_owned))
+            .build();
+
+        self.inner.append_metadata(driver_info).map_err(Into::into)
+    }
+
     fn list_database_names(
         &self,
         session: Option<&mut ClientSessionT>,
@@ -328,12 +363,10 @@ impl ClientT {
         })
     }
 
-    // TODO: append_metadata
     // TODO: bulk_write
     // TODO: list_databases
     // TODO: read_concern
     // TODO: selection_criteria
-    // TODO: warm_connection_pool
     // TODO: watch
     // TODO: write_concern
 

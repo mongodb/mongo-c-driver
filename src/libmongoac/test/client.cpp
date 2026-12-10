@@ -25,9 +25,11 @@
 
 #include <mongoac/client_session.h>
 #include <mongoac/database.h>
+#include <mongoac/driver_info.h>
 #include <mongoac/error.h>
 #include <mongoac/future.h>
 #include <mongoac/runtime.h>
+#include <mongoac/string.h>
 
 #include <bson/bson.h>
 
@@ -392,6 +394,71 @@ TEST_CASE("get_runtime_address", "[mongoac][client]") {
 
         auto const runtime = REQUIRE_MAKE_UNIQUE(mongoac_client_get_runtime(client.get()), &mongoac_runtime_destroy);
         CHECK(mongoac_runtime_address(runtime.get()) == mongoac_client_get_runtime_address(client.get()));
+    }
+}
+
+TEST_CASE("append_metadata", "[mongoac][client]") {
+    auto const error_owner = REQUIRE_MAKE_UNIQUE(mongoac_error_new(), &mongoac_error_destroy);
+    auto const error = error_owner.get();
+    auto const client_owner =
+        REQUIRE_MAKE_UNIQUE(mongoac_client_new_with_uri_str(doesnotexist_uri(), nullptr), &mongoac_client_destroy);
+    auto const client = client_owner.get();
+    auto fields =
+        mongoac::test::to_array<mongoac_string_view_t>({"test-name"_sv, "test-version"_sv, "test-platform"_sv});
+    auto const& [name, version, platform] = fields;
+
+    SECTION("null client") {
+        mongoac_client_append_metadata(nullptr, {name, version, platform}, error);
+        CHECK_MONGOAC_ERROR_INVALID_ARGUMENT(error);
+        CHECK_MONGOAC_ERROR_MESSAGE_CONTAINS(error, "client: must not be null");
+    }
+
+    SECTION("null name") {
+        mongoac_client_append_metadata(client, {{}, version, platform}, error);
+        CHECK_MONGOAC_ERROR_INVALID_ARGUMENT(error);
+        CHECK_MONGOAC_ERROR_MESSAGE_CONTAINS(error, "driver_info.name: must not be null");
+    }
+
+    SECTION("invalid field") {
+        auto const idx = GENERATE(0u, 1u, 2u);
+        CAPTURE(idx);
+
+        SECTION("invalid UTF-8") {
+            auto const msgs = mongoac::test::to_array({
+                "driver_info.name: invalid UTF-8",
+                "driver_info.version: invalid UTF-8",
+                "driver_info.platform: invalid UTF-8",
+            });
+            auto const expected_msg = msgs[idx];
+
+            fields[idx] = "\xff"_sv;
+            mongoac_client_append_metadata(client, {name, version, platform}, error);
+            CHECK_MONGOAC_ERROR_INVALID_ARGUMENT(error);
+            CHECK_MONGOAC_ERROR_MESSAGE_CONTAINS(error, expected_msg);
+        }
+
+        SECTION("reserved") {
+            fields[idx] = "invalid|input"_sv;
+            mongoac_client_append_metadata(client, {name, version, platform}, error);
+            CHECK_MONGOAC_ERROR_CATEGORY(error, MONGOAC_ERROR_CATEGORY_RUST);
+            CHECK_MONGOAC_ERROR_MESSAGE_CONTAINS(error, "client metadata must not contain '|'");
+        }
+    }
+
+    SECTION("basic") {
+        auto const with_version = GENERATE(true, false);
+        auto const with_platform = GENERATE(true, false);
+        CAPTURE(with_version, with_platform);
+
+        mongoac_client_append_metadata(
+            client,
+            {name,
+             with_version ? version : mongoac_string_view_t{},
+             with_platform ? platform : mongoac_string_view_t{}},
+            error);
+        CHECK_MONGOAC_ERROR_OK(error);
+
+        SUCCEED(); // TODO: CDRIVER-6394
     }
 }
 
