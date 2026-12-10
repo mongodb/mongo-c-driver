@@ -328,13 +328,28 @@ impl RuntimeAware for ClientSessionT {
 macro_rules! session_op {
     ($op:expr, $session:expr) => {{
         let session = $session;
-        match $crate::client_session::AsSessionMutex::as_session_mutex(&session) {
-            Some(state) => $op
-                .session(&mut *state.lock().await)
-                .await
-                .map_err($crate::error::ErrorT::from),
-            None => $op.await.map_err($crate::error::ErrorT::from),
-        }
+        let ret: Result<_, $crate::error::ErrorT> =
+            match $crate::client_session::AsSessionMutex::as_session_mutex(&session) {
+                Some(state) => $op
+                    .session(&mut *state.lock().await)
+                    .await
+                    .map_err(Into::into),
+                None => $op.await.map_err(Into::into),
+            };
+        ret
+    }};
+    ($op:expr, $session:expr, as_raw) => {{
+        let session = $session;
+        let ret: Result<mongodb::bson::RawDocumentBuf, $crate::error::ErrorT> =
+            match $crate::client_session::AsSessionMutex::as_session_mutex(&session) {
+                Some(state) => $op
+                    .session(&mut *state.lock().await)
+                    .as_raw()
+                    .await
+                    .map_err(Into::into),
+                None => $op.as_raw().await.map_err(Into::into),
+            };
+        ret
     }};
 }
 
