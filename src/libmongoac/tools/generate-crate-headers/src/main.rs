@@ -69,11 +69,11 @@ fn rename_structs() -> std::collections::HashMap<String, String> {
         ("DeleteOptionsT", "mongoac_delete_options_t"),
         ("DeleteResultT", "mongoac_delete_result_t"),
         ("DistinctOptionsT", "mongoac_distinct_options_t"),
+        ("DriverInfoT", "mongoac_driver_info_t"),
         (
             "DropCollectionOptionsT",
             "mongoac_drop_collection_options_t",
         ),
-        ("DriverInfoT", "mongoac_driver_info_t"),
         ("DropDatabaseOptionsT", "mongoac_drop_database_options_t"),
         ("ErrorT", "mongoac_error_t"),
         (
