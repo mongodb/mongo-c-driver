@@ -51,10 +51,7 @@ using unique_bson_array_ptr = std::unique_ptr<mongoac_bson_t const[], bson_array
 
 mongoac_bson_view_t to_mongoac(bson_t const* bson);
 
-inline mongoac_bson_view_t to_mongoac(unique_bson_ptr&& bson) {
-    return to_mongoac(bson.get());
-}
-
+mongoac_bson_view_t to_mongoac(unique_bson_ptr&& bson) = delete;
 inline mongoac_bson_view_t to_mongoac(unique_bson_ptr const& bson) {
     return to_mongoac(bson.get());
 }
@@ -82,7 +79,8 @@ std::string as_json(bson_t const& bson);
 bson_t* operator""_bson(char const* ptr, std::size_t len);
 
 // Return a `mongoac_bson_view_t` to the BSON document `expr` that is destroyed at the end of the full expression.
-#define REQUIRE_MONGOAC_BSON_TMP(expr) (to_mongoac(REQUIRE_MAKE_UNIQUE(static_cast<bson_t*>(expr), &bson_destroy)))
+#define REQUIRE_MONGOAC_BSON_TMP(expr) \
+    (to_mongoac(REQUIRE_MAKE_UNIQUE(static_cast<bson_t*>(expr), &bson_destroy).get()))
 
 // Return a `bson_t` (static-initialized, non-owning, read-only).
 #define REQUIRE_BSON_STATIC(bson)       \
