@@ -29,3 +29,7 @@ This function may return the following errors:
 - Invalid Argument (mongoac): ``client`` or ``driver_info.name`` is null.
 - Invalid Argument (mongoac): ``driver_info.name``, ``driver_info.version``, or ``driver_info.platform`` (when not null) is not valid UTF-8.
 - Client-Side Error (rust): the requested operation failed.
+
+.. seealso::
+
+   | :symbol:`mongoac_driver_info_t`
