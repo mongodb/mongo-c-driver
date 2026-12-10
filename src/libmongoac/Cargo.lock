@@ -613,15 +613,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "chrono"
-version = "0.4.45"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1aa79e62e7697b8e29b513a68abacf485adcd1fe8284a4316c5ae868e6633327"
-dependencies = [
- "num-traits",
-]
-
-[[package]]
 name = "clap"
 version = "4.6.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1711,9 +1702,9 @@ checksum = "851fac73f7fe22f6a3ab87f720ce509cae7c9fd08e7dd27866cc232dee07ccf4"
 
 [[package]]
 name = "mongodb"
-version = "3.10.2"
+version = "3.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "526a3c2997c705268a415b470c16f97566dbe50ddf7e3bbe546d2f6f6b3782fc"
+checksum = "60938225c35a391e1664afbfcfcf597959a6b0deaf55e9c7a32cd10944b21ec1"
 dependencies = [
  "aws-config",
  "aws-credential-types",
@@ -1722,7 +1713,6 @@ dependencies = [
  "bitflags",
  "bson 2.15.0",
  "bson 3.1.0",
- "chrono",
  "derive-where",
  "flate2",
  "futures-core",
@@ -1755,6 +1745,7 @@ dependencies = [
  "strsim",
  "take_mut",
  "thiserror",
+ "time",
  "tokio",
  "tokio-rustls",
  "tokio-util",
