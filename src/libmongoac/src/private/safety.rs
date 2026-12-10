@@ -470,7 +470,7 @@ macro_rules! safe_optional_as_ref {
     }};
 }
 
-/// Safely convert the `StringViewT` into a `str` when not null.
+/// Safely convert the `StringViewT` into a `&str` when not null.
 ///
 /// When `sv.ptr` is null or `sv` contains invalid UTF-8, early-return from the function via `return Default::default();`.
 ///
