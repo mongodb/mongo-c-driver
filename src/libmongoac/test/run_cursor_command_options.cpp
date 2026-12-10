@@ -166,8 +166,7 @@ TEST_CASE("get_comment_string", "[mongoac][run_cursor_command_options]") {
             REQUIRE_MAKE_UNIQUE(mongoac_run_cursor_command_options_new(), &mongoac_run_cursor_command_options_destroy);
         auto const options = options_owner.get();
 
-        auto const comment_owner = REQUIRE_MAKE_UNIQUE(R"({"v": 123})"_bson, &bson_destroy);
-        mongoac_run_cursor_command_options_set_comment(options, to_mongoac(comment_owner.get()), error);
+        mongoac_run_cursor_command_options_set_comment(options, REQUIRE_MONGOAC_BSON_TMP(R"({"v": 123})"_bson), error);
         REQUIRE_MONGOAC_ERROR_OK(error);
 
         CHECK(mongoac_run_cursor_command_options_get_comment_string(options).ptr == nullptr);
@@ -331,15 +330,14 @@ TEST_CASE("set_comment", "[mongoac][run_cursor_command_options]") {
         REQUIRE_MAKE_UNIQUE(mongoac_run_cursor_command_options_new(), &mongoac_run_cursor_command_options_destroy);
     auto const options = options_owner.get();
 
-    mongoac_run_cursor_command_options_set_comment(
-        options, to_mongoac(REQUIRE_MAKE_UNIQUE(R"({"v": "abc"})"_bson, &bson_destroy).get()), error);
+    mongoac_run_cursor_command_options_set_comment(options, REQUIRE_MONGOAC_BSON_TMP(R"({"v": "abc"})"_bson), error);
     REQUIRE_MONGOAC_ERROR_OK(error);
     REQUIRE_FALSE(mongoac_run_cursor_command_options_get_comment_is_none(options));
     REQUIRE(from_mongoac(mongoac_run_cursor_command_options_get_comment_string(options)) == "abc");
 
     SECTION("null options") {
-        auto const comment_owner = REQUIRE_MAKE_UNIQUE(R"({"v": "abc"})"_bson, &bson_destroy);
-        mongoac_run_cursor_command_options_set_comment(nullptr, to_mongoac(comment_owner.get()), error);
+        mongoac_run_cursor_command_options_set_comment(
+            nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"v": "abc"})"_bson), error);
         CHECK_MONGOAC_ERROR_INVALID_ARGUMENT(error);
     }
 
@@ -351,8 +349,8 @@ TEST_CASE("set_comment", "[mongoac][run_cursor_command_options]") {
     }
 
     SECTION("missing field") {
-        auto const comment_owner = REQUIRE_MAKE_UNIQUE(R"({"detail": "x"})"_bson, &bson_destroy);
-        mongoac_run_cursor_command_options_set_comment(options, to_mongoac(comment_owner.get()), error);
+        mongoac_run_cursor_command_options_set_comment(
+            options, REQUIRE_MONGOAC_BSON_TMP(R"({"detail": "x"})"_bson), error);
         CHECK_MONGOAC_ERROR_INVALID_ARGUMENT(error);
         CHECK_MONGOAC_ERROR_MESSAGE_CONTAINS(error, "missing field 'v'");
 
@@ -360,8 +358,7 @@ TEST_CASE("set_comment", "[mongoac][run_cursor_command_options]") {
     }
 
     SECTION("null value type") {
-        auto const comment_owner = REQUIRE_MAKE_UNIQUE(R"({"v": null})"_bson, &bson_destroy);
-        mongoac_run_cursor_command_options_set_comment(options, to_mongoac(comment_owner.get()), error);
+        mongoac_run_cursor_command_options_set_comment(options, REQUIRE_MONGOAC_BSON_TMP(R"({"v": null})"_bson), error);
         REQUIRE_MONGOAC_ERROR_OK(error);
 
         auto const v = from_mongoac(mongoac_run_cursor_command_options_get_comment(options, error));
@@ -380,8 +377,7 @@ TEST_CASE("set_comment", "[mongoac][run_cursor_command_options]") {
     }
 
     SECTION("basic") {
-        mongoac_run_cursor_command_options_set_comment(
-            options, to_mongoac(REQUIRE_MAKE_UNIQUE(R"({"v": 123})"_bson, &bson_destroy).get()), error);
+        mongoac_run_cursor_command_options_set_comment(options, REQUIRE_MONGOAC_BSON_TMP(R"({"v": 123})"_bson), error);
 
         auto const v = from_mongoac(mongoac_run_cursor_command_options_get_comment(options, error));
         CHECK_MONGOAC_ERROR_OK(error);
@@ -441,8 +437,7 @@ TEST_CASE("set_comment_string", "[mongoac][run_cursor_command_options]") {
         auto const error_owner = REQUIRE_MAKE_UNIQUE(mongoac_error_new(), &mongoac_error_destroy);
         auto const error = error_owner.get();
 
-        mongoac_run_cursor_command_options_set_comment(
-            options, to_mongoac(REQUIRE_MAKE_UNIQUE(R"({"v": 123})"_bson, &bson_destroy).get()), error);
+        mongoac_run_cursor_command_options_set_comment(options, REQUIRE_MONGOAC_BSON_TMP(R"({"v": 123})"_bson), error);
         REQUIRE_MONGOAC_ERROR_OK(error);
 
         CHECK(mongoac_run_cursor_command_options_get_comment_string(options).ptr == nullptr);

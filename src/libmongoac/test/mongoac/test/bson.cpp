@@ -69,7 +69,7 @@ unique_bson_array_ptr from_mongoac(mongoac_bson_array_t&& bson) {
 }
 
 std::optional<bson_t> to_bson(unique_bson_ptr const& bson) {
-    return to_bson(to_mongoac(bson.get()));
+    return to_bson(to_mongoac(bson));
 }
 
 std::optional<bson_t> to_bson(mongoac_bson_t const& bson) {
@@ -87,7 +87,7 @@ std::optional<bson_t> to_bson(mongoac_bson_view_t bson) {
 MONGOAC_TEST_DISABLE_IGNORED_ATTRIBUTES_GCC_POP();
 
 std::string as_json(unique_bson_ptr const& bson) {
-    return as_json(to_mongoac(bson.get()));
+    return as_json(to_mongoac(bson));
 }
 
 std::string as_json(mongoac_bson_t const& bson) {
@@ -166,7 +166,7 @@ TEST_CASE("as_json", "[mongoac][test]") {
         }
 
         SECTION("mongoac_bson_view_t") {
-            mongoac_bson_view_t const bson = to_mongoac(doc.get());
+            mongoac_bson_view_t const bson = to_mongoac(doc);
             CHECK(as_json(bson) == expected);
         }
 

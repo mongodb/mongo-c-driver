@@ -190,9 +190,8 @@ TEST_CASE("create_collection", "[mongoac][database]") {
         CHECK_MONGOAC_ERROR_OK(error);
 
         // Verify the collection exists via listCollections.
-        auto const list = REQUIRE_MAKE_UNIQUE(R"({"listCollections": 1, "nameOnly": true})"_bson, &bson_destroy);
-        auto const reply_owner =
-            from_mongoac(mongoac_database_run_command(db, nullptr, to_mongoac(list.get()), nullptr, error));
+        auto const reply_owner = from_mongoac(mongoac_database_run_command(
+            db, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"listCollections": 1, "nameOnly": true})"_bson), nullptr, error));
         REQUIRE_MONGOAC_ERROR_OK(error);
         auto const reply = REQUIRE_BSON_STATIC(reply_owner);
 
@@ -252,9 +251,8 @@ TEST_CASE("create_collection_async", "[mongoac][database]") {
         CHECK_MONGOAC_ERROR_OK(error);
 
         // Verify the collection exists via listCollections.
-        auto const list = REQUIRE_MAKE_UNIQUE(R"({"listCollections": 1, "nameOnly": true})"_bson, &bson_destroy);
-        auto const reply_owner =
-            from_mongoac(mongoac_database_run_command(db, nullptr, to_mongoac(list.get()), nullptr, error));
+        auto const reply_owner = from_mongoac(mongoac_database_run_command(
+            db, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"listCollections": 1, "nameOnly": true})"_bson), nullptr, error));
         REQUIRE_MONGOAC_ERROR_OK(error);
         auto const reply = REQUIRE_BSON_STATIC(reply_owner);
 
@@ -509,10 +507,8 @@ TEST_CASE("run_command", "[mongoac][database]") {
     }
 
     SECTION("basic") {
-        auto const ping = REQUIRE_MAKE_UNIQUE("{\"ping\": 1}"_bson, &bson_destroy);
-
-        auto const reply_owner =
-            from_mongoac(mongoac_database_run_command(db, nullptr, to_mongoac(ping.get()), nullptr, error));
+        auto const reply_owner = from_mongoac(
+            mongoac_database_run_command(db, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"ping": 1})"_bson), nullptr, error));
         CHECK_MONGOAC_ERROR_OK(error);
         auto const reply = REQUIRE_BSON_STATIC(reply_owner);
 
@@ -532,11 +528,7 @@ TEST_CASE("run_command", "[mongoac][database]") {
 
             (void)REQUIRE_MAKE_UNIQUE(
                 mongoac_collection_insert_one(
-                    coll,
-                    nullptr,
-                    to_mongoac(REQUIRE_MAKE_UNIQUE(R"({"_id": 1})"_bson, &bson_destroy).get()),
-                    nullptr,
-                    error),
+                    coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"_id": 1})"_bson), nullptr, error),
                 &mongoac_insert_one_result_destroy);
             REQUIRE_MONGOAC_ERROR_OK(error);
         }
@@ -544,11 +536,7 @@ TEST_CASE("run_command", "[mongoac][database]") {
         // Manually create a server-side session using a "find" command with `batchSize: 0`.
         auto const cursor_id = [&]() -> std::int64_t {
             auto const reply = from_mongoac(mongoac_database_run_command(
-                db,
-                session,
-                to_mongoac(REQUIRE_MAKE_UNIQUE(R"({"find": "coll", "batchSize": 0})"_bson, &bson_destroy).get()),
-                nullptr,
-                error));
+                db, session, REQUIRE_MONGOAC_BSON_TMP(R"({"find": "coll", "batchSize": 0})"_bson), nullptr, error));
             REQUIRE_MONGOAC_ERROR_OK(error);
 
             auto const doc = REQUIRE_BSON_STATIC(reply);
@@ -566,7 +554,7 @@ TEST_CASE("run_command", "[mongoac][database]") {
             using Catch::Matchers::ContainsSubstring;
 
             auto const reply =
-                from_mongoac(mongoac_database_run_command(db, nullptr, to_mongoac(get_more.get()), nullptr, error));
+                from_mongoac(mongoac_database_run_command(db, nullptr, to_mongoac(get_more), nullptr, error));
             CHECK_MONGOAC_ERROR_CATEGORY(error, MONGOAC_ERROR_CATEGORY_SERVER);
             CHECK_THAT_MONGOAC_ERROR_MESSAGE(
                 error,
@@ -577,7 +565,7 @@ TEST_CASE("run_command", "[mongoac][database]") {
         // Server should accept cursor "getMore" command with the associated session.
         {
             auto const reply =
-                from_mongoac(mongoac_database_run_command(db, session, to_mongoac(get_more.get()), nullptr, error));
+                from_mongoac(mongoac_database_run_command(db, session, to_mongoac(get_more), nullptr, error));
             CHECK_MONGOAC_ERROR_OK(error);
             auto const doc = REQUIRE_BSON_STATIC(reply);
             auto const id = REQUIRE_BSON_ITER_FIND_DESCENDANT(doc, "cursor.nextBatch.0._id");
@@ -622,10 +610,9 @@ TEST_CASE("run_command_async", "[mongoac][database]") {
     }
 
     SECTION("basic") {
-        auto const ping = REQUIRE_MAKE_UNIQUE(R"({"ping": 1})"_bson, &bson_destroy);
-
         auto const future_owner = REQUIRE_MAKE_UNIQUE(
-            mongoac_database_run_command_async(db, nullptr, to_mongoac(ping.get()), nullptr), &mongoac_future_destroy);
+            mongoac_database_run_command_async(db, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"ping": 1})"_bson), nullptr),
+            &mongoac_future_destroy);
         auto const future = future_owner.get();
 
         mongoac_runtime_block_on(runtime, future, error);
@@ -651,11 +638,7 @@ TEST_CASE("run_command_async", "[mongoac][database]") {
 
             (void)REQUIRE_MAKE_UNIQUE(
                 mongoac_collection_insert_one(
-                    coll,
-                    nullptr,
-                    to_mongoac(REQUIRE_MAKE_UNIQUE(R"({"_id": 1})"_bson, &bson_destroy).get()),
-                    nullptr,
-                    error),
+                    coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"_id": 1})"_bson), nullptr, error),
                 &mongoac_insert_one_result_destroy);
             REQUIRE_MONGOAC_ERROR_OK(error);
         }
@@ -664,10 +647,7 @@ TEST_CASE("run_command_async", "[mongoac][database]") {
         auto const cursor_id = [&]() -> std::int64_t {
             auto const future_owner = REQUIRE_MAKE_UNIQUE(
                 mongoac_database_run_command_async(
-                    db,
-                    session,
-                    to_mongoac(REQUIRE_MAKE_UNIQUE(R"({"find": "coll", "batchSize": 0})"_bson, &bson_destroy).get()),
-                    nullptr),
+                    db, session, REQUIRE_MONGOAC_BSON_TMP(R"({"find": "coll", "batchSize": 0})"_bson), nullptr),
                 &mongoac_future_destroy);
             auto const future = future_owner.get();
             mongoac_runtime_block_on(runtime, future, error);
@@ -690,7 +670,7 @@ TEST_CASE("run_command_async", "[mongoac][database]") {
             using Catch::Matchers::ContainsSubstring;
 
             auto const missing_fut_owner = REQUIRE_MAKE_UNIQUE(
-                mongoac_database_run_command_async(db, nullptr, to_mongoac(get_more.get()), nullptr),
+                mongoac_database_run_command_async(db, nullptr, to_mongoac(get_more), nullptr),
                 &mongoac_future_destroy);
             auto const missing_fut = missing_fut_owner.get();
             mongoac_runtime_block_on(runtime, missing_fut, error);
@@ -707,7 +687,7 @@ TEST_CASE("run_command_async", "[mongoac][database]") {
         // Server should accept cursor "getMore" command with the associated session.
         {
             auto const session_fut_owner = REQUIRE_MAKE_UNIQUE(
-                mongoac_database_run_command_async(db, session, to_mongoac(get_more.get()), nullptr),
+                mongoac_database_run_command_async(db, session, to_mongoac(get_more), nullptr),
                 &mongoac_future_destroy);
             auto const session_fut = session_fut_owner.get();
             mongoac_runtime_block_on(runtime, session_fut, error);
@@ -760,10 +740,9 @@ TEST_CASE("run_cursor_command", "[mongoac][database]") {
     }
 
     SECTION("none") {
-        auto const find = REQUIRE_MAKE_UNIQUE(R"({"find": "coll"})"_bson, &bson_destroy);
-
         auto const cursor_owner = REQUIRE_MAKE_UNIQUE(
-            mongoac_database_run_cursor_command(db, nullptr, to_mongoac(find.get()), nullptr, error),
+            mongoac_database_run_cursor_command(
+                db, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"find": "coll"})"_bson), nullptr, error),
             &mongoac_cursor_destroy);
         CHECK_MONGOAC_ERROR_OK(error);
         auto const cursor = cursor_owner.get();
@@ -782,33 +761,19 @@ TEST_CASE("run_cursor_command", "[mongoac][database]") {
         {
             (void)make_unique(
                 mongoac_collection_insert_one(
-                    coll,
-                    nullptr,
-                    to_mongoac(REQUIRE_MAKE_UNIQUE(R"({"_id": 1})"_bson, &bson_destroy).get()),
-                    nullptr,
-                    error),
+                    coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"_id": 1})"_bson), nullptr, error),
                 &mongoac_insert_one_result_destroy);
             REQUIRE_MONGOAC_ERROR_OK(error);
             (void)make_unique(
                 mongoac_collection_insert_one(
-                    coll,
-                    nullptr,
-                    to_mongoac(REQUIRE_MAKE_UNIQUE(R"({"_id": 2})"_bson, &bson_destroy).get()),
-                    nullptr,
-                    error),
+                    coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"_id": 2})"_bson), nullptr, error),
                 &mongoac_insert_one_result_destroy);
             REQUIRE_MONGOAC_ERROR_OK(error);
         }
 
-        auto const find = REQUIRE_MAKE_UNIQUE(
-            R"({
-                "find": "coll",
-                "sort": {"_id": 1}
-            })"_bson,
-            &bson_destroy);
-
         auto const cursor_owner = REQUIRE_MAKE_UNIQUE(
-            mongoac_database_run_cursor_command(db, nullptr, to_mongoac(find.get()), nullptr, error),
+            mongoac_database_run_cursor_command(
+                db, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"find": "coll", "sort": {"_id": 1}})"_bson), nullptr, error),
             &mongoac_cursor_destroy);
         CHECK_MONGOAC_ERROR_OK(error);
         auto const cursor = cursor_owner.get();
@@ -853,11 +818,7 @@ TEST_CASE("run_cursor_command", "[mongoac][database]") {
 
             (void)REQUIRE_MAKE_UNIQUE(
                 mongoac_collection_insert_one(
-                    coll,
-                    nullptr,
-                    to_mongoac(REQUIRE_MAKE_UNIQUE(R"({"_id": 1})"_bson, &bson_destroy).get()),
-                    nullptr,
-                    error),
+                    coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"_id": 1})"_bson), nullptr, error),
                 &mongoac_insert_one_result_destroy);
             REQUIRE_MONGOAC_ERROR_OK(error);
         }
@@ -874,7 +835,7 @@ TEST_CASE("run_cursor_command", "[mongoac][database]") {
             REQUIRE_MONGOAC_ERROR_OK(error);
 
             auto const reply = make_unique(
-                mongoac_database_run_cursor_command(db, other_session.get(), to_mongoac(find.get()), nullptr, error),
+                mongoac_database_run_cursor_command(db, other_session.get(), to_mongoac(find), nullptr, error),
                 &mongoac_cursor_destroy);
             CHECK_MONGOAC_ERROR_CATEGORY(error, MONGOAC_ERROR_CATEGORY_RUST);
             CHECK_MONGOAC_ERROR_MESSAGE_CONTAINS(
@@ -887,7 +848,7 @@ TEST_CASE("run_cursor_command", "[mongoac][database]") {
         // Driver should accept an operation given an associated session.
         {
             auto const cursor_owner = make_unique(
-                mongoac_database_run_cursor_command(db, session, to_mongoac(find.get()), nullptr, error),
+                mongoac_database_run_cursor_command(db, session, to_mongoac(find), nullptr, error),
                 &mongoac_cursor_destroy);
             CHECK_MONGOAC_ERROR_OK(error);
             auto const cursor = cursor_owner.get();
@@ -938,10 +899,9 @@ TEST_CASE("run_cursor_command_async", "[mongoac][database]") {
     }
 
     SECTION("none") {
-        auto const find = REQUIRE_MAKE_UNIQUE(R"({"find": "coll"})"_bson, &bson_destroy);
-
         auto const future_owner = REQUIRE_MAKE_UNIQUE(
-            mongoac_database_run_cursor_command_async(db, nullptr, to_mongoac(find.get()), nullptr),
+            mongoac_database_run_cursor_command_async(
+                db, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"find": "coll"})"_bson), nullptr),
             &mongoac_future_destroy);
         auto const future = future_owner.get();
 
@@ -967,29 +927,18 @@ TEST_CASE("run_cursor_command_async", "[mongoac][database]") {
 
         (void)make_unique(
             mongoac_collection_insert_one(
-                coll,
-                nullptr,
-                to_mongoac(REQUIRE_MAKE_UNIQUE(R"({"_id": 1})"_bson, &bson_destroy).get()),
-                nullptr,
-                error),
+                coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"_id": 1})"_bson), nullptr, error),
             &mongoac_insert_one_result_destroy);
         REQUIRE_MONGOAC_ERROR_OK(error);
         (void)make_unique(
             mongoac_collection_insert_one(
-                coll,
-                nullptr,
-                to_mongoac(REQUIRE_MAKE_UNIQUE(R"({"_id": 2})"_bson, &bson_destroy).get()),
-                nullptr,
-                error),
+                coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"_id": 2})"_bson), nullptr, error),
             &mongoac_insert_one_result_destroy);
         REQUIRE_MONGOAC_ERROR_OK(error);
 
         auto const future_owner = REQUIRE_MAKE_UNIQUE(
             mongoac_database_run_cursor_command_async(
-                db,
-                nullptr,
-                to_mongoac(REQUIRE_MAKE_UNIQUE(R"({"find": "coll","sort": {"_id": 1}})"_bson, &bson_destroy).get()),
-                nullptr),
+                db, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"find": "coll","sort": {"_id": 1}})"_bson), nullptr),
             &mongoac_future_destroy);
         auto const future = future_owner.get();
 
@@ -1042,11 +991,7 @@ TEST_CASE("run_cursor_command_async", "[mongoac][database]") {
 
             (void)REQUIRE_MAKE_UNIQUE(
                 mongoac_collection_insert_one(
-                    coll,
-                    nullptr,
-                    to_mongoac(REQUIRE_MAKE_UNIQUE(R"({"_id": 1})"_bson, &bson_destroy).get()),
-                    nullptr,
-                    error),
+                    coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"_id": 1})"_bson), nullptr, error),
                 &mongoac_insert_one_result_destroy);
             REQUIRE_MONGOAC_ERROR_OK(error);
         }
@@ -1061,11 +1006,10 @@ TEST_CASE("run_cursor_command_async", "[mongoac][database]") {
         REQUIRE_MONGOAC_ERROR_OK(error);
 
         auto const foreign_fut_owner = REQUIRE_MAKE_UNIQUE(
-            mongoac_database_run_cursor_command_async(db, other_session.get(), to_mongoac(find.get()), nullptr),
+            mongoac_database_run_cursor_command_async(db, other_session.get(), to_mongoac(find), nullptr),
             &mongoac_future_destroy);
         auto const session_fut_owner = REQUIRE_MAKE_UNIQUE(
-            mongoac_database_run_cursor_command_async(db, session, to_mongoac(find.get()), nullptr),
-            &mongoac_future_destroy);
+            mongoac_database_run_cursor_command_async(db, session, to_mongoac(find), nullptr), &mongoac_future_destroy);
 
         auto const foreign_fut = foreign_fut_owner.get();
         auto const session_fut = session_fut_owner.get();
@@ -1138,7 +1082,7 @@ TEST_CASE("aggregate", "[mongoac][database]") {
 
     SECTION("null pipeline element") {
         auto const stage = REQUIRE_MAKE_UNIQUE(R"({"$documents": [{"_id": 1}]})"_bson, &bson_destroy);
-        auto const pipeline = to_array<mongoac_bson_view_t>({to_mongoac(stage.get()), {}});
+        auto const pipeline = to_array({to_mongoac(stage), {}});
 
         auto const cursor = make_unique(
             mongoac_database_aggregate(db, nullptr, {pipeline.data(), pipeline.size()}, nullptr, error),
@@ -1150,7 +1094,7 @@ TEST_CASE("aggregate", "[mongoac][database]") {
     SECTION("invalid BSON pipeline element") {
         std::uint8_t const bytes = {};
         auto const stage = REQUIRE_MAKE_UNIQUE(R"({"$documents": [{"_id": 1}]})"_bson, &bson_destroy);
-        auto const pipeline = to_array<mongoac_bson_view_t>({to_mongoac(stage.get()), {&bytes, 1u}});
+        auto const pipeline = to_array({to_mongoac(stage), {&bytes, 1u}});
 
         auto const cursor = make_unique(
             mongoac_database_aggregate(db, nullptr, {pipeline.data(), pipeline.size()}, nullptr, error),
@@ -1162,7 +1106,7 @@ TEST_CASE("aggregate", "[mongoac][database]") {
     SECTION("none") {
         auto const stage1 = REQUIRE_MAKE_UNIQUE(R"({"$documents": [{"_id": 1}]})"_bson, &bson_destroy);
         auto const stage2 = REQUIRE_MAKE_UNIQUE(R"({"$match": {"_id": 2}})"_bson, &bson_destroy);
-        auto const pipeline = to_array<mongoac_bson_view_t>({to_mongoac(stage1.get()), to_mongoac(stage2.get())});
+        auto const pipeline = to_array({to_mongoac(stage1), to_mongoac(stage2)});
 
         auto const cursor_owner = REQUIRE_MAKE_UNIQUE(
             mongoac_database_aggregate(db, nullptr, {pipeline.data(), pipeline.size()}, nullptr, error),
@@ -1182,8 +1126,8 @@ TEST_CASE("aggregate", "[mongoac][database]") {
         auto const stage2 = REQUIRE_MAKE_UNIQUE(R"({"$set": {"matched": {"$lt": ["$_id", 3]}}})"_bson, &bson_destroy);
         auto const stage3 = REQUIRE_MAKE_UNIQUE(R"({"$match": {"matched": true}})"_bson, &bson_destroy);
         auto const stage4 = REQUIRE_MAKE_UNIQUE(R"({"$sort": {"_id": 1}})"_bson, &bson_destroy);
-        auto const pipeline = to_array<mongoac_bson_view_t>(
-            {to_mongoac(stage1.get()), to_mongoac(stage2.get()), to_mongoac(stage3.get()), to_mongoac(stage4.get())});
+        auto const pipeline =
+            to_array({to_mongoac(stage1), to_mongoac(stage2), to_mongoac(stage3), to_mongoac(stage4)});
 
         auto const cursor_owner = REQUIRE_MAKE_UNIQUE(
             mongoac_database_aggregate(db, nullptr, {pipeline.data(), pipeline.size()}, nullptr, error),
@@ -1249,7 +1193,7 @@ TEST_CASE("aggregate_async", "[mongoac][database]") {
 
     SECTION("null pipeline element") {
         auto const stage = REQUIRE_MAKE_UNIQUE(R"({"$documents": [{"_id": 1}]})"_bson, &bson_destroy);
-        auto const pipeline = to_array<mongoac_bson_view_t>({to_mongoac(stage.get()), {}});
+        auto const pipeline = to_array({to_mongoac(stage), {}});
 
         auto const future = make_unique(
             mongoac_database_aggregate_async(db, nullptr, {pipeline.data(), pipeline.size()}, nullptr),
@@ -1260,7 +1204,7 @@ TEST_CASE("aggregate_async", "[mongoac][database]") {
     SECTION("invalid BSON pipeline element") {
         std::uint8_t const bytes = {};
         auto const stage = REQUIRE_MAKE_UNIQUE(R"({"$documents": [{"_id": 1}]})"_bson, &bson_destroy);
-        auto const pipeline = to_array<mongoac_bson_view_t>({to_mongoac(stage.get()), {&bytes, 1u}});
+        auto const pipeline = to_array({to_mongoac(stage), {&bytes, 1u}});
 
         auto const future = make_unique(
             mongoac_database_aggregate_async(db, nullptr, {pipeline.data(), pipeline.size()}, nullptr),
@@ -1271,7 +1215,7 @@ TEST_CASE("aggregate_async", "[mongoac][database]") {
     SECTION("none") {
         auto const stage1 = REQUIRE_MAKE_UNIQUE(R"({"$documents": [{"_id": 1}]})"_bson, &bson_destroy);
         auto const stage2 = REQUIRE_MAKE_UNIQUE(R"({"$match": {"_id": 2}})"_bson, &bson_destroy);
-        auto const pipeline = to_array<mongoac_bson_view_t>({to_mongoac(stage1.get()), to_mongoac(stage2.get())});
+        auto const pipeline = to_array({to_mongoac(stage1), to_mongoac(stage2)});
 
         auto const future_owner = REQUIRE_MAKE_UNIQUE(
             mongoac_database_aggregate_async(db, nullptr, {pipeline.data(), pipeline.size()}, nullptr),
@@ -1299,8 +1243,8 @@ TEST_CASE("aggregate_async", "[mongoac][database]") {
         auto const stage2 = REQUIRE_MAKE_UNIQUE(R"({"$set": {"matched": {"$lt": ["$_id", 3]}}})"_bson, &bson_destroy);
         auto const stage3 = REQUIRE_MAKE_UNIQUE(R"({"$match": {"matched": true}})"_bson, &bson_destroy);
         auto const stage4 = REQUIRE_MAKE_UNIQUE(R"({"$sort": {"_id": 1}})"_bson, &bson_destroy);
-        auto const pipeline = to_array<mongoac_bson_view_t>(
-            {to_mongoac(stage1.get()), to_mongoac(stage2.get()), to_mongoac(stage3.get()), to_mongoac(stage4.get())});
+        auto const pipeline =
+            to_array({to_mongoac(stage1), to_mongoac(stage2), to_mongoac(stage3), to_mongoac(stage4)});
 
         auto const future_owner = REQUIRE_MAKE_UNIQUE(
             mongoac_database_aggregate_async(db, nullptr, {pipeline.data(), pipeline.size()}, nullptr),

@@ -90,7 +90,7 @@ TEST_CASE("destroy", "[mongoac][runtime]") {
         // CursorT construction requires a *weak* pointer to the associated runtime.
         auto future = REQUIRE_MAKE_UNIQUE(
             mongoac_database_run_cursor_command_async(
-                db.get(), nullptr, {to_mongoac(REQUIRE_MAKE_UNIQUE(R"({})"_bson, &bson_destroy).get())}, nullptr),
+                db.get(), nullptr, {REQUIRE_MONGOAC_BSON_TMP(R"({})"_bson)}, nullptr),
             &mongoac_future_destroy);
 
         // Drop all other handles which share ownership of the associated runtime.
@@ -124,7 +124,7 @@ TEST_CASE("destroy", "[mongoac][runtime]") {
             mongoac_database_run_cursor_command(
                 db.get(),
                 session.get(),
-                to_mongoac(REQUIRE_MAKE_UNIQUE(R"({"find": "coll", "batchSize": 0})"_bson, &bson_destroy).get()),
+                REQUIRE_MONGOAC_BSON_TMP(R"({"find": "coll", "batchSize": 0})"_bson),
                 nullptr,
                 error),
             &mongoac_cursor_destroy);

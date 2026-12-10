@@ -64,10 +64,9 @@ std::optional<topology_type> get_topology_type(mongoac_client_t const* client, m
     using mongoac::test::operator""_bson;
 
     auto const db = make_unique(mongoac_client_get_database(client, "admin"_sv, nullptr), &mongoac_database_destroy);
-    auto const hello = REQUIRE_MAKE_UNIQUE(R"({"hello": 1})"_bson, &bson_destroy);
 
-    auto const reply_owner =
-        from_mongoac(mongoac_database_run_command(db.get(), nullptr, to_mongoac(hello.get()), nullptr, error));
+    auto const reply_owner = from_mongoac(mongoac_database_run_command(
+        db.get(), nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"hello": 1})"_bson), nullptr, error));
     if (mongoac_error_code(error) != MONGOAC_ERROR_CODE_OK) {
         return {};
     }

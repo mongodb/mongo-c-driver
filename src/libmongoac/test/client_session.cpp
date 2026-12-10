@@ -466,13 +466,13 @@ TEST_CASE("advance_cluster_time", "[mongoac][client_session]") {
         auto const empty_doc = REQUIRE_MAKE_UNIQUE("{}"_bson, &bson_destroy);
 
         (void)make_unique(
-            mongoac_collection_insert_one(coll, s1, to_mongoac(empty_doc.get()), nullptr, error),
+            mongoac_collection_insert_one(coll, s1, to_mongoac(empty_doc), nullptr, error),
             &mongoac_insert_one_result_destroy);
         REQUIRE_MONGOAC_ERROR_OK(error);
         auto const v1 = make_unique(mongoac_client_session_get_cluster_time(s1), &mongoac_cluster_time_destroy);
 
         (void)make_unique(
-            mongoac_collection_insert_one(coll, s1, to_mongoac(empty_doc.get()), nullptr, error),
+            mongoac_collection_insert_one(coll, s1, to_mongoac(empty_doc), nullptr, error),
             &mongoac_insert_one_result_destroy);
         REQUIRE_MONGOAC_ERROR_OK(error);
         auto const v2 = make_unique(mongoac_client_session_get_cluster_time(s1), &mongoac_cluster_time_destroy);
@@ -531,9 +531,10 @@ TEST_CASE("advance_operation_time_document", "[mongoac][client_session]") {
     auto const error_owner = REQUIRE_MAKE_UNIQUE(mongoac_error_new(), &mongoac_error_destroy);
     auto const error = error_owner.get();
 
+    auto const before = REQUIRE_MAKE_UNIQUE(R"({"v": {"$timestamp": {"t": 123, "i": 456}}})"_bson, &bson_destroy);
+
     SECTION("null session") {
-        auto const value = REQUIRE_MAKE_UNIQUE(R"({"v":{"$timestamp":{"t":123,"i":1}}})"_bson, &bson_destroy);
-        mongoac_client_session_advance_operation_time_document(nullptr, to_mongoac(value.get()), error);
+        mongoac_client_session_advance_operation_time_document(nullptr, to_mongoac(before), error);
         CHECK_MONGOAC_ERROR_INVALID_ARGUMENT(error);
     }
 
@@ -547,8 +548,7 @@ TEST_CASE("advance_operation_time_document", "[mongoac][client_session]") {
         auto const session = session_owner.get();
         REQUIRE_MONGOAC_ERROR_OK(error);
 
-        auto const before = REQUIRE_MAKE_UNIQUE(BCON_NEW("v", BCON_TIMESTAMP(123, 456)), &bson_destroy);
-        mongoac_client_session_advance_operation_time_document(session, to_mongoac(before.get()), error);
+        mongoac_client_session_advance_operation_time_document(session, to_mongoac(before), error);
         REQUIRE_MONGOAC_ERROR_OK(error);
         REQUIRE(before != nullptr);
 
@@ -563,8 +563,8 @@ TEST_CASE("advance_operation_time_document", "[mongoac][client_session]") {
         }
 
         SECTION("missing v") {
-            auto const invalid = REQUIRE_MAKE_UNIQUE(R"({})"_bson, &bson_destroy);
-            mongoac_client_session_advance_operation_time_document(session, to_mongoac(invalid.get()), error);
+            mongoac_client_session_advance_operation_time_document(
+                session, REQUIRE_MONGOAC_BSON_TMP(R"({})"_bson), error);
             CHECK_MONGOAC_ERROR_INVALID_ARGUMENT(error);
 
             auto const after = from_mongoac(mongoac_client_session_get_operation_time_as_document(session, error));
@@ -574,8 +574,8 @@ TEST_CASE("advance_operation_time_document", "[mongoac][client_session]") {
         }
 
         SECTION("incorrect BSON value type") {
-            auto const invalid = REQUIRE_MAKE_UNIQUE(R"({"v": 123})"_bson, &bson_destroy);
-            mongoac_client_session_advance_operation_time_document(session, to_mongoac(invalid.get()), error);
+            mongoac_client_session_advance_operation_time_document(
+                session, REQUIRE_MONGOAC_BSON_TMP(R"({"v": 123})"_bson), error);
             CHECK_MONGOAC_ERROR_INVALID_ARGUMENT(error);
 
             auto const after = from_mongoac(mongoac_client_session_get_operation_time_as_document(session, error));
@@ -616,14 +616,14 @@ TEST_CASE("advance_operation_time_document", "[mongoac][client_session]") {
         auto const empty_doc = REQUIRE_MAKE_UNIQUE("{}"_bson, &bson_destroy);
 
         (void)make_unique(
-            mongoac_collection_insert_one(coll, s1, to_mongoac(empty_doc.get()), nullptr, error),
+            mongoac_collection_insert_one(coll, s1, to_mongoac(empty_doc), nullptr, error),
             &mongoac_insert_one_result_destroy);
         REQUIRE_MONGOAC_ERROR_OK(error);
         auto const v1 = from_mongoac(mongoac_client_session_get_operation_time_as_document(s1, error));
         REQUIRE_MONGOAC_ERROR_OK(error);
 
         (void)make_unique(
-            mongoac_collection_insert_one(coll, s1, to_mongoac(empty_doc.get()), nullptr, error),
+            mongoac_collection_insert_one(coll, s1, to_mongoac(empty_doc), nullptr, error),
             &mongoac_insert_one_result_destroy);
         REQUIRE_MONGOAC_ERROR_OK(error);
         auto const v2 = from_mongoac(mongoac_client_session_get_operation_time_as_document(s1, error));
@@ -640,21 +640,21 @@ TEST_CASE("advance_operation_time_document", "[mongoac][client_session]") {
             REQUIRE_MONGOAC_ERROR_OK(error);
             REQUIRE(t0 == nullptr);
 
-            mongoac_client_session_advance_operation_time_document(s2, to_mongoac(v1.get()), error);
+            mongoac_client_session_advance_operation_time_document(s2, to_mongoac(v1), error);
             REQUIRE_MONGOAC_ERROR_OK(error);
             auto const t1 = from_mongoac(mongoac_client_session_get_operation_time_as_document(s2, error));
             REQUIRE_MONGOAC_ERROR_OK(error);
             REQUIRE(t1 != nullptr);
             CHECK(as_json(*t1) == as_json(*v1));
 
-            mongoac_client_session_advance_operation_time_document(s2, to_mongoac(v2.get()), error);
+            mongoac_client_session_advance_operation_time_document(s2, to_mongoac(v2), error);
             REQUIRE_MONGOAC_ERROR_OK(error);
             auto const t2 = from_mongoac(mongoac_client_session_get_operation_time_as_document(s2, error));
             REQUIRE_MONGOAC_ERROR_OK(error);
             REQUIRE(t2 != nullptr);
             CHECK(as_json(*t2) == as_json(*v2));
 
-            mongoac_client_session_advance_operation_time_document(s2, to_mongoac(v1.get()), error);
+            mongoac_client_session_advance_operation_time_document(s2, to_mongoac(v1), error);
             REQUIRE_MONGOAC_ERROR_OK(error);
             auto const t3 = from_mongoac(mongoac_client_session_get_operation_time_as_document(s2, error));
             REQUIRE_MONGOAC_ERROR_OK(error);

@@ -240,29 +240,32 @@ TEST_CASE("count_documents", "[mongoac][collection]") {
 
     SECTION("basic") {
         auto const filter_all = REQUIRE_MAKE_UNIQUE("{}"_bson, &bson_destroy);
-        CHECK(mongoac_collection_count_documents(coll, nullptr, to_mongoac(filter_all.get()), nullptr, error) == 0u);
+        CHECK(mongoac_collection_count_documents(coll, nullptr, to_mongoac(filter_all), nullptr, error) == 0u);
         CHECK_MONGOAC_ERROR_OK(error);
 
-        auto const insert = REQUIRE_MAKE_UNIQUE(
-            R"({"insert": "coll", "documents": [{"x": 1}, {"x": 2}, {"x": 3}]})"_bson, &bson_destroy);
-
-        (void)from_mongoac(mongoac_database_run_command(db, nullptr, to_mongoac(insert.get()), nullptr, error));
+        (void)from_mongoac(mongoac_database_run_command(
+            db,
+            nullptr,
+            REQUIRE_MONGOAC_BSON_TMP(R"({"insert": "coll", "documents": [{"x": 1}, {"x": 2}, {"x": 3}]})"_bson),
+            nullptr,
+            error));
         REQUIRE_MONGOAC_ERROR_OK(error);
 
-        CHECK(mongoac_collection_count_documents(coll, nullptr, to_mongoac(filter_all.get()), nullptr, error) == 3u);
+        CHECK(mongoac_collection_count_documents(coll, nullptr, to_mongoac(filter_all), nullptr, error) == 3u);
         CHECK_MONGOAC_ERROR_OK(error);
 
-        auto const filter_x2 = REQUIRE_MAKE_UNIQUE(R"({"x": 2})"_bson, &bson_destroy);
-        CHECK(mongoac_collection_count_documents(coll, nullptr, to_mongoac(filter_x2.get()), nullptr, error) == 1u);
+        CHECK(
+            mongoac_collection_count_documents(
+                coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"x": 2})"_bson), nullptr, error) == 1u);
         CHECK_MONGOAC_ERROR_OK(error);
     }
 
     SECTION("rejected filter operator") {
         // Per the CRUD spec, countDocuments uses a $match stage, so $where is not supported.
         // The command is forwarded to the server, which rejects it.
-        auto const filter_where = REQUIRE_MAKE_UNIQUE(R"({"$where": "true"})"_bson, &bson_destroy);
-
-        CHECK(mongoac_collection_count_documents(coll, nullptr, to_mongoac(filter_where.get()), nullptr, error) == 0u);
+        CHECK(
+            mongoac_collection_count_documents(
+                coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"$where": "true"})"_bson), nullptr, error) == 0u);
         CHECK_MONGOAC_ERROR_CATEGORY(error, MONGOAC_ERROR_CATEGORY_SERVER);
         CHECK_MONGOAC_ERROR_MESSAGE_CONTAINS(error, "$where is not allowed");
     }
@@ -310,10 +313,9 @@ TEST_CASE("count_documents_async", "[mongoac][collection]") {
     SECTION("rejected filter operator") {
         // Per the CRUD spec, countDocuments uses a $match stage, so $where is not supported.
         // The command is forwarded to the server, which rejects it; the error surfaces via the future.
-        auto const filter_where = REQUIRE_MAKE_UNIQUE(R"({"$where": "true"})"_bson, &bson_destroy);
-
         auto const future_owner = REQUIRE_MAKE_UNIQUE(
-            mongoac_collection_count_documents_async(coll, nullptr, to_mongoac(filter_where.get()), nullptr),
+            mongoac_collection_count_documents_async(
+                coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"$where": "true"})"_bson), nullptr),
             &mongoac_future_destroy);
         auto const future = future_owner.get();
 
@@ -329,11 +331,9 @@ TEST_CASE("count_documents_async", "[mongoac][collection]") {
     }
 
     SECTION("basic") {
-        auto const filter_all = REQUIRE_MAKE_UNIQUE("{}"_bson, &bson_destroy);
-
         {
             auto const future_owner = REQUIRE_MAKE_UNIQUE(
-                mongoac_collection_count_documents_async(coll, nullptr, to_mongoac(filter_all.get()), nullptr),
+                mongoac_collection_count_documents_async(coll, nullptr, REQUIRE_MONGOAC_BSON_TMP("{}"_bson), nullptr),
                 &mongoac_future_destroy);
             auto const future = future_owner.get();
 
@@ -347,16 +347,17 @@ TEST_CASE("count_documents_async", "[mongoac][collection]") {
             CHECK_MONGOAC_ERROR_OK(error);
         }
 
-        auto const insert = REQUIRE_MAKE_UNIQUE(
-            R"({"insert": "coll", "documents": [{"x": 1}, {"x": 2}, {"x": 3}]})"_bson, &bson_destroy);
-
-        (void)from_mongoac(mongoac_database_run_command(db, nullptr, to_mongoac(insert.get()), nullptr, error));
+        (void)from_mongoac(mongoac_database_run_command(
+            db,
+            nullptr,
+            REQUIRE_MONGOAC_BSON_TMP(R"({"insert": "coll", "documents": [{"x": 1}, {"x": 2}, {"x": 3}]})"_bson),
+            nullptr,
+            error));
         REQUIRE_MONGOAC_ERROR_OK(error);
 
-        auto const filter_x2 = REQUIRE_MAKE_UNIQUE(R"({"x": 2})"_bson, &bson_destroy);
-
         auto const future_owner = REQUIRE_MAKE_UNIQUE(
-            mongoac_collection_count_documents_async(coll, nullptr, to_mongoac(filter_x2.get()), nullptr),
+            mongoac_collection_count_documents_async(
+                coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"x": 2})"_bson), nullptr),
             &mongoac_future_destroy);
         auto const future = future_owner.get();
 
@@ -460,10 +461,12 @@ TEST_CASE("estimated_document_count", "[mongoac][collection]") {
         CHECK(mongoac_collection_estimated_document_count(coll, nullptr, error) == 0u);
         CHECK_MONGOAC_ERROR_OK(error);
 
-        auto const insert = REQUIRE_MAKE_UNIQUE(
-            R"({"insert": "coll", "documents": [{"x": 1}, {"x": 2}, {"x": 3}]})"_bson, &bson_destroy);
-
-        (void)from_mongoac(mongoac_database_run_command(db, nullptr, to_mongoac(insert.get()), nullptr, error));
+        (void)from_mongoac(mongoac_database_run_command(
+            db,
+            nullptr,
+            REQUIRE_MONGOAC_BSON_TMP(R"({"insert": "coll", "documents": [{"x": 1}, {"x": 2}, {"x": 3}]})"_bson),
+            nullptr,
+            error));
         REQUIRE_MONGOAC_ERROR_OK(error);
 
         CHECK(mongoac_collection_estimated_document_count(coll, nullptr, error) == 3u);
@@ -512,10 +515,12 @@ TEST_CASE("estimated_document_count_async", "[mongoac][collection]") {
             CHECK_MONGOAC_ERROR_OK(error);
         }
 
-        auto const insert = REQUIRE_MAKE_UNIQUE(
-            R"({"insert": "coll", "documents": [{"x": 1}, {"x": 2}, {"x": 3}]})"_bson, &bson_destroy);
-
-        (void)from_mongoac(mongoac_database_run_command(db, nullptr, to_mongoac(insert.get()), nullptr, error));
+        (void)from_mongoac(mongoac_database_run_command(
+            db,
+            nullptr,
+            REQUIRE_MONGOAC_BSON_TMP(R"({"insert": "coll", "documents": [{"x": 1}, {"x": 2}, {"x": 3}]})"_bson),
+            nullptr,
+            error));
         REQUIRE_MONGOAC_ERROR_OK(error);
 
         auto const future_owner = REQUIRE_MAKE_UNIQUE(
@@ -568,25 +573,23 @@ TEST_CASE("find_one", "[mongoac][collection]") {
     }
 
     SECTION("not found") {
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
-
         CHECK(
-            from_mongoac(mongoac_collection_find_one(coll, nullptr, to_mongoac(filter.get()), nullptr, error)) ==
-            nullptr);
+            from_mongoac(mongoac_collection_find_one(
+                coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson), nullptr, error)) == nullptr);
         CHECK_MONGOAC_ERROR_OK(error);
     }
 
     SECTION("basic") {
-        auto const insert =
-            REQUIRE_MAKE_UNIQUE(R"({"insert": "coll", "documents": [{"x": 1}, {"x": 2}]})"_bson, &bson_destroy);
-
-        (void)from_mongoac(mongoac_database_run_command(db, nullptr, to_mongoac(insert.get()), nullptr, error));
+        (void)from_mongoac(mongoac_database_run_command(
+            db,
+            nullptr,
+            REQUIRE_MONGOAC_BSON_TMP(R"({"insert": "coll", "documents": [{"x": 1}, {"x": 2}]})"_bson),
+            nullptr,
+            error));
         REQUIRE_MONGOAC_ERROR_OK(error);
 
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 2})"_bson, &bson_destroy);
-
-        auto const result_owner =
-            from_mongoac(mongoac_collection_find_one(coll, nullptr, to_mongoac(filter.get()), nullptr, error));
+        auto const result_owner = from_mongoac(
+            mongoac_collection_find_one(coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"x": 2})"_bson), nullptr, error));
         CHECK_MONGOAC_ERROR_OK(error);
         auto const result = REQUIRE_BSON_STATIC(result_owner);
 
@@ -638,10 +641,8 @@ TEST_CASE("find_one_async", "[mongoac][collection]") {
         auto const runtime_owner = REQUIRE_MAKE_UNIQUE(mongoac_collection_get_runtime(coll), &mongoac_runtime_destroy);
         auto const runtime = runtime_owner.get();
 
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
-
         auto const future_owner = REQUIRE_MAKE_UNIQUE(
-            mongoac_collection_find_one_async(coll, nullptr, to_mongoac(filter.get()), nullptr),
+            mongoac_collection_find_one_async(coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson), nullptr),
             &mongoac_future_destroy);
         auto const future = future_owner.get();
         REQUIRE(future != nullptr);
@@ -657,16 +658,16 @@ TEST_CASE("find_one_async", "[mongoac][collection]") {
         auto const runtime_owner = REQUIRE_MAKE_UNIQUE(mongoac_collection_get_runtime(coll), &mongoac_runtime_destroy);
         auto const runtime = runtime_owner.get();
 
-        auto const insert =
-            REQUIRE_MAKE_UNIQUE(R"({"insert": "coll", "documents": [{"x": 1}, {"x": 2}]})"_bson, &bson_destroy);
-
-        (void)from_mongoac(mongoac_database_run_command(db, nullptr, to_mongoac(insert.get()), nullptr, error));
+        (void)from_mongoac(mongoac_database_run_command(
+            db,
+            nullptr,
+            REQUIRE_MONGOAC_BSON_TMP(R"({"insert": "coll", "documents": [{"x": 1}, {"x": 2}]})"_bson),
+            nullptr,
+            error));
         REQUIRE_MONGOAC_ERROR_OK(error);
 
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 2})"_bson, &bson_destroy);
-
         auto const future_owner = REQUIRE_MAKE_UNIQUE(
-            mongoac_collection_find_one_async(coll, nullptr, to_mongoac(filter.get()), nullptr),
+            mongoac_collection_find_one_async(coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"x": 2})"_bson), nullptr),
             &mongoac_future_destroy);
         auto const future = future_owner.get();
         REQUIRE(future != nullptr);
@@ -790,7 +791,7 @@ TEST_CASE("insert_many", "[mongoac][collection]") {
 
     SECTION("null document element") {
         auto const doc = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
-        auto const docs = to_array<mongoac_bson_view_t>({to_mongoac(doc.get()), {}});
+        auto const docs = to_array({to_mongoac(doc), {}});
 
         auto const result = make_unique(
             mongoac_collection_insert_many(coll, nullptr, {docs.data(), docs.size()}, nullptr, error),
@@ -802,7 +803,7 @@ TEST_CASE("insert_many", "[mongoac][collection]") {
     SECTION("invalid BSON document element") {
         std::uint8_t const bytes = {};
         auto const doc = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
-        auto const docs = to_array<mongoac_bson_view_t>({to_mongoac(doc.get()), {&bytes, 1u}});
+        auto const docs = to_array({to_mongoac(doc), {&bytes, 1u}});
 
         auto const result = make_unique(
             mongoac_collection_insert_many(coll, nullptr, {docs.data(), docs.size()}, nullptr, error),
@@ -813,7 +814,7 @@ TEST_CASE("insert_many", "[mongoac][collection]") {
 
     SECTION("empty documents") {
         auto const doc = REQUIRE_MAKE_UNIQUE(R"({})"_bson, &bson_destroy);
-        auto const view = to_mongoac(doc.get());
+        auto const view = to_mongoac(doc);
 
         auto const result = make_unique(
             mongoac_collection_insert_many(coll, nullptr, {&view, 0u}, nullptr, error),
@@ -828,8 +829,7 @@ TEST_CASE("insert_many", "[mongoac][collection]") {
         auto const y = REQUIRE_MAKE_UNIQUE(R"({"y": 2})"_bson, &bson_destroy);
         auto const z = REQUIRE_MAKE_UNIQUE(R"({"z": 3})"_bson, &bson_destroy);
 
-        auto const docs =
-            to_array<mongoac_bson_view_t>({to_mongoac(x.get()), to_mongoac(y.get()), to_mongoac(z.get())});
+        auto const docs = to_array({to_mongoac(x), to_mongoac(y), to_mongoac(z)});
 
         auto const result_owner = REQUIRE_MAKE_UNIQUE(
             mongoac_collection_insert_many(coll, nullptr, {docs.data(), docs.size()}, nullptr, error),
@@ -874,7 +874,7 @@ TEST_CASE("insert_many_async", "[mongoac][collection]") {
 
     SECTION("null document element") {
         auto const doc = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
-        auto const docs = to_array<mongoac_bson_view_t>({to_mongoac(doc.get()), {}});
+        auto const docs = to_array({to_mongoac(doc), {}});
 
         auto const future = make_unique(
             mongoac_collection_insert_many_async(coll, nullptr, {docs.data(), docs.size()}, nullptr),
@@ -885,7 +885,7 @@ TEST_CASE("insert_many_async", "[mongoac][collection]") {
     SECTION("invalid BSON document element") {
         std::uint8_t const bytes = {};
         auto const doc = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
-        auto const docs = to_array<mongoac_bson_view_t>({to_mongoac(doc.get()), {&bytes, 1u}});
+        auto const docs = to_array({to_mongoac(doc), {&bytes, 1u}});
 
         auto const future = make_unique(
             mongoac_collection_insert_many_async(coll, nullptr, {docs.data(), docs.size()}, nullptr),
@@ -898,7 +898,7 @@ TEST_CASE("insert_many_async", "[mongoac][collection]") {
         auto const runtime = runtime_owner.get();
 
         auto const doc = REQUIRE_MAKE_UNIQUE(R"({})"_bson, &bson_destroy);
-        auto const view = to_mongoac(doc.get());
+        auto const view = to_mongoac(doc);
 
         auto const future_owner = REQUIRE_MAKE_UNIQUE(
             mongoac_collection_insert_many_async(coll, nullptr, {&view, 0u}, nullptr), &mongoac_future_destroy);
@@ -922,8 +922,7 @@ TEST_CASE("insert_many_async", "[mongoac][collection]") {
         auto const y = REQUIRE_MAKE_UNIQUE(R"({"y": 2})"_bson, &bson_destroy);
         auto const z = REQUIRE_MAKE_UNIQUE(R"({"z": 3})"_bson, &bson_destroy);
 
-        auto const docs =
-            to_array<mongoac_bson_view_t>({to_mongoac(x.get()), to_mongoac(y.get()), to_mongoac(z.get())});
+        auto const docs = to_array({to_mongoac(x), to_mongoac(y), to_mongoac(z)});
 
         auto const future_owner = REQUIRE_MAKE_UNIQUE(
             mongoac_collection_insert_many_async(coll, nullptr, {docs.data(), docs.size()}, nullptr),
@@ -979,10 +978,8 @@ TEST_CASE("insert_one", "[mongoac][collection]") {
     }
 
     SECTION("basic") {
-        auto const doc = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
-
         auto const result_owner = REQUIRE_MAKE_UNIQUE(
-            mongoac_collection_insert_one(coll, nullptr, to_mongoac(doc.get()), nullptr, error),
+            mongoac_collection_insert_one(coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson), nullptr, error),
             &mongoac_insert_one_result_destroy);
         CHECK_MONGOAC_ERROR_OK(error);
 
@@ -1032,10 +1029,8 @@ TEST_CASE("insert_one_async", "[mongoac][collection]") {
         auto const runtime_owner = REQUIRE_MAKE_UNIQUE(mongoac_collection_get_runtime(coll), &mongoac_runtime_destroy);
         auto const runtime = runtime_owner.get();
 
-        auto const doc = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
-
         auto const future_owner = REQUIRE_MAKE_UNIQUE(
-            mongoac_collection_insert_one_async(coll, nullptr, to_mongoac(doc.get()), nullptr),
+            mongoac_collection_insert_one_async(coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson), nullptr),
             &mongoac_future_destroy);
         auto const future = future_owner.get();
         REQUIRE(future != nullptr);
@@ -1097,10 +1092,8 @@ TEST_CASE("delete_many", "[mongoac][collection]") {
     }
 
     SECTION("no match") {
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
-
         auto const result_owner = REQUIRE_MAKE_UNIQUE(
-            mongoac_collection_delete_many(coll, nullptr, to_mongoac(filter.get()), nullptr, error),
+            mongoac_collection_delete_many(coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson), nullptr, error),
             &mongoac_delete_result_destroy);
         CHECK_MONGOAC_ERROR_OK(error);
 
@@ -1109,68 +1102,71 @@ TEST_CASE("delete_many", "[mongoac][collection]") {
     }
 
     SECTION("basic") {
-        auto const insert = REQUIRE_MAKE_UNIQUE(
-            R"({"insert": "coll", "documents": [{"x": 1}, {"x": 2}, {"x": 3}]})"_bson, &bson_destroy);
-
-        (void)from_mongoac(mongoac_database_run_command(db, nullptr, to_mongoac(insert.get()), nullptr, error));
+        (void)from_mongoac(mongoac_database_run_command(
+            db,
+            nullptr,
+            REQUIRE_MONGOAC_BSON_TMP(R"({"insert": "coll", "documents": [{"x": 1}, {"x": 2}, {"x": 3}]})"_bson),
+            nullptr,
+            error));
         REQUIRE_MONGOAC_ERROR_OK(error);
 
-        auto const filter_x2 = REQUIRE_MAKE_UNIQUE(R"({"x": 2})"_bson, &bson_destroy);
-
         auto const result_owner = REQUIRE_MAKE_UNIQUE(
-            mongoac_collection_delete_many(coll, nullptr, to_mongoac(filter_x2.get()), nullptr, error),
+            mongoac_collection_delete_many(coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"x": 2})"_bson), nullptr, error),
             &mongoac_delete_result_destroy);
         CHECK_MONGOAC_ERROR_OK(error);
 
         CHECK(mongoac_delete_result_get_deleted_count(result_owner.get(), error) == 1u);
         CHECK_MONGOAC_ERROR_OK(error);
 
-        auto const filter_all = REQUIRE_MAKE_UNIQUE("{}"_bson, &bson_destroy);
-        CHECK(mongoac_collection_count_documents(coll, nullptr, to_mongoac(filter_all.get()), nullptr, error) == 2u);
+        CHECK(
+            mongoac_collection_count_documents(coll, nullptr, REQUIRE_MONGOAC_BSON_TMP("{}"_bson), nullptr, error) ==
+            2u);
         CHECK_MONGOAC_ERROR_OK(error);
     }
 
     SECTION("all of several matches") {
-        auto const insert = REQUIRE_MAKE_UNIQUE(
-            R"({"insert": "coll", "documents": [{"x": 1}, {"x": 1}, {"x": 1}]})"_bson, &bson_destroy);
-
-        (void)from_mongoac(mongoac_database_run_command(db, nullptr, to_mongoac(insert.get()), nullptr, error));
+        (void)from_mongoac(mongoac_database_run_command(
+            db,
+            nullptr,
+            REQUIRE_MONGOAC_BSON_TMP(R"({"insert": "coll", "documents": [{"x": 1}, {"x": 1}, {"x": 1}]})"_bson),
+            nullptr,
+            error));
         REQUIRE_MONGOAC_ERROR_OK(error);
 
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
-
         auto const result_owner = REQUIRE_MAKE_UNIQUE(
-            mongoac_collection_delete_many(coll, nullptr, to_mongoac(filter.get()), nullptr, error),
+            mongoac_collection_delete_many(coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson), nullptr, error),
             &mongoac_delete_result_destroy);
         CHECK_MONGOAC_ERROR_OK(error);
 
         CHECK(mongoac_delete_result_get_deleted_count(result_owner.get(), error) == 3u);
         CHECK_MONGOAC_ERROR_OK(error);
 
-        auto const filter_all = REQUIRE_MAKE_UNIQUE("{}"_bson, &bson_destroy);
-        CHECK(mongoac_collection_count_documents(coll, nullptr, to_mongoac(filter_all.get()), nullptr, error) == 0u);
+        CHECK(
+            mongoac_collection_count_documents(coll, nullptr, REQUIRE_MONGOAC_BSON_TMP("{}"_bson), nullptr, error) ==
+            0u);
         CHECK_MONGOAC_ERROR_OK(error);
     }
 
     SECTION("only matching documents") {
-        auto const insert = REQUIRE_MAKE_UNIQUE(
-            R"({"insert": "coll", "documents": [{"x": 1}, {"x": 1}, {"x": 2}]})"_bson, &bson_destroy);
-
-        (void)from_mongoac(mongoac_database_run_command(db, nullptr, to_mongoac(insert.get()), nullptr, error));
+        (void)from_mongoac(mongoac_database_run_command(
+            db,
+            nullptr,
+            REQUIRE_MONGOAC_BSON_TMP(R"({"insert": "coll", "documents": [{"x": 1}, {"x": 1}, {"x": 2}]})"_bson),
+            nullptr,
+            error));
         REQUIRE_MONGOAC_ERROR_OK(error);
 
-        auto const filter_x1 = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
-
         auto const result_owner = REQUIRE_MAKE_UNIQUE(
-            mongoac_collection_delete_many(coll, nullptr, to_mongoac(filter_x1.get()), nullptr, error),
+            mongoac_collection_delete_many(coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson), nullptr, error),
             &mongoac_delete_result_destroy);
         CHECK_MONGOAC_ERROR_OK(error);
 
         CHECK(mongoac_delete_result_get_deleted_count(result_owner.get(), error) == 2u);
         CHECK_MONGOAC_ERROR_OK(error);
 
-        auto const filter_x2 = REQUIRE_MAKE_UNIQUE(R"({"x": 2})"_bson, &bson_destroy);
-        CHECK(mongoac_collection_count_documents(coll, nullptr, to_mongoac(filter_x2.get()), nullptr, error) == 1u);
+        CHECK(
+            mongoac_collection_count_documents(
+                coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"x": 2})"_bson), nullptr, error) == 1u);
         CHECK_MONGOAC_ERROR_OK(error);
     }
 }
@@ -1216,16 +1212,16 @@ TEST_CASE("delete_many_async", "[mongoac][collection]") {
         auto const runtime_owner = REQUIRE_MAKE_UNIQUE(mongoac_collection_get_runtime(coll), &mongoac_runtime_destroy);
         auto const runtime = runtime_owner.get();
 
-        auto const insert = REQUIRE_MAKE_UNIQUE(
-            R"({"insert": "coll", "documents": [{"x": 1}, {"x": 1}, {"x": 1}]})"_bson, &bson_destroy);
-
-        (void)from_mongoac(mongoac_database_run_command(db, nullptr, to_mongoac(insert.get()), nullptr, error));
+        (void)from_mongoac(mongoac_database_run_command(
+            db,
+            nullptr,
+            REQUIRE_MONGOAC_BSON_TMP(R"({"insert": "coll", "documents": [{"x": 1}, {"x": 1}, {"x": 1}]})"_bson),
+            nullptr,
+            error));
         REQUIRE_MONGOAC_ERROR_OK(error);
 
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
-
         auto const future_owner = REQUIRE_MAKE_UNIQUE(
-            mongoac_collection_delete_many_async(coll, nullptr, to_mongoac(filter.get()), nullptr),
+            mongoac_collection_delete_many_async(coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson), nullptr),
             &mongoac_future_destroy);
         auto const future = future_owner.get();
         REQUIRE(future != nullptr);
@@ -1282,10 +1278,8 @@ TEST_CASE("delete_one", "[mongoac][collection]") {
     }
 
     SECTION("no match") {
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
-
         auto const result_owner = REQUIRE_MAKE_UNIQUE(
-            mongoac_collection_delete_one(coll, nullptr, to_mongoac(filter.get()), nullptr, error),
+            mongoac_collection_delete_one(coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson), nullptr, error),
             &mongoac_delete_result_destroy);
         CHECK_MONGOAC_ERROR_OK(error);
 
@@ -1294,45 +1288,48 @@ TEST_CASE("delete_one", "[mongoac][collection]") {
     }
 
     SECTION("basic") {
-        auto const insert = REQUIRE_MAKE_UNIQUE(
-            R"({"insert": "coll", "documents": [{"x": 1}, {"x": 2}, {"x": 3}]})"_bson, &bson_destroy);
-
-        (void)from_mongoac(mongoac_database_run_command(db, nullptr, to_mongoac(insert.get()), nullptr, error));
+        (void)from_mongoac(mongoac_database_run_command(
+            db,
+            nullptr,
+            REQUIRE_MONGOAC_BSON_TMP(R"({"insert": "coll", "documents": [{"x": 1}, {"x": 2}, {"x": 3}]})"_bson),
+            nullptr,
+            error));
         REQUIRE_MONGOAC_ERROR_OK(error);
 
-        auto const filter_x2 = REQUIRE_MAKE_UNIQUE(R"({"x": 2})"_bson, &bson_destroy);
-
         auto const result_owner = REQUIRE_MAKE_UNIQUE(
-            mongoac_collection_delete_one(coll, nullptr, to_mongoac(filter_x2.get()), nullptr, error),
+            mongoac_collection_delete_one(coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"x": 2})"_bson), nullptr, error),
             &mongoac_delete_result_destroy);
         CHECK_MONGOAC_ERROR_OK(error);
 
         CHECK(mongoac_delete_result_get_deleted_count(result_owner.get(), error) == 1u);
         CHECK_MONGOAC_ERROR_OK(error);
 
-        auto const filter_all = REQUIRE_MAKE_UNIQUE("{}"_bson, &bson_destroy);
-        CHECK(mongoac_collection_count_documents(coll, nullptr, to_mongoac(filter_all.get()), nullptr, error) == 2u);
+        CHECK(
+            mongoac_collection_count_documents(coll, nullptr, REQUIRE_MONGOAC_BSON_TMP("{}"_bson), nullptr, error) ==
+            2u);
         CHECK_MONGOAC_ERROR_OK(error);
     }
 
     SECTION("only one of several matches") {
-        auto const insert = REQUIRE_MAKE_UNIQUE(
-            R"({"insert": "coll", "documents": [{"x": 1}, {"x": 1}, {"x": 1}]})"_bson, &bson_destroy);
-
-        (void)from_mongoac(mongoac_database_run_command(db, nullptr, to_mongoac(insert.get()), nullptr, error));
+        (void)from_mongoac(mongoac_database_run_command(
+            db,
+            nullptr,
+            REQUIRE_MONGOAC_BSON_TMP(R"({"insert": "coll", "documents": [{"x": 1}, {"x": 1}, {"x": 1}]})"_bson),
+            nullptr,
+            error));
         REQUIRE_MONGOAC_ERROR_OK(error);
 
         auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
 
         auto const result_owner = REQUIRE_MAKE_UNIQUE(
-            mongoac_collection_delete_one(coll, nullptr, to_mongoac(filter.get()), nullptr, error),
+            mongoac_collection_delete_one(coll, nullptr, to_mongoac(filter), nullptr, error),
             &mongoac_delete_result_destroy);
         CHECK_MONGOAC_ERROR_OK(error);
 
         CHECK(mongoac_delete_result_get_deleted_count(result_owner.get(), error) == 1u);
         CHECK_MONGOAC_ERROR_OK(error);
 
-        CHECK(mongoac_collection_count_documents(coll, nullptr, to_mongoac(filter.get()), nullptr, error) == 2u);
+        CHECK(mongoac_collection_count_documents(coll, nullptr, to_mongoac(filter), nullptr, error) == 2u);
         CHECK_MONGOAC_ERROR_OK(error);
     }
 }
@@ -1378,16 +1375,16 @@ TEST_CASE("delete_one_async", "[mongoac][collection]") {
         auto const runtime_owner = REQUIRE_MAKE_UNIQUE(mongoac_collection_get_runtime(coll), &mongoac_runtime_destroy);
         auto const runtime = runtime_owner.get();
 
-        auto const insert = REQUIRE_MAKE_UNIQUE(
-            R"({"insert": "coll", "documents": [{"x": 1}, {"x": 2}, {"x": 3}]})"_bson, &bson_destroy);
-
-        (void)from_mongoac(mongoac_database_run_command(db, nullptr, to_mongoac(insert.get()), nullptr, error));
+        (void)from_mongoac(mongoac_database_run_command(
+            db,
+            nullptr,
+            REQUIRE_MONGOAC_BSON_TMP(R"({"insert": "coll", "documents": [{"x": 1}, {"x": 2}, {"x": 3}]})"_bson),
+            nullptr,
+            error));
         REQUIRE_MONGOAC_ERROR_OK(error);
 
-        auto const filter_x2 = REQUIRE_MAKE_UNIQUE(R"({"x": 2})"_bson, &bson_destroy);
-
         auto const future_owner = REQUIRE_MAKE_UNIQUE(
-            mongoac_collection_delete_one_async(coll, nullptr, to_mongoac(filter_x2.get()), nullptr),
+            mongoac_collection_delete_one_async(coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"x": 2})"_bson), nullptr),
             &mongoac_future_destroy);
         auto const future = future_owner.get();
         REQUIRE(future != nullptr);
@@ -1445,10 +1442,9 @@ TEST_CASE("find", "[mongoac][collection]") {
     }
 
     SECTION("none") {
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
-
         auto const cursor_owner = REQUIRE_MAKE_UNIQUE(
-            mongoac_collection_find(coll, nullptr, to_mongoac(filter.get()), nullptr, error), &mongoac_cursor_destroy);
+            mongoac_collection_find(coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson), nullptr, error),
+            &mongoac_cursor_destroy);
         REQUIRE_MONGOAC_ERROR_OK(error);
         auto const cursor = cursor_owner.get();
 
@@ -1462,16 +1458,18 @@ TEST_CASE("find", "[mongoac][collection]") {
     }
 
     SECTION("basic") {
-        auto const insert = REQUIRE_MAKE_UNIQUE(
-            R"({"insert": "coll", "documents": [{"_id": 1}, {"_id": 2}, {"_id": 3}]})"_bson, &bson_destroy);
-
-        (void)from_mongoac(mongoac_database_run_command(db, nullptr, to_mongoac(insert.get()), nullptr, error));
+        (void)from_mongoac(mongoac_database_run_command(
+            db,
+            nullptr,
+            REQUIRE_MONGOAC_BSON_TMP(R"({"insert": "coll", "documents": [{"_id": 1}, {"_id": 2}, {"_id": 3}]})"_bson),
+            nullptr,
+            error));
         REQUIRE_MONGOAC_ERROR_OK(error);
 
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"_id": {"$lt": 3}})"_bson, &bson_destroy);
-
         auto const cursor_owner = REQUIRE_MAKE_UNIQUE(
-            mongoac_collection_find(coll, nullptr, to_mongoac(filter.get()), nullptr, error), &mongoac_cursor_destroy);
+            mongoac_collection_find(
+                coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"_id": {"$lt": 3}})"_bson), nullptr, error),
+            &mongoac_cursor_destroy);
         REQUIRE_MONGOAC_ERROR_OK(error);
         auto const cursor = cursor_owner.get();
 
@@ -1537,10 +1535,9 @@ TEST_CASE("find_async", "[mongoac][collection]") {
     }
 
     SECTION("none") {
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
-
         auto const future_owner = REQUIRE_MAKE_UNIQUE(
-            mongoac_collection_find_async(coll, nullptr, to_mongoac(filter.get()), nullptr), &mongoac_future_destroy);
+            mongoac_collection_find_async(coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson), nullptr),
+            &mongoac_future_destroy);
         auto const future = future_owner.get();
         REQUIRE(future != nullptr);
 
@@ -1560,16 +1557,18 @@ TEST_CASE("find_async", "[mongoac][collection]") {
     }
 
     SECTION("basic") {
-        auto const insert = REQUIRE_MAKE_UNIQUE(
-            R"({"insert": "coll", "documents": [{"_id": 1}, {"_id": 2}, {"_id": 3}]})"_bson, &bson_destroy);
-
-        (void)from_mongoac(mongoac_database_run_command(db, nullptr, to_mongoac(insert.get()), nullptr, error));
+        (void)from_mongoac(mongoac_database_run_command(
+            db,
+            nullptr,
+            REQUIRE_MONGOAC_BSON_TMP(R"({"insert": "coll", "documents": [{"_id": 1}, {"_id": 2}, {"_id": 3}]})"_bson),
+            nullptr,
+            error));
         REQUIRE_MONGOAC_ERROR_OK(error);
 
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"_id": {"$lt": 3}})"_bson, &bson_destroy);
-
         auto const future_owner = REQUIRE_MAKE_UNIQUE(
-            mongoac_collection_find_async(coll, nullptr, to_mongoac(filter.get()), nullptr), &mongoac_future_destroy);
+            mongoac_collection_find_async(
+                coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"_id": {"$lt": 3}})"_bson), nullptr),
+            &mongoac_future_destroy);
         auto const future = future_owner.get();
         REQUIRE(future != nullptr);
 
@@ -1623,27 +1622,27 @@ TEST_CASE("replace_one", "[mongoac][collection]") {
     REQUIRE_MONGOAC_ERROR_OK(error);
 
     SECTION("null collection") {
-        auto const replacement = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
         auto const result = make_unique(
-            mongoac_collection_replace_one(nullptr, nullptr, {}, to_mongoac(replacement.get()), nullptr, error),
+            mongoac_collection_replace_one(
+                nullptr, nullptr, {}, REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson), nullptr, error),
             &mongoac_update_result_destroy);
         CHECK_MONGOAC_ERROR_INVALID_ARGUMENT(error);
         CHECK(result == nullptr);
     }
 
     SECTION("null filter") {
-        auto const replacement = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
         auto const result = make_unique(
-            mongoac_collection_replace_one(coll, nullptr, {}, to_mongoac(replacement.get()), nullptr, error),
+            mongoac_collection_replace_one(
+                coll, nullptr, {}, REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson), nullptr, error),
             &mongoac_update_result_destroy);
         CHECK_MONGOAC_ERROR_INVALID_ARGUMENT(error);
         CHECK(result == nullptr);
     }
 
     SECTION("null replacement") {
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
         auto const result = make_unique(
-            mongoac_collection_replace_one(coll, nullptr, to_mongoac(filter.get()), {}, nullptr, error),
+            mongoac_collection_replace_one(
+                coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson), {}, nullptr, error),
             &mongoac_update_result_destroy);
         CHECK_MONGOAC_ERROR_INVALID_ARGUMENT(error);
         CHECK(result == nullptr);
@@ -1651,9 +1650,9 @@ TEST_CASE("replace_one", "[mongoac][collection]") {
 
     SECTION("invalid BSON filter") {
         std::uint8_t const bytes = {};
-        auto const replacement = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
         auto const result = make_unique(
-            mongoac_collection_replace_one(coll, nullptr, {&bytes, 1u}, to_mongoac(replacement.get()), nullptr, error),
+            mongoac_collection_replace_one(
+                coll, nullptr, {&bytes, 1u}, REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson), nullptr, error),
             &mongoac_update_result_destroy);
         CHECK_MONGOAC_ERROR_INVALID_ARGUMENT(error);
         CHECK(result == nullptr);
@@ -1661,21 +1660,23 @@ TEST_CASE("replace_one", "[mongoac][collection]") {
 
     SECTION("invalid BSON replacement") {
         std::uint8_t const bytes = {};
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
         auto const result = make_unique(
-            mongoac_collection_replace_one(coll, nullptr, to_mongoac(filter.get()), {&bytes, 1u}, nullptr, error),
+            mongoac_collection_replace_one(
+                coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson), {&bytes, 1u}, nullptr, error),
             &mongoac_update_result_destroy);
         CHECK_MONGOAC_ERROR_INVALID_ARGUMENT(error);
         CHECK(result == nullptr);
     }
 
     SECTION("invalid replacement document") {
-        auto const filter = REQUIRE_MAKE_UNIQUE("{}"_bson, &bson_destroy);
-        auto const replacement = REQUIRE_MAKE_UNIQUE(R"({"$set": {"x": 1}})"_bson, &bson_destroy);
-
         auto const result = make_unique(
             mongoac_collection_replace_one(
-                coll, nullptr, to_mongoac(filter.get()), to_mongoac(replacement.get()), nullptr, error),
+                coll,
+                nullptr,
+                REQUIRE_MONGOAC_BSON_TMP("{}"_bson),
+                REQUIRE_MONGOAC_BSON_TMP(R"({"$set": {"x": 1}})"_bson),
+                nullptr,
+                error),
             &mongoac_update_result_destroy);
         CHECK_MONGOAC_ERROR_CATEGORY(error, MONGOAC_ERROR_CATEGORY_RUST);
         CHECK_MONGOAC_ERROR_MESSAGE_CONTAINS(error, "replacement document must not contain update modifiers");
@@ -1683,12 +1684,14 @@ TEST_CASE("replace_one", "[mongoac][collection]") {
     }
 
     SECTION("no match") {
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
-        auto const replacement = REQUIRE_MAKE_UNIQUE(R"({"y": 1})"_bson, &bson_destroy);
-
         auto const result_owner = REQUIRE_MAKE_UNIQUE(
             mongoac_collection_replace_one(
-                coll, nullptr, to_mongoac(filter.get()), to_mongoac(replacement.get()), nullptr, error),
+                coll,
+                nullptr,
+                REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson),
+                REQUIRE_MONGOAC_BSON_TMP(R"({"y": 1})"_bson),
+                nullptr,
+                error),
             &mongoac_update_result_destroy);
         CHECK_MONGOAC_ERROR_OK(error);
 
@@ -1696,59 +1699,68 @@ TEST_CASE("replace_one", "[mongoac][collection]") {
     }
 
     SECTION("basic") {
-        auto const insert = REQUIRE_MAKE_UNIQUE(
-            R"({"insert": "coll", "documents": [{"x": 1, "y": 2}, {"x": 2}, {"x": 3}]})"_bson, &bson_destroy);
-
-        (void)from_mongoac(mongoac_database_run_command(db, nullptr, to_mongoac(insert.get()), nullptr, error));
+        (void)from_mongoac(mongoac_database_run_command(
+            db,
+            nullptr,
+            REQUIRE_MONGOAC_BSON_TMP(R"({"insert": "coll", "documents": [{"x": 1, "y": 2}, {"x": 2}, {"x": 3}]})"_bson),
+            nullptr,
+            error));
         REQUIRE_MONGOAC_ERROR_OK(error);
-
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
-        auto const replacement = REQUIRE_MAKE_UNIQUE(R"({"x": 10})"_bson, &bson_destroy);
 
         auto const result_owner = REQUIRE_MAKE_UNIQUE(
             mongoac_collection_replace_one(
-                coll, nullptr, to_mongoac(filter.get()), to_mongoac(replacement.get()), nullptr, error),
+                coll,
+                nullptr,
+                REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson),
+                REQUIRE_MONGOAC_BSON_TMP(R"({"x": 10})"_bson),
+                nullptr,
+                error),
             &mongoac_update_result_destroy);
         CHECK_MONGOAC_ERROR_OK(error);
 
         check_update_result(result_owner.get(), 1u, 1u, error);
 
-        auto const filter_x10 = REQUIRE_MAKE_UNIQUE(R"({"x": 10})"_bson, &bson_destroy);
-        CHECK(mongoac_collection_count_documents(coll, nullptr, to_mongoac(filter_x10.get()), nullptr, error) == 1u);
+        CHECK(
+            mongoac_collection_count_documents(
+                coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"x": 10})"_bson), nullptr, error) == 1u);
         CHECK_MONGOAC_ERROR_OK(error);
 
-        auto const filter_y2 = REQUIRE_MAKE_UNIQUE(R"({"y": 2})"_bson, &bson_destroy);
-        CHECK(mongoac_collection_count_documents(coll, nullptr, to_mongoac(filter_y2.get()), nullptr, error) == 0u);
+        CHECK(
+            mongoac_collection_count_documents(
+                coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"y": 2})"_bson), nullptr, error) == 0u);
         CHECK_MONGOAC_ERROR_OK(error);
 
-        auto const filter_all = REQUIRE_MAKE_UNIQUE("{}"_bson, &bson_destroy);
-        CHECK(mongoac_collection_count_documents(coll, nullptr, to_mongoac(filter_all.get()), nullptr, error) == 3u);
+        CHECK(
+            mongoac_collection_count_documents(coll, nullptr, REQUIRE_MONGOAC_BSON_TMP("{}"_bson), nullptr, error) ==
+            3u);
         CHECK_MONGOAC_ERROR_OK(error);
     }
 
     SECTION("only one of several matches") {
-        auto const insert = REQUIRE_MAKE_UNIQUE(
-            R"({"insert": "coll", "documents": [{"x": 1}, {"x": 1}, {"x": 1}]})"_bson, &bson_destroy);
-
-        (void)from_mongoac(mongoac_database_run_command(db, nullptr, to_mongoac(insert.get()), nullptr, error));
+        (void)from_mongoac(mongoac_database_run_command(
+            db,
+            nullptr,
+            REQUIRE_MONGOAC_BSON_TMP(R"({"insert": "coll", "documents": [{"x": 1}, {"x": 1}, {"x": 1}]})"_bson),
+            nullptr,
+            error));
         REQUIRE_MONGOAC_ERROR_OK(error);
 
         auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
-        auto const replacement = REQUIRE_MAKE_UNIQUE(R"({"x": 2})"_bson, &bson_destroy);
 
         auto const result_owner = REQUIRE_MAKE_UNIQUE(
             mongoac_collection_replace_one(
-                coll, nullptr, to_mongoac(filter.get()), to_mongoac(replacement.get()), nullptr, error),
+                coll, nullptr, to_mongoac(filter), REQUIRE_MONGOAC_BSON_TMP(R"({"x": 2})"_bson), nullptr, error),
             &mongoac_update_result_destroy);
         CHECK_MONGOAC_ERROR_OK(error);
 
         check_update_result(result_owner.get(), 1u, 1u, error);
 
-        auto const filter_x2 = REQUIRE_MAKE_UNIQUE(R"({"x": 2})"_bson, &bson_destroy);
-        CHECK(mongoac_collection_count_documents(coll, nullptr, to_mongoac(filter_x2.get()), nullptr, error) == 1u);
+        CHECK(
+            mongoac_collection_count_documents(
+                coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"x": 2})"_bson), nullptr, error) == 1u);
         CHECK_MONGOAC_ERROR_OK(error);
 
-        CHECK(mongoac_collection_count_documents(coll, nullptr, to_mongoac(filter.get()), nullptr, error) == 2u);
+        CHECK(mongoac_collection_count_documents(coll, nullptr, to_mongoac(filter), nullptr, error) == 2u);
         CHECK_MONGOAC_ERROR_OK(error);
     }
 }
@@ -1772,43 +1784,43 @@ TEST_CASE("replace_one_async", "[mongoac][collection]") {
     REQUIRE_MONGOAC_ERROR_OK(error);
 
     SECTION("null collection") {
-        auto const replacement = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
         auto const future = make_unique(
-            mongoac_collection_replace_one_async(nullptr, nullptr, {}, to_mongoac(replacement.get()), nullptr),
+            mongoac_collection_replace_one_async(
+                nullptr, nullptr, {}, REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson), nullptr),
             &mongoac_future_destroy);
         CHECK(future == nullptr);
     }
 
     SECTION("null filter") {
-        auto const replacement = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
         auto const future = make_unique(
-            mongoac_collection_replace_one_async(coll, nullptr, {}, to_mongoac(replacement.get()), nullptr),
+            mongoac_collection_replace_one_async(
+                coll, nullptr, {}, REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson), nullptr),
             &mongoac_future_destroy);
         CHECK(future == nullptr);
     }
 
     SECTION("null replacement") {
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
         auto const future = make_unique(
-            mongoac_collection_replace_one_async(coll, nullptr, to_mongoac(filter.get()), {}, nullptr),
+            mongoac_collection_replace_one_async(
+                coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson), {}, nullptr),
             &mongoac_future_destroy);
         CHECK(future == nullptr);
     }
 
     SECTION("invalid BSON filter") {
         std::uint8_t const bytes = {};
-        auto const replacement = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
         auto const future = make_unique(
-            mongoac_collection_replace_one_async(coll, nullptr, {&bytes, 1u}, to_mongoac(replacement.get()), nullptr),
+            mongoac_collection_replace_one_async(
+                coll, nullptr, {&bytes, 1u}, REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson), nullptr),
             &mongoac_future_destroy);
         CHECK(future == nullptr);
     }
 
     SECTION("invalid BSON replacement") {
         std::uint8_t const bytes = {};
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
         auto const future = make_unique(
-            mongoac_collection_replace_one_async(coll, nullptr, to_mongoac(filter.get()), {&bytes, 1u}, nullptr),
+            mongoac_collection_replace_one_async(
+                coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson), {&bytes, 1u}, nullptr),
             &mongoac_future_destroy);
         CHECK(future == nullptr);
     }
@@ -1817,12 +1829,13 @@ TEST_CASE("replace_one_async", "[mongoac][collection]") {
         auto const runtime_owner = REQUIRE_MAKE_UNIQUE(mongoac_collection_get_runtime(coll), &mongoac_runtime_destroy);
         auto const runtime = runtime_owner.get();
 
-        auto const filter = REQUIRE_MAKE_UNIQUE("{}"_bson, &bson_destroy);
-        auto const replacement = REQUIRE_MAKE_UNIQUE(R"({"$set": {"x": 1}})"_bson, &bson_destroy);
-
         auto const future_owner = REQUIRE_MAKE_UNIQUE(
             mongoac_collection_replace_one_async(
-                coll, nullptr, to_mongoac(filter.get()), to_mongoac(replacement.get()), nullptr),
+                coll,
+                nullptr,
+                REQUIRE_MONGOAC_BSON_TMP("{}"_bson),
+                REQUIRE_MONGOAC_BSON_TMP(R"({"$set": {"x": 1}})"_bson),
+                nullptr),
             &mongoac_future_destroy);
         auto const future = future_owner.get();
         REQUIRE(future != nullptr);
@@ -1840,18 +1853,21 @@ TEST_CASE("replace_one_async", "[mongoac][collection]") {
         auto const runtime_owner = REQUIRE_MAKE_UNIQUE(mongoac_collection_get_runtime(coll), &mongoac_runtime_destroy);
         auto const runtime = runtime_owner.get();
 
-        auto const insert = REQUIRE_MAKE_UNIQUE(
-            R"({"insert": "coll", "documents": [{"x": 1, "y": 2}, {"x": 2}, {"x": 3}]})"_bson, &bson_destroy);
-
-        (void)from_mongoac(mongoac_database_run_command(db, nullptr, to_mongoac(insert.get()), nullptr, error));
+        (void)from_mongoac(mongoac_database_run_command(
+            db,
+            nullptr,
+            REQUIRE_MONGOAC_BSON_TMP(R"({"insert": "coll", "documents": [{"x": 1, "y": 2}, {"x": 2}, {"x": 3}]})"_bson),
+            nullptr,
+            error));
         REQUIRE_MONGOAC_ERROR_OK(error);
-
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
-        auto const replacement = REQUIRE_MAKE_UNIQUE(R"({"x": 10})"_bson, &bson_destroy);
 
         auto const future_owner = REQUIRE_MAKE_UNIQUE(
             mongoac_collection_replace_one_async(
-                coll, nullptr, to_mongoac(filter.get()), to_mongoac(replacement.get()), nullptr),
+                coll,
+                nullptr,
+                REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson),
+                REQUIRE_MONGOAC_BSON_TMP(R"({"x": 10})"_bson),
+                nullptr),
             &mongoac_future_destroy);
         auto const future = future_owner.get();
         REQUIRE(future != nullptr);
@@ -1886,27 +1902,27 @@ TEST_CASE("update_many_document", "[mongoac][collection]") {
     REQUIRE_MONGOAC_ERROR_OK(error);
 
     SECTION("null collection") {
-        auto const update = REQUIRE_MAKE_UNIQUE(R"({"$set": {"x": 1}})"_bson, &bson_destroy);
         auto const result = make_unique(
-            mongoac_collection_update_many_document(nullptr, nullptr, {}, to_mongoac(update.get()), nullptr, error),
+            mongoac_collection_update_many_document(
+                nullptr, nullptr, {}, REQUIRE_MONGOAC_BSON_TMP(R"({"$set": {"x": 1}})"_bson), nullptr, error),
             &mongoac_update_result_destroy);
         CHECK_MONGOAC_ERROR_INVALID_ARGUMENT(error);
         CHECK(result == nullptr);
     }
 
     SECTION("null filter") {
-        auto const update = REQUIRE_MAKE_UNIQUE(R"({"$set": {"x": 1}})"_bson, &bson_destroy);
         auto const result = make_unique(
-            mongoac_collection_update_many_document(coll, nullptr, {}, to_mongoac(update.get()), nullptr, error),
+            mongoac_collection_update_many_document(
+                coll, nullptr, {}, REQUIRE_MONGOAC_BSON_TMP(R"({"$set": {"x": 1}})"_bson), nullptr, error),
             &mongoac_update_result_destroy);
         CHECK_MONGOAC_ERROR_INVALID_ARGUMENT(error);
         CHECK(result == nullptr);
     }
 
     SECTION("null update") {
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
         auto const result = make_unique(
-            mongoac_collection_update_many_document(coll, nullptr, to_mongoac(filter.get()), {}, nullptr, error),
+            mongoac_collection_update_many_document(
+                coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson), {}, nullptr, error),
             &mongoac_update_result_destroy);
         CHECK_MONGOAC_ERROR_INVALID_ARGUMENT(error);
         CHECK(result == nullptr);
@@ -1914,10 +1930,9 @@ TEST_CASE("update_many_document", "[mongoac][collection]") {
 
     SECTION("invalid BSON filter") {
         std::uint8_t const bytes = {};
-        auto const update = REQUIRE_MAKE_UNIQUE(R"({"$set": {"x": 1}})"_bson, &bson_destroy);
         auto const result = make_unique(
             mongoac_collection_update_many_document(
-                coll, nullptr, {&bytes, 1u}, to_mongoac(update.get()), nullptr, error),
+                coll, nullptr, {&bytes, 1u}, REQUIRE_MONGOAC_BSON_TMP(R"({"$set": {"x": 1}})"_bson), nullptr, error),
             &mongoac_update_result_destroy);
         CHECK_MONGOAC_ERROR_INVALID_ARGUMENT(error);
         CHECK(result == nullptr);
@@ -1925,22 +1940,23 @@ TEST_CASE("update_many_document", "[mongoac][collection]") {
 
     SECTION("invalid BSON update") {
         std::uint8_t const bytes = {};
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
         auto const result = make_unique(
             mongoac_collection_update_many_document(
-                coll, nullptr, to_mongoac(filter.get()), {&bytes, 1u}, nullptr, error),
+                coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson), {&bytes, 1u}, nullptr, error),
             &mongoac_update_result_destroy);
         CHECK_MONGOAC_ERROR_INVALID_ARGUMENT(error);
         CHECK(result == nullptr);
     }
 
     SECTION("invalid update document") {
-        auto const filter = REQUIRE_MAKE_UNIQUE("{}"_bson, &bson_destroy);
-        auto const update = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
-
         auto const result = make_unique(
             mongoac_collection_update_many_document(
-                coll, nullptr, to_mongoac(filter.get()), to_mongoac(update.get()), nullptr, error),
+                coll,
+                nullptr,
+                REQUIRE_MONGOAC_BSON_TMP("{}"_bson),
+                REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson),
+                nullptr,
+                error),
             &mongoac_update_result_destroy);
         CHECK_MONGOAC_ERROR_CATEGORY(error, MONGOAC_ERROR_CATEGORY_RUST);
         CHECK_MONGOAC_ERROR_MESSAGE_CONTAINS(error, "update document must only contain update modifiers");
@@ -1948,12 +1964,14 @@ TEST_CASE("update_many_document", "[mongoac][collection]") {
     }
 
     SECTION("empty update document") {
-        auto const filter = REQUIRE_MAKE_UNIQUE("{}"_bson, &bson_destroy);
-        auto const update = REQUIRE_MAKE_UNIQUE("{}"_bson, &bson_destroy);
-
         auto const result = make_unique(
             mongoac_collection_update_many_document(
-                coll, nullptr, to_mongoac(filter.get()), to_mongoac(update.get()), nullptr, error),
+                coll,
+                nullptr,
+                REQUIRE_MONGOAC_BSON_TMP("{}"_bson),
+                REQUIRE_MONGOAC_BSON_TMP("{}"_bson),
+                nullptr,
+                error),
             &mongoac_update_result_destroy);
         CHECK_MONGOAC_ERROR_CATEGORY(error, MONGOAC_ERROR_CATEGORY_RUST);
         CHECK_MONGOAC_ERROR_MESSAGE_CONTAINS(error, "update document must not be empty");
@@ -1961,12 +1979,14 @@ TEST_CASE("update_many_document", "[mongoac][collection]") {
     }
 
     SECTION("no match") {
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
-        auto const update = REQUIRE_MAKE_UNIQUE(R"({"$set": {"y": 1}})"_bson, &bson_destroy);
-
         auto const result_owner = REQUIRE_MAKE_UNIQUE(
             mongoac_collection_update_many_document(
-                coll, nullptr, to_mongoac(filter.get()), to_mongoac(update.get()), nullptr, error),
+                coll,
+                nullptr,
+                REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson),
+                REQUIRE_MONGOAC_BSON_TMP(R"({"$set": {"y": 1}})"_bson),
+                nullptr,
+                error),
             &mongoac_update_result_destroy);
         CHECK_MONGOAC_ERROR_OK(error);
 
@@ -1974,75 +1994,91 @@ TEST_CASE("update_many_document", "[mongoac][collection]") {
     }
 
     SECTION("basic") {
-        auto const insert = REQUIRE_MAKE_UNIQUE(
-            R"({"insert": "coll", "documents": [{"x": 1}, {"x": 2}, {"x": 3}]})"_bson, &bson_destroy);
-
-        (void)from_mongoac(mongoac_database_run_command(db, nullptr, to_mongoac(insert.get()), nullptr, error));
+        (void)from_mongoac(mongoac_database_run_command(
+            db,
+            nullptr,
+            REQUIRE_MONGOAC_BSON_TMP(R"({"insert": "coll", "documents": [{"x": 1}, {"x": 2}, {"x": 3}]})"_bson),
+            nullptr,
+            error));
         REQUIRE_MONGOAC_ERROR_OK(error);
-
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 2})"_bson, &bson_destroy);
-        auto const update = REQUIRE_MAKE_UNIQUE(R"({"$set": {"x": 4}})"_bson, &bson_destroy);
 
         auto const result_owner = REQUIRE_MAKE_UNIQUE(
             mongoac_collection_update_many_document(
-                coll, nullptr, to_mongoac(filter.get()), to_mongoac(update.get()), nullptr, error),
+                coll,
+                nullptr,
+                REQUIRE_MONGOAC_BSON_TMP(R"({"x": 2})"_bson),
+                REQUIRE_MONGOAC_BSON_TMP(R"({"$set": {"x": 4}})"_bson),
+                nullptr,
+                error),
             &mongoac_update_result_destroy);
         CHECK_MONGOAC_ERROR_OK(error);
 
         check_update_result(result_owner.get(), 1u, 1u, error);
 
-        auto const filter_x4 = REQUIRE_MAKE_UNIQUE(R"({"x": 4})"_bson, &bson_destroy);
-        CHECK(mongoac_collection_count_documents(coll, nullptr, to_mongoac(filter_x4.get()), nullptr, error) == 1u);
+        CHECK(
+            mongoac_collection_count_documents(
+                coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"x": 4})"_bson), nullptr, error) == 1u);
         CHECK_MONGOAC_ERROR_OK(error);
     }
 
     SECTION("all of several matches") {
-        auto const insert = REQUIRE_MAKE_UNIQUE(
-            R"({"insert": "coll", "documents": [{"x": 1}, {"x": 1}, {"x": 1}]})"_bson, &bson_destroy);
-
-        (void)from_mongoac(mongoac_database_run_command(db, nullptr, to_mongoac(insert.get()), nullptr, error));
+        (void)from_mongoac(mongoac_database_run_command(
+            db,
+            nullptr,
+            REQUIRE_MONGOAC_BSON_TMP(R"({"insert": "coll", "documents": [{"x": 1}, {"x": 1}, {"x": 1}]})"_bson),
+            nullptr,
+            error));
         REQUIRE_MONGOAC_ERROR_OK(error);
-
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
-        auto const update = REQUIRE_MAKE_UNIQUE(R"({"$set": {"y": 1}})"_bson, &bson_destroy);
 
         auto const result_owner = REQUIRE_MAKE_UNIQUE(
             mongoac_collection_update_many_document(
-                coll, nullptr, to_mongoac(filter.get()), to_mongoac(update.get()), nullptr, error),
+                coll,
+                nullptr,
+                REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson),
+                REQUIRE_MONGOAC_BSON_TMP(R"({"$set": {"y": 1}})"_bson),
+                nullptr,
+                error),
             &mongoac_update_result_destroy);
         CHECK_MONGOAC_ERROR_OK(error);
 
         check_update_result(result_owner.get(), 3u, 3u, error);
 
-        auto const filter_y1 = REQUIRE_MAKE_UNIQUE(R"({"y": 1})"_bson, &bson_destroy);
-        CHECK(mongoac_collection_count_documents(coll, nullptr, to_mongoac(filter_y1.get()), nullptr, error) == 3u);
+        CHECK(
+            mongoac_collection_count_documents(
+                coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"y": 1})"_bson), nullptr, error) == 3u);
         CHECK_MONGOAC_ERROR_OK(error);
     }
 
     SECTION("only matching documents") {
-        auto const insert = REQUIRE_MAKE_UNIQUE(
-            R"({"insert": "coll", "documents": [{"x": 1}, {"x": 1}, {"x": 2}]})"_bson, &bson_destroy);
-
-        (void)from_mongoac(mongoac_database_run_command(db, nullptr, to_mongoac(insert.get()), nullptr, error));
+        (void)from_mongoac(mongoac_database_run_command(
+            db,
+            nullptr,
+            REQUIRE_MONGOAC_BSON_TMP(R"({"insert": "coll", "documents": [{"x": 1}, {"x": 1}, {"x": 2}]})"_bson),
+            nullptr,
+            error));
         REQUIRE_MONGOAC_ERROR_OK(error);
-
-        auto const filter_x1 = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
-        auto const update = REQUIRE_MAKE_UNIQUE(R"({"$set": {"y": 1}})"_bson, &bson_destroy);
 
         auto const result_owner = REQUIRE_MAKE_UNIQUE(
             mongoac_collection_update_many_document(
-                coll, nullptr, to_mongoac(filter_x1.get()), to_mongoac(update.get()), nullptr, error),
+                coll,
+                nullptr,
+                REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson),
+                REQUIRE_MONGOAC_BSON_TMP(R"({"$set": {"y": 1}})"_bson),
+                nullptr,
+                error),
             &mongoac_update_result_destroy);
         CHECK_MONGOAC_ERROR_OK(error);
 
         check_update_result(result_owner.get(), 2u, 2u, error);
 
-        auto const filter_y1 = REQUIRE_MAKE_UNIQUE(R"({"y": 1})"_bson, &bson_destroy);
-        CHECK(mongoac_collection_count_documents(coll, nullptr, to_mongoac(filter_y1.get()), nullptr, error) == 2u);
+        CHECK(
+            mongoac_collection_count_documents(
+                coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"y": 1})"_bson), nullptr, error) == 2u);
         CHECK_MONGOAC_ERROR_OK(error);
 
-        auto const filter_x2 = REQUIRE_MAKE_UNIQUE(R"({"x": 2})"_bson, &bson_destroy);
-        CHECK(mongoac_collection_count_documents(coll, nullptr, to_mongoac(filter_x2.get()), nullptr, error) == 1u);
+        CHECK(
+            mongoac_collection_count_documents(
+                coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"x": 2})"_bson), nullptr, error) == 1u);
         CHECK_MONGOAC_ERROR_OK(error);
     }
 }
@@ -2066,45 +2102,43 @@ TEST_CASE("update_many_document_async", "[mongoac][collection]") {
     REQUIRE_MONGOAC_ERROR_OK(error);
 
     SECTION("null collection") {
-        auto const update = REQUIRE_MAKE_UNIQUE(R"({"$set": {"x": 1}})"_bson, &bson_destroy);
         auto const future = make_unique(
-            mongoac_collection_update_many_document_async(nullptr, nullptr, {}, to_mongoac(update.get()), nullptr),
+            mongoac_collection_update_many_document_async(
+                nullptr, nullptr, {}, REQUIRE_MONGOAC_BSON_TMP(R"({"$set": {"x": 1}})"_bson), nullptr),
             &mongoac_future_destroy);
         CHECK(future == nullptr);
     }
 
     SECTION("null filter") {
-        auto const update = REQUIRE_MAKE_UNIQUE(R"({"$set": {"x": 1}})"_bson, &bson_destroy);
         auto const future = make_unique(
-            mongoac_collection_update_many_document_async(coll, nullptr, {}, to_mongoac(update.get()), nullptr),
+            mongoac_collection_update_many_document_async(
+                coll, nullptr, {}, REQUIRE_MONGOAC_BSON_TMP(R"({"$set": {"x": 1}})"_bson), nullptr),
             &mongoac_future_destroy);
         CHECK(future == nullptr);
     }
 
     SECTION("null update") {
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
         auto const future = make_unique(
-            mongoac_collection_update_many_document_async(coll, nullptr, to_mongoac(filter.get()), {}, nullptr),
+            mongoac_collection_update_many_document_async(
+                coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson), {}, nullptr),
             &mongoac_future_destroy);
         CHECK(future == nullptr);
     }
 
     SECTION("invalid BSON filter") {
         std::uint8_t const bytes = {};
-        auto const update = REQUIRE_MAKE_UNIQUE(R"({"$set": {"x": 1}})"_bson, &bson_destroy);
         auto const future = make_unique(
             mongoac_collection_update_many_document_async(
-                coll, nullptr, {&bytes, 1u}, to_mongoac(update.get()), nullptr),
+                coll, nullptr, {&bytes, 1u}, REQUIRE_MONGOAC_BSON_TMP(R"({"$set": {"x": 1}})"_bson), nullptr),
             &mongoac_future_destroy);
         CHECK(future == nullptr);
     }
 
     SECTION("invalid BSON update") {
         std::uint8_t const bytes = {};
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
         auto const future = make_unique(
             mongoac_collection_update_many_document_async(
-                coll, nullptr, to_mongoac(filter.get()), {&bytes, 1u}, nullptr),
+                coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson), {&bytes, 1u}, nullptr),
             &mongoac_future_destroy);
         CHECK(future == nullptr);
     }
@@ -2113,12 +2147,13 @@ TEST_CASE("update_many_document_async", "[mongoac][collection]") {
         auto const runtime_owner = REQUIRE_MAKE_UNIQUE(mongoac_collection_get_runtime(coll), &mongoac_runtime_destroy);
         auto const runtime = runtime_owner.get();
 
-        auto const filter = REQUIRE_MAKE_UNIQUE("{}"_bson, &bson_destroy);
-        auto const update = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
-
         auto const future_owner = REQUIRE_MAKE_UNIQUE(
             mongoac_collection_update_many_document_async(
-                coll, nullptr, to_mongoac(filter.get()), to_mongoac(update.get()), nullptr),
+                coll,
+                nullptr,
+                REQUIRE_MONGOAC_BSON_TMP("{}"_bson),
+                REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson),
+                nullptr),
             &mongoac_future_destroy);
         auto const future = future_owner.get();
         REQUIRE(future != nullptr);
@@ -2136,18 +2171,21 @@ TEST_CASE("update_many_document_async", "[mongoac][collection]") {
         auto const runtime_owner = REQUIRE_MAKE_UNIQUE(mongoac_collection_get_runtime(coll), &mongoac_runtime_destroy);
         auto const runtime = runtime_owner.get();
 
-        auto const insert = REQUIRE_MAKE_UNIQUE(
-            R"({"insert": "coll", "documents": [{"x": 1}, {"x": 2}, {"x": 3}]})"_bson, &bson_destroy);
-
-        (void)from_mongoac(mongoac_database_run_command(db, nullptr, to_mongoac(insert.get()), nullptr, error));
+        (void)from_mongoac(mongoac_database_run_command(
+            db,
+            nullptr,
+            REQUIRE_MONGOAC_BSON_TMP(R"({"insert": "coll", "documents": [{"x": 1}, {"x": 2}, {"x": 3}]})"_bson),
+            nullptr,
+            error));
         REQUIRE_MONGOAC_ERROR_OK(error);
-
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 2})"_bson, &bson_destroy);
-        auto const update = REQUIRE_MAKE_UNIQUE(R"({"$set": {"x": 4}})"_bson, &bson_destroy);
 
         auto const future_owner = REQUIRE_MAKE_UNIQUE(
             mongoac_collection_update_many_document_async(
-                coll, nullptr, to_mongoac(filter.get()), to_mongoac(update.get()), nullptr),
+                coll,
+                nullptr,
+                REQUIRE_MONGOAC_BSON_TMP(R"({"x": 2})"_bson),
+                REQUIRE_MONGOAC_BSON_TMP(R"({"$set": {"x": 4}})"_bson),
+                nullptr),
             &mongoac_future_destroy);
         auto const future = future_owner.get();
         REQUIRE(future != nullptr);
@@ -2183,7 +2221,7 @@ TEST_CASE("update_many_pipeline", "[mongoac][collection]") {
 
     SECTION("null collection") {
         auto const stage = REQUIRE_MAKE_UNIQUE(R"({"$set": {"x": 1}})"_bson, &bson_destroy);
-        auto const pipeline = to_array<mongoac_bson_view_t>({to_mongoac(stage.get())});
+        auto const pipeline = to_array({to_mongoac(stage)});
 
         auto const result = make_unique(
             mongoac_collection_update_many_pipeline(
@@ -2195,7 +2233,7 @@ TEST_CASE("update_many_pipeline", "[mongoac][collection]") {
 
     SECTION("null filter") {
         auto const stage = REQUIRE_MAKE_UNIQUE(R"({"$set": {"x": 1}})"_bson, &bson_destroy);
-        auto const pipeline = to_array<mongoac_bson_view_t>({to_mongoac(stage.get())});
+        auto const pipeline = to_array({to_mongoac(stage)});
 
         auto const result = make_unique(
             mongoac_collection_update_many_pipeline(
@@ -2206,23 +2244,26 @@ TEST_CASE("update_many_pipeline", "[mongoac][collection]") {
     }
 
     SECTION("null pipeline") {
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
-
         auto const result = make_unique(
-            mongoac_collection_update_many_pipeline(coll, nullptr, to_mongoac(filter.get()), {}, nullptr, error),
+            mongoac_collection_update_many_pipeline(
+                coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson), {}, nullptr, error),
             &mongoac_update_result_destroy);
         CHECK_MONGOAC_ERROR_INVALID_ARGUMENT(error);
         CHECK(result == nullptr);
     }
 
     SECTION("null pipeline element") {
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
         auto const stage = REQUIRE_MAKE_UNIQUE(R"({"$set": {"x": 1}})"_bson, &bson_destroy);
-        auto const pipeline = to_array<mongoac_bson_view_t>({to_mongoac(stage.get()), {}});
+        auto const pipeline = to_array({to_mongoac(stage), {}});
 
         auto const result = make_unique(
             mongoac_collection_update_many_pipeline(
-                coll, nullptr, to_mongoac(filter.get()), {pipeline.data(), pipeline.size()}, nullptr, error),
+                coll,
+                nullptr,
+                REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson),
+                {pipeline.data(), pipeline.size()},
+                nullptr,
+                error),
             &mongoac_update_result_destroy);
         CHECK_MONGOAC_ERROR_INVALID_ARGUMENT(error);
         CHECK(result == nullptr);
@@ -2231,7 +2272,7 @@ TEST_CASE("update_many_pipeline", "[mongoac][collection]") {
     SECTION("invalid BSON filter") {
         std::uint8_t const bytes = {};
         auto const stage = REQUIRE_MAKE_UNIQUE(R"({"$set": {"x": 1}})"_bson, &bson_destroy);
-        auto const pipeline = to_array<mongoac_bson_view_t>({to_mongoac(stage.get())});
+        auto const pipeline = to_array({to_mongoac(stage)});
 
         auto const result = make_unique(
             mongoac_collection_update_many_pipeline(
@@ -2243,26 +2284,34 @@ TEST_CASE("update_many_pipeline", "[mongoac][collection]") {
 
     SECTION("invalid BSON pipeline element") {
         std::uint8_t const bytes = {};
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
         auto const stage = REQUIRE_MAKE_UNIQUE(R"({"$set": {"x": 1}})"_bson, &bson_destroy);
-        auto const pipeline = to_array<mongoac_bson_view_t>({to_mongoac(stage.get()), {&bytes, 1u}});
+        auto const pipeline = to_array({to_mongoac(stage), {&bytes, 1u}});
 
         auto const result = make_unique(
             mongoac_collection_update_many_pipeline(
-                coll, nullptr, to_mongoac(filter.get()), {pipeline.data(), pipeline.size()}, nullptr, error),
+                coll,
+                nullptr,
+                REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson),
+                {pipeline.data(), pipeline.size()},
+                nullptr,
+                error),
             &mongoac_update_result_destroy);
         CHECK_MONGOAC_ERROR_INVALID_ARGUMENT(error);
         CHECK(result == nullptr);
     }
 
     SECTION("no match") {
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
         auto const stage = REQUIRE_MAKE_UNIQUE(R"({"$set": {"y": 1}})"_bson, &bson_destroy);
-        auto const pipeline = to_array<mongoac_bson_view_t>({to_mongoac(stage.get())});
+        auto const pipeline = to_array({to_mongoac(stage)});
 
         auto const result_owner = REQUIRE_MAKE_UNIQUE(
             mongoac_collection_update_many_pipeline(
-                coll, nullptr, to_mongoac(filter.get()), {pipeline.data(), pipeline.size()}, nullptr, error),
+                coll,
+                nullptr,
+                REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson),
+                {pipeline.data(), pipeline.size()},
+                nullptr,
+                error),
             &mongoac_update_result_destroy);
         CHECK_MONGOAC_ERROR_OK(error);
 
@@ -2270,79 +2319,101 @@ TEST_CASE("update_many_pipeline", "[mongoac][collection]") {
     }
 
     SECTION("basic") {
-        auto const insert = REQUIRE_MAKE_UNIQUE(
-            R"({"insert": "coll", "documents": [{"x": 1}, {"x": 2}, {"x": 3}]})"_bson, &bson_destroy);
-
-        (void)from_mongoac(mongoac_database_run_command(db, nullptr, to_mongoac(insert.get()), nullptr, error));
+        (void)from_mongoac(mongoac_database_run_command(
+            db,
+            nullptr,
+            REQUIRE_MONGOAC_BSON_TMP(R"({"insert": "coll", "documents": [{"x": 1}, {"x": 2}, {"x": 3}]})"_bson),
+            nullptr,
+            error));
         REQUIRE_MONGOAC_ERROR_OK(error);
 
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 2})"_bson, &bson_destroy);
         auto const stage1 = REQUIRE_MAKE_UNIQUE(R"({"$set": {"x": 4}})"_bson, &bson_destroy);
         auto const stage2 = REQUIRE_MAKE_UNIQUE(R"({"$set": {"z": 5}})"_bson, &bson_destroy);
-        auto const pipeline = to_array<mongoac_bson_view_t>({to_mongoac(stage1.get()), to_mongoac(stage2.get())});
+        auto const pipeline = to_array({to_mongoac(stage1), to_mongoac(stage2)});
 
         auto const result_owner = REQUIRE_MAKE_UNIQUE(
             mongoac_collection_update_many_pipeline(
-                coll, nullptr, to_mongoac(filter.get()), {pipeline.data(), pipeline.size()}, nullptr, error),
+                coll,
+                nullptr,
+                REQUIRE_MONGOAC_BSON_TMP(R"({"x": 2})"_bson),
+                {pipeline.data(), pipeline.size()},
+                nullptr,
+                error),
             &mongoac_update_result_destroy);
         CHECK_MONGOAC_ERROR_OK(error);
 
         check_update_result(result_owner.get(), 1u, 1u, error);
 
-        auto const filter_x4_z5 = REQUIRE_MAKE_UNIQUE(R"({"x": 4, "z": 5})"_bson, &bson_destroy);
-        CHECK(mongoac_collection_count_documents(coll, nullptr, to_mongoac(filter_x4_z5.get()), nullptr, error) == 1u);
+        CHECK(
+            mongoac_collection_count_documents(
+                coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"x": 4, "z": 5})"_bson), nullptr, error) == 1u);
         CHECK_MONGOAC_ERROR_OK(error);
     }
 
     SECTION("all of several matches") {
-        auto const insert = REQUIRE_MAKE_UNIQUE(
-            R"({"insert": "coll", "documents": [{"x": 1}, {"x": 1}, {"x": 1}]})"_bson, &bson_destroy);
-
-        (void)from_mongoac(mongoac_database_run_command(db, nullptr, to_mongoac(insert.get()), nullptr, error));
+        (void)from_mongoac(mongoac_database_run_command(
+            db,
+            nullptr,
+            REQUIRE_MONGOAC_BSON_TMP(R"({"insert": "coll", "documents": [{"x": 1}, {"x": 1}, {"x": 1}]})"_bson),
+            nullptr,
+            error));
         REQUIRE_MONGOAC_ERROR_OK(error);
 
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
         auto const stage = REQUIRE_MAKE_UNIQUE(R"({"$set": {"y": 1}})"_bson, &bson_destroy);
-        auto const pipeline = to_array<mongoac_bson_view_t>({to_mongoac(stage.get())});
+        auto const pipeline = to_array({to_mongoac(stage)});
 
         auto const result_owner = REQUIRE_MAKE_UNIQUE(
             mongoac_collection_update_many_pipeline(
-                coll, nullptr, to_mongoac(filter.get()), {pipeline.data(), pipeline.size()}, nullptr, error),
+                coll,
+                nullptr,
+                REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson),
+                {pipeline.data(), pipeline.size()},
+                nullptr,
+                error),
             &mongoac_update_result_destroy);
         CHECK_MONGOAC_ERROR_OK(error);
 
         check_update_result(result_owner.get(), 3u, 3u, error);
 
-        auto const filter_y1 = REQUIRE_MAKE_UNIQUE(R"({"y": 1})"_bson, &bson_destroy);
-        CHECK(mongoac_collection_count_documents(coll, nullptr, to_mongoac(filter_y1.get()), nullptr, error) == 3u);
+        CHECK(
+            mongoac_collection_count_documents(
+                coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"y": 1})"_bson), nullptr, error) == 3u);
         CHECK_MONGOAC_ERROR_OK(error);
     }
 
     SECTION("only matching documents") {
-        auto const insert = REQUIRE_MAKE_UNIQUE(
-            R"({"insert": "coll", "documents": [{"x": 1}, {"x": 1}, {"x": 2}]})"_bson, &bson_destroy);
-
-        (void)from_mongoac(mongoac_database_run_command(db, nullptr, to_mongoac(insert.get()), nullptr, error));
+        (void)from_mongoac(mongoac_database_run_command(
+            db,
+            nullptr,
+            REQUIRE_MONGOAC_BSON_TMP(R"({"insert": "coll", "documents": [{"x": 1}, {"x": 1}, {"x": 2}]})"_bson),
+            nullptr,
+            error));
         REQUIRE_MONGOAC_ERROR_OK(error);
 
-        auto const filter_x1 = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
         auto const stage = REQUIRE_MAKE_UNIQUE(R"({"$set": {"y": 1}})"_bson, &bson_destroy);
-        auto const pipeline = to_array<mongoac_bson_view_t>({to_mongoac(stage.get())});
+        auto const pipeline = to_array({to_mongoac(stage)});
 
         auto const result_owner = REQUIRE_MAKE_UNIQUE(
             mongoac_collection_update_many_pipeline(
-                coll, nullptr, to_mongoac(filter_x1.get()), {pipeline.data(), pipeline.size()}, nullptr, error),
+                coll,
+                nullptr,
+                REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson),
+                {pipeline.data(), pipeline.size()},
+                nullptr,
+                error),
             &mongoac_update_result_destroy);
         CHECK_MONGOAC_ERROR_OK(error);
 
         check_update_result(result_owner.get(), 2u, 2u, error);
 
-        auto const filter_y1 = REQUIRE_MAKE_UNIQUE(R"({"y": 1})"_bson, &bson_destroy);
-        CHECK(mongoac_collection_count_documents(coll, nullptr, to_mongoac(filter_y1.get()), nullptr, error) == 2u);
+        CHECK(
+            mongoac_collection_count_documents(
+                coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"y": 1})"_bson), nullptr, error) == 2u);
         CHECK_MONGOAC_ERROR_OK(error);
 
-        auto const filter_x2 = REQUIRE_MAKE_UNIQUE(R"({"x": 2})"_bson, &bson_destroy);
-        CHECK(mongoac_collection_count_documents(coll, nullptr, to_mongoac(filter_x2.get()), nullptr, error) == 1u);
+        CHECK(
+            mongoac_collection_count_documents(
+                coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"x": 2})"_bson), nullptr, error) == 1u);
         CHECK_MONGOAC_ERROR_OK(error);
     }
 }
@@ -2367,7 +2438,7 @@ TEST_CASE("update_many_pipeline_async", "[mongoac][collection]") {
 
     SECTION("null collection") {
         auto const stage = REQUIRE_MAKE_UNIQUE(R"({"$set": {"x": 1}})"_bson, &bson_destroy);
-        auto const pipeline = to_array<mongoac_bson_view_t>({to_mongoac(stage.get())});
+        auto const pipeline = to_array({to_mongoac(stage)});
 
         auto const future = make_unique(
             mongoac_collection_update_many_pipeline_async(
@@ -2378,7 +2449,7 @@ TEST_CASE("update_many_pipeline_async", "[mongoac][collection]") {
 
     SECTION("null filter") {
         auto const stage = REQUIRE_MAKE_UNIQUE(R"({"$set": {"x": 1}})"_bson, &bson_destroy);
-        auto const pipeline = to_array<mongoac_bson_view_t>({to_mongoac(stage.get())});
+        auto const pipeline = to_array({to_mongoac(stage)});
 
         auto const future = make_unique(
             mongoac_collection_update_many_pipeline_async(
@@ -2388,22 +2459,24 @@ TEST_CASE("update_many_pipeline_async", "[mongoac][collection]") {
     }
 
     SECTION("null pipeline") {
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
-
         auto const future = make_unique(
-            mongoac_collection_update_many_pipeline_async(coll, nullptr, to_mongoac(filter.get()), {}, nullptr),
+            mongoac_collection_update_many_pipeline_async(
+                coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson), {}, nullptr),
             &mongoac_future_destroy);
         CHECK(future == nullptr);
     }
 
     SECTION("null pipeline element") {
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
         auto const stage = REQUIRE_MAKE_UNIQUE(R"({"$set": {"x": 1}})"_bson, &bson_destroy);
-        auto const pipeline = to_array<mongoac_bson_view_t>({to_mongoac(stage.get()), {}});
+        auto const pipeline = to_array({to_mongoac(stage), {}});
 
         auto const future = make_unique(
             mongoac_collection_update_many_pipeline_async(
-                coll, nullptr, to_mongoac(filter.get()), {pipeline.data(), pipeline.size()}, nullptr),
+                coll,
+                nullptr,
+                REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson),
+                {pipeline.data(), pipeline.size()},
+                nullptr),
             &mongoac_future_destroy);
         CHECK(future == nullptr);
     }
@@ -2411,7 +2484,7 @@ TEST_CASE("update_many_pipeline_async", "[mongoac][collection]") {
     SECTION("invalid BSON filter") {
         std::uint8_t const bytes = {};
         auto const stage = REQUIRE_MAKE_UNIQUE(R"({"$set": {"x": 1}})"_bson, &bson_destroy);
-        auto const pipeline = to_array<mongoac_bson_view_t>({to_mongoac(stage.get())});
+        auto const pipeline = to_array({to_mongoac(stage)});
 
         auto const future = make_unique(
             mongoac_collection_update_many_pipeline_async(
@@ -2422,13 +2495,16 @@ TEST_CASE("update_many_pipeline_async", "[mongoac][collection]") {
 
     SECTION("invalid BSON pipeline element") {
         std::uint8_t const bytes = {};
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
         auto const stage = REQUIRE_MAKE_UNIQUE(R"({"$set": {"x": 1}})"_bson, &bson_destroy);
-        auto const pipeline = to_array<mongoac_bson_view_t>({to_mongoac(stage.get()), {&bytes, 1u}});
+        auto const pipeline = to_array({to_mongoac(stage), {&bytes, 1u}});
 
         auto const future = make_unique(
             mongoac_collection_update_many_pipeline_async(
-                coll, nullptr, to_mongoac(filter.get()), {pipeline.data(), pipeline.size()}, nullptr),
+                coll,
+                nullptr,
+                REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson),
+                {pipeline.data(), pipeline.size()},
+                nullptr),
             &mongoac_future_destroy);
         CHECK(future == nullptr);
     }
@@ -2437,20 +2513,25 @@ TEST_CASE("update_many_pipeline_async", "[mongoac][collection]") {
         auto const runtime_owner = REQUIRE_MAKE_UNIQUE(mongoac_collection_get_runtime(coll), &mongoac_runtime_destroy);
         auto const runtime = runtime_owner.get();
 
-        auto const insert = REQUIRE_MAKE_UNIQUE(
-            R"({"insert": "coll", "documents": [{"x": 1}, {"x": 2}, {"x": 3}]})"_bson, &bson_destroy);
-
-        (void)from_mongoac(mongoac_database_run_command(db, nullptr, to_mongoac(insert.get()), nullptr, error));
+        (void)from_mongoac(mongoac_database_run_command(
+            db,
+            nullptr,
+            REQUIRE_MONGOAC_BSON_TMP(R"({"insert": "coll", "documents": [{"x": 1}, {"x": 2}, {"x": 3}]})"_bson),
+            nullptr,
+            error));
         REQUIRE_MONGOAC_ERROR_OK(error);
 
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 2})"_bson, &bson_destroy);
         auto const stage1 = REQUIRE_MAKE_UNIQUE(R"({"$set": {"x": 4}})"_bson, &bson_destroy);
         auto const stage2 = REQUIRE_MAKE_UNIQUE(R"({"$set": {"z": 5}})"_bson, &bson_destroy);
-        auto const pipeline = to_array<mongoac_bson_view_t>({to_mongoac(stage1.get()), to_mongoac(stage2.get())});
+        auto const pipeline = to_array({to_mongoac(stage1), to_mongoac(stage2)});
 
         auto const future_owner = REQUIRE_MAKE_UNIQUE(
             mongoac_collection_update_many_pipeline_async(
-                coll, nullptr, to_mongoac(filter.get()), {pipeline.data(), pipeline.size()}, nullptr),
+                coll,
+                nullptr,
+                REQUIRE_MONGOAC_BSON_TMP(R"({"x": 2})"_bson),
+                {pipeline.data(), pipeline.size()},
+                nullptr),
             &mongoac_future_destroy);
         auto const future = future_owner.get();
         REQUIRE(future != nullptr);
@@ -2485,27 +2566,27 @@ TEST_CASE("update_one_document", "[mongoac][collection]") {
     REQUIRE_MONGOAC_ERROR_OK(error);
 
     SECTION("null collection") {
-        auto const update = REQUIRE_MAKE_UNIQUE(R"({"$set": {"x": 1}})"_bson, &bson_destroy);
         auto const result = make_unique(
-            mongoac_collection_update_one_document(nullptr, nullptr, {}, to_mongoac(update.get()), nullptr, error),
+            mongoac_collection_update_one_document(
+                nullptr, nullptr, {}, REQUIRE_MONGOAC_BSON_TMP(R"({"$set": {"x": 1}})"_bson), nullptr, error),
             &mongoac_update_result_destroy);
         CHECK_MONGOAC_ERROR_INVALID_ARGUMENT(error);
         CHECK(result == nullptr);
     }
 
     SECTION("null filter") {
-        auto const update = REQUIRE_MAKE_UNIQUE(R"({"$set": {"x": 1}})"_bson, &bson_destroy);
         auto const result = make_unique(
-            mongoac_collection_update_one_document(coll, nullptr, {}, to_mongoac(update.get()), nullptr, error),
+            mongoac_collection_update_one_document(
+                coll, nullptr, {}, REQUIRE_MONGOAC_BSON_TMP(R"({"$set": {"x": 1}})"_bson), nullptr, error),
             &mongoac_update_result_destroy);
         CHECK_MONGOAC_ERROR_INVALID_ARGUMENT(error);
         CHECK(result == nullptr);
     }
 
     SECTION("null update") {
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
         auto const result = make_unique(
-            mongoac_collection_update_one_document(coll, nullptr, to_mongoac(filter.get()), {}, nullptr, error),
+            mongoac_collection_update_one_document(
+                coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson), {}, nullptr, error),
             &mongoac_update_result_destroy);
         CHECK_MONGOAC_ERROR_INVALID_ARGUMENT(error);
         CHECK(result == nullptr);
@@ -2513,10 +2594,9 @@ TEST_CASE("update_one_document", "[mongoac][collection]") {
 
     SECTION("invalid BSON filter") {
         std::uint8_t const bytes = {};
-        auto const update = REQUIRE_MAKE_UNIQUE(R"({"$set": {"x": 1}})"_bson, &bson_destroy);
         auto const result = make_unique(
             mongoac_collection_update_one_document(
-                coll, nullptr, {&bytes, 1u}, to_mongoac(update.get()), nullptr, error),
+                coll, nullptr, {&bytes, 1u}, REQUIRE_MONGOAC_BSON_TMP(R"({"$set": {"x": 1}})"_bson), nullptr, error),
             &mongoac_update_result_destroy);
         CHECK_MONGOAC_ERROR_INVALID_ARGUMENT(error);
         CHECK(result == nullptr);
@@ -2524,22 +2604,23 @@ TEST_CASE("update_one_document", "[mongoac][collection]") {
 
     SECTION("invalid BSON update") {
         std::uint8_t const bytes = {};
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
         auto const result = make_unique(
             mongoac_collection_update_one_document(
-                coll, nullptr, to_mongoac(filter.get()), {&bytes, 1u}, nullptr, error),
+                coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson), {&bytes, 1u}, nullptr, error),
             &mongoac_update_result_destroy);
         CHECK_MONGOAC_ERROR_INVALID_ARGUMENT(error);
         CHECK(result == nullptr);
     }
 
     SECTION("invalid update document") {
-        auto const filter = REQUIRE_MAKE_UNIQUE("{}"_bson, &bson_destroy);
-        auto const update = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
-
         auto const result = make_unique(
             mongoac_collection_update_one_document(
-                coll, nullptr, to_mongoac(filter.get()), to_mongoac(update.get()), nullptr, error),
+                coll,
+                nullptr,
+                REQUIRE_MONGOAC_BSON_TMP("{}"_bson),
+                REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson),
+                nullptr,
+                error),
             &mongoac_update_result_destroy);
         CHECK_MONGOAC_ERROR_CATEGORY(error, MONGOAC_ERROR_CATEGORY_RUST);
         CHECK_MONGOAC_ERROR_MESSAGE_CONTAINS(error, "update document must only contain update modifiers");
@@ -2547,12 +2628,14 @@ TEST_CASE("update_one_document", "[mongoac][collection]") {
     }
 
     SECTION("empty update document") {
-        auto const filter = REQUIRE_MAKE_UNIQUE("{}"_bson, &bson_destroy);
-        auto const update = REQUIRE_MAKE_UNIQUE("{}"_bson, &bson_destroy);
-
         auto const result = make_unique(
             mongoac_collection_update_one_document(
-                coll, nullptr, to_mongoac(filter.get()), to_mongoac(update.get()), nullptr, error),
+                coll,
+                nullptr,
+                REQUIRE_MONGOAC_BSON_TMP("{}"_bson),
+                REQUIRE_MONGOAC_BSON_TMP("{}"_bson),
+                nullptr,
+                error),
             &mongoac_update_result_destroy);
         CHECK_MONGOAC_ERROR_CATEGORY(error, MONGOAC_ERROR_CATEGORY_RUST);
         CHECK_MONGOAC_ERROR_MESSAGE_CONTAINS(error, "update document must not be empty");
@@ -2560,12 +2643,14 @@ TEST_CASE("update_one_document", "[mongoac][collection]") {
     }
 
     SECTION("no match") {
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
-        auto const update = REQUIRE_MAKE_UNIQUE(R"({"$set": {"y": 1}})"_bson, &bson_destroy);
-
         auto const result_owner = REQUIRE_MAKE_UNIQUE(
             mongoac_collection_update_one_document(
-                coll, nullptr, to_mongoac(filter.get()), to_mongoac(update.get()), nullptr, error),
+                coll,
+                nullptr,
+                REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson),
+                REQUIRE_MONGOAC_BSON_TMP(R"({"$set": {"y": 1}})"_bson),
+                nullptr,
+                error),
             &mongoac_update_result_destroy);
         CHECK_MONGOAC_ERROR_OK(error);
 
@@ -2573,48 +2658,58 @@ TEST_CASE("update_one_document", "[mongoac][collection]") {
     }
 
     SECTION("basic") {
-        auto const insert = REQUIRE_MAKE_UNIQUE(
-            R"({"insert": "coll", "documents": [{"x": 1}, {"x": 2}, {"x": 3}]})"_bson, &bson_destroy);
-
-        (void)from_mongoac(mongoac_database_run_command(db, nullptr, to_mongoac(insert.get()), nullptr, error));
+        (void)from_mongoac(mongoac_database_run_command(
+            db,
+            nullptr,
+            REQUIRE_MONGOAC_BSON_TMP(R"({"insert": "coll", "documents": [{"x": 1}, {"x": 2}, {"x": 3}]})"_bson),
+            nullptr,
+            error));
         REQUIRE_MONGOAC_ERROR_OK(error);
-
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 2})"_bson, &bson_destroy);
-        auto const update = REQUIRE_MAKE_UNIQUE(R"({"$set": {"x": 4}})"_bson, &bson_destroy);
 
         auto const result_owner = REQUIRE_MAKE_UNIQUE(
             mongoac_collection_update_one_document(
-                coll, nullptr, to_mongoac(filter.get()), to_mongoac(update.get()), nullptr, error),
+                coll,
+                nullptr,
+                REQUIRE_MONGOAC_BSON_TMP(R"({"x": 2})"_bson),
+                REQUIRE_MONGOAC_BSON_TMP(R"({"$set": {"x": 4}})"_bson),
+                nullptr,
+                error),
             &mongoac_update_result_destroy);
         CHECK_MONGOAC_ERROR_OK(error);
 
         check_update_result(result_owner.get(), 1u, 1u, error);
 
-        auto const filter_x4 = REQUIRE_MAKE_UNIQUE(R"({"x": 4})"_bson, &bson_destroy);
-        CHECK(mongoac_collection_count_documents(coll, nullptr, to_mongoac(filter_x4.get()), nullptr, error) == 1u);
+        CHECK(
+            mongoac_collection_count_documents(
+                coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"x": 4})"_bson), nullptr, error) == 1u);
         CHECK_MONGOAC_ERROR_OK(error);
     }
 
     SECTION("only one of several matches") {
-        auto const insert = REQUIRE_MAKE_UNIQUE(
-            R"({"insert": "coll", "documents": [{"x": 1}, {"x": 1}, {"x": 1}]})"_bson, &bson_destroy);
-
-        (void)from_mongoac(mongoac_database_run_command(db, nullptr, to_mongoac(insert.get()), nullptr, error));
+        (void)from_mongoac(mongoac_database_run_command(
+            db,
+            nullptr,
+            REQUIRE_MONGOAC_BSON_TMP(R"({"insert": "coll", "documents": [{"x": 1}, {"x": 1}, {"x": 1}]})"_bson),
+            nullptr,
+            error));
         REQUIRE_MONGOAC_ERROR_OK(error);
-
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
-        auto const update = REQUIRE_MAKE_UNIQUE(R"({"$set": {"y": 1}})"_bson, &bson_destroy);
 
         auto const result_owner = REQUIRE_MAKE_UNIQUE(
             mongoac_collection_update_one_document(
-                coll, nullptr, to_mongoac(filter.get()), to_mongoac(update.get()), nullptr, error),
+                coll,
+                nullptr,
+                REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson),
+                REQUIRE_MONGOAC_BSON_TMP(R"({"$set": {"y": 1}})"_bson),
+                nullptr,
+                error),
             &mongoac_update_result_destroy);
         CHECK_MONGOAC_ERROR_OK(error);
 
         check_update_result(result_owner.get(), 1u, 1u, error);
 
-        auto const filter_y1 = REQUIRE_MAKE_UNIQUE(R"({"y": 1})"_bson, &bson_destroy);
-        CHECK(mongoac_collection_count_documents(coll, nullptr, to_mongoac(filter_y1.get()), nullptr, error) == 1u);
+        CHECK(
+            mongoac_collection_count_documents(
+                coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"y": 1})"_bson), nullptr, error) == 1u);
         CHECK_MONGOAC_ERROR_OK(error);
     }
 }
@@ -2638,45 +2733,43 @@ TEST_CASE("update_one_document_async", "[mongoac][collection]") {
     REQUIRE_MONGOAC_ERROR_OK(error);
 
     SECTION("null collection") {
-        auto const update = REQUIRE_MAKE_UNIQUE(R"({"$set": {"x": 1}})"_bson, &bson_destroy);
         auto const future = make_unique(
-            mongoac_collection_update_one_document_async(nullptr, nullptr, {}, to_mongoac(update.get()), nullptr),
+            mongoac_collection_update_one_document_async(
+                nullptr, nullptr, {}, REQUIRE_MONGOAC_BSON_TMP(R"({"$set": {"x": 1}})"_bson), nullptr),
             &mongoac_future_destroy);
         CHECK(future == nullptr);
     }
 
     SECTION("null filter") {
-        auto const update = REQUIRE_MAKE_UNIQUE(R"({"$set": {"x": 1}})"_bson, &bson_destroy);
         auto const future = make_unique(
-            mongoac_collection_update_one_document_async(coll, nullptr, {}, to_mongoac(update.get()), nullptr),
+            mongoac_collection_update_one_document_async(
+                coll, nullptr, {}, REQUIRE_MONGOAC_BSON_TMP(R"({"$set": {"x": 1}})"_bson), nullptr),
             &mongoac_future_destroy);
         CHECK(future == nullptr);
     }
 
     SECTION("null update") {
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
         auto const future = make_unique(
-            mongoac_collection_update_one_document_async(coll, nullptr, to_mongoac(filter.get()), {}, nullptr),
+            mongoac_collection_update_one_document_async(
+                coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson), {}, nullptr),
             &mongoac_future_destroy);
         CHECK(future == nullptr);
     }
 
     SECTION("invalid BSON filter") {
         std::uint8_t const bytes = {};
-        auto const update = REQUIRE_MAKE_UNIQUE(R"({"$set": {"x": 1}})"_bson, &bson_destroy);
         auto const future = make_unique(
             mongoac_collection_update_one_document_async(
-                coll, nullptr, {&bytes, 1u}, to_mongoac(update.get()), nullptr),
+                coll, nullptr, {&bytes, 1u}, REQUIRE_MONGOAC_BSON_TMP(R"({"$set": {"x": 1}})"_bson), nullptr),
             &mongoac_future_destroy);
         CHECK(future == nullptr);
     }
 
     SECTION("invalid BSON update") {
         std::uint8_t const bytes = {};
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
         auto const future = make_unique(
             mongoac_collection_update_one_document_async(
-                coll, nullptr, to_mongoac(filter.get()), {&bytes, 1u}, nullptr),
+                coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson), {&bytes, 1u}, nullptr),
             &mongoac_future_destroy);
         CHECK(future == nullptr);
     }
@@ -2685,12 +2778,13 @@ TEST_CASE("update_one_document_async", "[mongoac][collection]") {
         auto const runtime_owner = REQUIRE_MAKE_UNIQUE(mongoac_collection_get_runtime(coll), &mongoac_runtime_destroy);
         auto const runtime = runtime_owner.get();
 
-        auto const filter = REQUIRE_MAKE_UNIQUE("{}"_bson, &bson_destroy);
-        auto const update = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
-
         auto const future_owner = REQUIRE_MAKE_UNIQUE(
             mongoac_collection_update_one_document_async(
-                coll, nullptr, to_mongoac(filter.get()), to_mongoac(update.get()), nullptr),
+                coll,
+                nullptr,
+                REQUIRE_MONGOAC_BSON_TMP("{}"_bson),
+                REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson),
+                nullptr),
             &mongoac_future_destroy);
         auto const future = future_owner.get();
         REQUIRE(future != nullptr);
@@ -2708,18 +2802,21 @@ TEST_CASE("update_one_document_async", "[mongoac][collection]") {
         auto const runtime_owner = REQUIRE_MAKE_UNIQUE(mongoac_collection_get_runtime(coll), &mongoac_runtime_destroy);
         auto const runtime = runtime_owner.get();
 
-        auto const insert = REQUIRE_MAKE_UNIQUE(
-            R"({"insert": "coll", "documents": [{"x": 1}, {"x": 2}, {"x": 3}]})"_bson, &bson_destroy);
-
-        (void)from_mongoac(mongoac_database_run_command(db, nullptr, to_mongoac(insert.get()), nullptr, error));
+        (void)from_mongoac(mongoac_database_run_command(
+            db,
+            nullptr,
+            REQUIRE_MONGOAC_BSON_TMP(R"({"insert": "coll", "documents": [{"x": 1}, {"x": 2}, {"x": 3}]})"_bson),
+            nullptr,
+            error));
         REQUIRE_MONGOAC_ERROR_OK(error);
-
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 2})"_bson, &bson_destroy);
-        auto const update = REQUIRE_MAKE_UNIQUE(R"({"$set": {"x": 4}})"_bson, &bson_destroy);
 
         auto const future_owner = REQUIRE_MAKE_UNIQUE(
             mongoac_collection_update_one_document_async(
-                coll, nullptr, to_mongoac(filter.get()), to_mongoac(update.get()), nullptr),
+                coll,
+                nullptr,
+                REQUIRE_MONGOAC_BSON_TMP(R"({"x": 2})"_bson),
+                REQUIRE_MONGOAC_BSON_TMP(R"({"$set": {"x": 4}})"_bson),
+                nullptr),
             &mongoac_future_destroy);
         auto const future = future_owner.get();
         REQUIRE(future != nullptr);
@@ -2755,7 +2852,7 @@ TEST_CASE("update_one_pipeline", "[mongoac][collection]") {
 
     SECTION("null collection") {
         auto const stage = REQUIRE_MAKE_UNIQUE(R"({"$set": {"x": 1}})"_bson, &bson_destroy);
-        auto const pipeline = to_array<mongoac_bson_view_t>({to_mongoac(stage.get())});
+        auto const pipeline = to_array({to_mongoac(stage)});
 
         auto const result = make_unique(
             mongoac_collection_update_one_pipeline(
@@ -2767,7 +2864,7 @@ TEST_CASE("update_one_pipeline", "[mongoac][collection]") {
 
     SECTION("null filter") {
         auto const stage = REQUIRE_MAKE_UNIQUE(R"({"$set": {"x": 1}})"_bson, &bson_destroy);
-        auto const pipeline = to_array<mongoac_bson_view_t>({to_mongoac(stage.get())});
+        auto const pipeline = to_array({to_mongoac(stage)});
 
         auto const result = make_unique(
             mongoac_collection_update_one_pipeline(
@@ -2778,23 +2875,26 @@ TEST_CASE("update_one_pipeline", "[mongoac][collection]") {
     }
 
     SECTION("null pipeline") {
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
-
         auto const result = make_unique(
-            mongoac_collection_update_one_pipeline(coll, nullptr, to_mongoac(filter.get()), {}, nullptr, error),
+            mongoac_collection_update_one_pipeline(
+                coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson), {}, nullptr, error),
             &mongoac_update_result_destroy);
         CHECK_MONGOAC_ERROR_INVALID_ARGUMENT(error);
         CHECK(result == nullptr);
     }
 
     SECTION("null pipeline element") {
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
         auto const stage = REQUIRE_MAKE_UNIQUE(R"({"$set": {"x": 1}})"_bson, &bson_destroy);
-        auto const pipeline = to_array<mongoac_bson_view_t>({to_mongoac(stage.get()), {}});
+        auto const pipeline = to_array({to_mongoac(stage), {}});
 
         auto const result = make_unique(
             mongoac_collection_update_one_pipeline(
-                coll, nullptr, to_mongoac(filter.get()), {pipeline.data(), pipeline.size()}, nullptr, error),
+                coll,
+                nullptr,
+                REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson),
+                {pipeline.data(), pipeline.size()},
+                nullptr,
+                error),
             &mongoac_update_result_destroy);
         CHECK_MONGOAC_ERROR_INVALID_ARGUMENT(error);
         CHECK(result == nullptr);
@@ -2803,7 +2903,7 @@ TEST_CASE("update_one_pipeline", "[mongoac][collection]") {
     SECTION("invalid BSON filter") {
         std::uint8_t const bytes = {};
         auto const stage = REQUIRE_MAKE_UNIQUE(R"({"$set": {"x": 1}})"_bson, &bson_destroy);
-        auto const pipeline = to_array<mongoac_bson_view_t>({to_mongoac(stage.get())});
+        auto const pipeline = to_array({to_mongoac(stage)});
 
         auto const result = make_unique(
             mongoac_collection_update_one_pipeline(
@@ -2815,26 +2915,34 @@ TEST_CASE("update_one_pipeline", "[mongoac][collection]") {
 
     SECTION("invalid BSON pipeline element") {
         std::uint8_t const bytes = {};
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
         auto const stage = REQUIRE_MAKE_UNIQUE(R"({"$set": {"x": 1}})"_bson, &bson_destroy);
-        auto const pipeline = to_array<mongoac_bson_view_t>({to_mongoac(stage.get()), {&bytes, 1u}});
+        auto const pipeline = to_array({to_mongoac(stage), {&bytes, 1u}});
 
         auto const result = make_unique(
             mongoac_collection_update_one_pipeline(
-                coll, nullptr, to_mongoac(filter.get()), {pipeline.data(), pipeline.size()}, nullptr, error),
+                coll,
+                nullptr,
+                REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson),
+                {pipeline.data(), pipeline.size()},
+                nullptr,
+                error),
             &mongoac_update_result_destroy);
         CHECK_MONGOAC_ERROR_INVALID_ARGUMENT(error);
         CHECK(result == nullptr);
     }
 
     SECTION("no match") {
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
         auto const stage = REQUIRE_MAKE_UNIQUE(R"({"$set": {"y": 1}})"_bson, &bson_destroy);
-        auto const pipeline = to_array<mongoac_bson_view_t>({to_mongoac(stage.get())});
+        auto const pipeline = to_array({to_mongoac(stage)});
 
         auto const result_owner = REQUIRE_MAKE_UNIQUE(
             mongoac_collection_update_one_pipeline(
-                coll, nullptr, to_mongoac(filter.get()), {pipeline.data(), pipeline.size()}, nullptr, error),
+                coll,
+                nullptr,
+                REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson),
+                {pipeline.data(), pipeline.size()},
+                nullptr,
+                error),
             &mongoac_update_result_destroy);
         CHECK_MONGOAC_ERROR_OK(error);
 
@@ -2842,51 +2950,65 @@ TEST_CASE("update_one_pipeline", "[mongoac][collection]") {
     }
 
     SECTION("basic") {
-        auto const insert = REQUIRE_MAKE_UNIQUE(
-            R"({"insert": "coll", "documents": [{"x": 1}, {"x": 2}, {"x": 3}]})"_bson, &bson_destroy);
-
-        (void)from_mongoac(mongoac_database_run_command(db, nullptr, to_mongoac(insert.get()), nullptr, error));
+        (void)from_mongoac(mongoac_database_run_command(
+            db,
+            nullptr,
+            REQUIRE_MONGOAC_BSON_TMP(R"({"insert": "coll", "documents": [{"x": 1}, {"x": 2}, {"x": 3}]})"_bson),
+            nullptr,
+            error));
         REQUIRE_MONGOAC_ERROR_OK(error);
 
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 2})"_bson, &bson_destroy);
         auto const stage1 = REQUIRE_MAKE_UNIQUE(R"({"$set": {"x": 4}})"_bson, &bson_destroy);
         auto const stage2 = REQUIRE_MAKE_UNIQUE(R"({"$set": {"z": 5}})"_bson, &bson_destroy);
-        auto const pipeline = to_array<mongoac_bson_view_t>({to_mongoac(stage1.get()), to_mongoac(stage2.get())});
+        auto const pipeline = to_array({to_mongoac(stage1), to_mongoac(stage2)});
 
         auto const result_owner = REQUIRE_MAKE_UNIQUE(
             mongoac_collection_update_one_pipeline(
-                coll, nullptr, to_mongoac(filter.get()), {pipeline.data(), pipeline.size()}, nullptr, error),
+                coll,
+                nullptr,
+                REQUIRE_MONGOAC_BSON_TMP(R"({"x": 2})"_bson),
+                {pipeline.data(), pipeline.size()},
+                nullptr,
+                error),
             &mongoac_update_result_destroy);
         CHECK_MONGOAC_ERROR_OK(error);
 
         check_update_result(result_owner.get(), 1u, 1u, error);
 
-        auto const filter_x4_z5 = REQUIRE_MAKE_UNIQUE(R"({"x": 4, "z": 5})"_bson, &bson_destroy);
-        CHECK(mongoac_collection_count_documents(coll, nullptr, to_mongoac(filter_x4_z5.get()), nullptr, error) == 1u);
+        CHECK(
+            mongoac_collection_count_documents(
+                coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"x": 4, "z": 5})"_bson), nullptr, error) == 1u);
         CHECK_MONGOAC_ERROR_OK(error);
     }
 
     SECTION("only one of several matches") {
-        auto const insert = REQUIRE_MAKE_UNIQUE(
-            R"({"insert": "coll", "documents": [{"x": 1}, {"x": 1}, {"x": 1}]})"_bson, &bson_destroy);
-
-        (void)from_mongoac(mongoac_database_run_command(db, nullptr, to_mongoac(insert.get()), nullptr, error));
+        (void)from_mongoac(mongoac_database_run_command(
+            db,
+            nullptr,
+            REQUIRE_MONGOAC_BSON_TMP(R"({"insert": "coll", "documents": [{"x": 1}, {"x": 1}, {"x": 1}]})"_bson),
+            nullptr,
+            error));
         REQUIRE_MONGOAC_ERROR_OK(error);
 
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
         auto const stage = REQUIRE_MAKE_UNIQUE(R"({"$set": {"y": 1}})"_bson, &bson_destroy);
-        auto const pipeline = to_array<mongoac_bson_view_t>({to_mongoac(stage.get())});
+        auto const pipeline = to_array({to_mongoac(stage)});
 
         auto const result_owner = REQUIRE_MAKE_UNIQUE(
             mongoac_collection_update_one_pipeline(
-                coll, nullptr, to_mongoac(filter.get()), {pipeline.data(), pipeline.size()}, nullptr, error),
+                coll,
+                nullptr,
+                REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson),
+                {pipeline.data(), pipeline.size()},
+                nullptr,
+                error),
             &mongoac_update_result_destroy);
         CHECK_MONGOAC_ERROR_OK(error);
 
         check_update_result(result_owner.get(), 1u, 1u, error);
 
-        auto const filter_y1 = REQUIRE_MAKE_UNIQUE(R"({"y": 1})"_bson, &bson_destroy);
-        CHECK(mongoac_collection_count_documents(coll, nullptr, to_mongoac(filter_y1.get()), nullptr, error) == 1u);
+        CHECK(
+            mongoac_collection_count_documents(
+                coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"y": 1})"_bson), nullptr, error) == 1u);
         CHECK_MONGOAC_ERROR_OK(error);
     }
 }
@@ -2911,7 +3033,7 @@ TEST_CASE("update_one_pipeline_async", "[mongoac][collection]") {
 
     SECTION("null collection") {
         auto const stage = REQUIRE_MAKE_UNIQUE(R"({"$set": {"x": 1}})"_bson, &bson_destroy);
-        auto const pipeline = to_array<mongoac_bson_view_t>({to_mongoac(stage.get())});
+        auto const pipeline = to_array({to_mongoac(stage)});
 
         auto const future = make_unique(
             mongoac_collection_update_one_pipeline_async(
@@ -2922,7 +3044,7 @@ TEST_CASE("update_one_pipeline_async", "[mongoac][collection]") {
 
     SECTION("null filter") {
         auto const stage = REQUIRE_MAKE_UNIQUE(R"({"$set": {"x": 1}})"_bson, &bson_destroy);
-        auto const pipeline = to_array<mongoac_bson_view_t>({to_mongoac(stage.get())});
+        auto const pipeline = to_array({to_mongoac(stage)});
 
         auto const future = make_unique(
             mongoac_collection_update_one_pipeline_async(
@@ -2932,22 +3054,24 @@ TEST_CASE("update_one_pipeline_async", "[mongoac][collection]") {
     }
 
     SECTION("null pipeline") {
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
-
         auto const future = make_unique(
-            mongoac_collection_update_one_pipeline_async(coll, nullptr, to_mongoac(filter.get()), {}, nullptr),
+            mongoac_collection_update_one_pipeline_async(
+                coll, nullptr, REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson), {}, nullptr),
             &mongoac_future_destroy);
         CHECK(future == nullptr);
     }
 
     SECTION("null pipeline element") {
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
         auto const stage = REQUIRE_MAKE_UNIQUE(R"({"$set": {"x": 1}})"_bson, &bson_destroy);
-        auto const pipeline = to_array<mongoac_bson_view_t>({to_mongoac(stage.get()), {}});
+        auto const pipeline = to_array({to_mongoac(stage), {}});
 
         auto const future = make_unique(
             mongoac_collection_update_one_pipeline_async(
-                coll, nullptr, to_mongoac(filter.get()), {pipeline.data(), pipeline.size()}, nullptr),
+                coll,
+                nullptr,
+                REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson),
+                {pipeline.data(), pipeline.size()},
+                nullptr),
             &mongoac_future_destroy);
         CHECK(future == nullptr);
     }
@@ -2955,7 +3079,7 @@ TEST_CASE("update_one_pipeline_async", "[mongoac][collection]") {
     SECTION("invalid BSON filter") {
         std::uint8_t const bytes = {};
         auto const stage = REQUIRE_MAKE_UNIQUE(R"({"$set": {"x": 1}})"_bson, &bson_destroy);
-        auto const pipeline = to_array<mongoac_bson_view_t>({to_mongoac(stage.get())});
+        auto const pipeline = to_array({to_mongoac(stage)});
 
         auto const future = make_unique(
             mongoac_collection_update_one_pipeline_async(
@@ -2966,13 +3090,16 @@ TEST_CASE("update_one_pipeline_async", "[mongoac][collection]") {
 
     SECTION("invalid BSON pipeline element") {
         std::uint8_t const bytes = {};
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
         auto const stage = REQUIRE_MAKE_UNIQUE(R"({"$set": {"x": 1}})"_bson, &bson_destroy);
-        auto const pipeline = to_array<mongoac_bson_view_t>({to_mongoac(stage.get()), {&bytes, 1u}});
+        auto const pipeline = to_array({to_mongoac(stage), {&bytes, 1u}});
 
         auto const future = make_unique(
             mongoac_collection_update_one_pipeline_async(
-                coll, nullptr, to_mongoac(filter.get()), {pipeline.data(), pipeline.size()}, nullptr),
+                coll,
+                nullptr,
+                REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson),
+                {pipeline.data(), pipeline.size()},
+                nullptr),
             &mongoac_future_destroy);
         CHECK(future == nullptr);
     }
@@ -2981,20 +3108,25 @@ TEST_CASE("update_one_pipeline_async", "[mongoac][collection]") {
         auto const runtime_owner = REQUIRE_MAKE_UNIQUE(mongoac_collection_get_runtime(coll), &mongoac_runtime_destroy);
         auto const runtime = runtime_owner.get();
 
-        auto const insert = REQUIRE_MAKE_UNIQUE(
-            R"({"insert": "coll", "documents": [{"x": 1}, {"x": 2}, {"x": 3}]})"_bson, &bson_destroy);
-
-        (void)from_mongoac(mongoac_database_run_command(db, nullptr, to_mongoac(insert.get()), nullptr, error));
+        (void)from_mongoac(mongoac_database_run_command(
+            db,
+            nullptr,
+            REQUIRE_MONGOAC_BSON_TMP(R"({"insert": "coll", "documents": [{"x": 1}, {"x": 2}, {"x": 3}]})"_bson),
+            nullptr,
+            error));
         REQUIRE_MONGOAC_ERROR_OK(error);
 
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 2})"_bson, &bson_destroy);
         auto const stage1 = REQUIRE_MAKE_UNIQUE(R"({"$set": {"x": 4}})"_bson, &bson_destroy);
         auto const stage2 = REQUIRE_MAKE_UNIQUE(R"({"$set": {"z": 5}})"_bson, &bson_destroy);
-        auto const pipeline = to_array<mongoac_bson_view_t>({to_mongoac(stage1.get()), to_mongoac(stage2.get())});
+        auto const pipeline = to_array({to_mongoac(stage1), to_mongoac(stage2)});
 
         auto const future_owner = REQUIRE_MAKE_UNIQUE(
             mongoac_collection_update_one_pipeline_async(
-                coll, nullptr, to_mongoac(filter.get()), {pipeline.data(), pipeline.size()}, nullptr),
+                coll,
+                nullptr,
+                REQUIRE_MONGOAC_BSON_TMP(R"({"x": 2})"_bson),
+                {pipeline.data(), pipeline.size()},
+                nullptr),
             &mongoac_future_destroy);
         auto const future = future_owner.get();
         REQUIRE(future != nullptr);
@@ -3042,7 +3174,7 @@ TEST_CASE("aggregate", "[mongoac][collection]") {
 
     SECTION("null pipeline element") {
         auto const stage = REQUIRE_MAKE_UNIQUE(R"({"$match": {"_id": 1}})"_bson, &bson_destroy);
-        auto const pipeline = to_array<mongoac_bson_view_t>({to_mongoac(stage.get()), {}});
+        auto const pipeline = to_array({to_mongoac(stage), {}});
 
         auto const cursor = make_unique(
             mongoac_collection_aggregate(coll, nullptr, {pipeline.data(), pipeline.size()}, nullptr, error),
@@ -3054,7 +3186,7 @@ TEST_CASE("aggregate", "[mongoac][collection]") {
     SECTION("invalid BSON pipeline element") {
         std::uint8_t const bytes = {};
         auto const stage = REQUIRE_MAKE_UNIQUE(R"({"$match": {"_id": 1}})"_bson, &bson_destroy);
-        auto const pipeline = to_array<mongoac_bson_view_t>({to_mongoac(stage.get()), {&bytes, 1u}});
+        auto const pipeline = to_array({to_mongoac(stage), {&bytes, 1u}});
 
         auto const cursor = make_unique(
             mongoac_collection_aggregate(coll, nullptr, {pipeline.data(), pipeline.size()}, nullptr, error),
@@ -3065,7 +3197,7 @@ TEST_CASE("aggregate", "[mongoac][collection]") {
 
     SECTION("none") {
         auto const match = REQUIRE_MAKE_UNIQUE(R"({"$match": {"_id": 1}})"_bson, &bson_destroy);
-        auto const pipeline = to_array<mongoac_bson_view_t>({to_mongoac(match.get())});
+        auto const pipeline = to_array({to_mongoac(match)});
 
         auto const cursor_owner = REQUIRE_MAKE_UNIQUE(
             mongoac_collection_aggregate(coll, nullptr, {pipeline.data(), pipeline.size()}, nullptr, error),
@@ -3080,17 +3212,18 @@ TEST_CASE("aggregate", "[mongoac][collection]") {
     }
 
     SECTION("basic") {
-        auto const insert = REQUIRE_MAKE_UNIQUE(
-            R"({"insert": "coll", "documents": [{"_id": 3}, {"_id": 1}, {"_id": 2}]})"_bson, &bson_destroy);
-
-        (void)from_mongoac(mongoac_database_run_command(db, nullptr, to_mongoac(insert.get()), nullptr, error));
+        (void)from_mongoac(mongoac_database_run_command(
+            db,
+            nullptr,
+            REQUIRE_MONGOAC_BSON_TMP(R"({"insert": "coll", "documents": [{"_id": 3}, {"_id": 1}, {"_id": 2}]})"_bson),
+            nullptr,
+            error));
         REQUIRE_MONGOAC_ERROR_OK(error);
 
         auto const set = REQUIRE_MAKE_UNIQUE(R"({"$set": {"matched": {"$lt": ["$_id", 3]}}})"_bson, &bson_destroy);
         auto const match = REQUIRE_MAKE_UNIQUE(R"({"$match": {"matched": true}})"_bson, &bson_destroy);
         auto const sort = REQUIRE_MAKE_UNIQUE(R"({"$sort": {"_id": 1}})"_bson, &bson_destroy);
-        auto const pipeline =
-            to_array<mongoac_bson_view_t>({to_mongoac(set.get()), to_mongoac(match.get()), to_mongoac(sort.get())});
+        auto const pipeline = to_array({to_mongoac(set), to_mongoac(match), to_mongoac(sort)});
 
         auto const cursor_owner = REQUIRE_MAKE_UNIQUE(
             mongoac_collection_aggregate(coll, nullptr, {pipeline.data(), pipeline.size()}, nullptr, error),
@@ -3155,7 +3288,7 @@ TEST_CASE("aggregate_async", "[mongoac][collection]") {
 
     SECTION("null pipeline element") {
         auto const stage = REQUIRE_MAKE_UNIQUE(R"({"$match": {"_id": 1}})"_bson, &bson_destroy);
-        auto const pipeline = to_array<mongoac_bson_view_t>({to_mongoac(stage.get()), {}});
+        auto const pipeline = to_array({to_mongoac(stage), {}});
 
         auto const future = make_unique(
             mongoac_collection_aggregate_async(coll, nullptr, {pipeline.data(), pipeline.size()}, nullptr),
@@ -3166,7 +3299,7 @@ TEST_CASE("aggregate_async", "[mongoac][collection]") {
     SECTION("invalid BSON pipeline element") {
         std::uint8_t const bytes = {};
         auto const stage = REQUIRE_MAKE_UNIQUE(R"({"$match": {"_id": 1}})"_bson, &bson_destroy);
-        auto const pipeline = to_array<mongoac_bson_view_t>({to_mongoac(stage.get()), {&bytes, 1u}});
+        auto const pipeline = to_array({to_mongoac(stage), {&bytes, 1u}});
 
         auto const future = make_unique(
             mongoac_collection_aggregate_async(coll, nullptr, {pipeline.data(), pipeline.size()}, nullptr),
@@ -3176,7 +3309,7 @@ TEST_CASE("aggregate_async", "[mongoac][collection]") {
 
     SECTION("none") {
         auto const match = REQUIRE_MAKE_UNIQUE(R"({"$match": {"_id": 1}})"_bson, &bson_destroy);
-        auto const pipeline = to_array<mongoac_bson_view_t>({to_mongoac(match.get())});
+        auto const pipeline = to_array({to_mongoac(match)});
 
         auto const future_owner = REQUIRE_MAKE_UNIQUE(
             mongoac_collection_aggregate_async(coll, nullptr, {pipeline.data(), pipeline.size()}, nullptr),
@@ -3199,17 +3332,18 @@ TEST_CASE("aggregate_async", "[mongoac][collection]") {
     }
 
     SECTION("basic") {
-        auto const insert = REQUIRE_MAKE_UNIQUE(
-            R"({"insert": "coll", "documents": [{"_id": 3}, {"_id": 1}, {"_id": 2}]})"_bson, &bson_destroy);
-
-        (void)from_mongoac(mongoac_database_run_command(db, nullptr, to_mongoac(insert.get()), nullptr, error));
+        (void)from_mongoac(mongoac_database_run_command(
+            db,
+            nullptr,
+            REQUIRE_MONGOAC_BSON_TMP(R"({"insert": "coll", "documents": [{"_id": 3}, {"_id": 1}, {"_id": 2}]})"_bson),
+            nullptr,
+            error));
         REQUIRE_MONGOAC_ERROR_OK(error);
 
         auto const set = REQUIRE_MAKE_UNIQUE(R"({"$set": {"matched": {"$lt": ["$_id", 3]}}})"_bson, &bson_destroy);
         auto const match = REQUIRE_MAKE_UNIQUE(R"({"$match": {"matched": true}})"_bson, &bson_destroy);
         auto const sort = REQUIRE_MAKE_UNIQUE(R"({"$sort": {"_id": 1}})"_bson, &bson_destroy);
-        auto const pipeline =
-            to_array<mongoac_bson_view_t>({to_mongoac(set.get()), to_mongoac(match.get()), to_mongoac(sort.get())});
+        auto const pipeline = to_array({to_mongoac(set), to_mongoac(match), to_mongoac(sort)});
 
         auto const future_owner = REQUIRE_MAKE_UNIQUE(
             mongoac_collection_aggregate_async(coll, nullptr, {pipeline.data(), pipeline.size()}, nullptr),
@@ -3274,10 +3408,8 @@ TEST_CASE("distinct", "[mongoac][collection]") {
     }
 
     SECTION("null field_name") {
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({})"_bson, &bson_destroy);
-
-        auto const values_owner =
-            make_unique(mongoac_collection_distinct(coll, nullptr, {}, to_mongoac(filter.get()), nullptr, error));
+        auto const values_owner = make_unique(
+            mongoac_collection_distinct(coll, nullptr, {}, REQUIRE_MONGOAC_BSON_TMP(R"({})"_bson), nullptr, error));
         CHECK(values_owner.value().ptr == nullptr);
         CHECK_MONGOAC_ERROR_INVALID_ARGUMENT(error);
     }
@@ -3298,25 +3430,23 @@ TEST_CASE("distinct", "[mongoac][collection]") {
     }
 
     SECTION("none") {
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
-
-        auto const values_owner =
-            make_unique(mongoac_collection_distinct(coll, nullptr, "x"_sv, to_mongoac(filter.get()), nullptr, error));
+        auto const values_owner = make_unique(mongoac_collection_distinct(
+            coll, nullptr, "x"_sv, REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson), nullptr, error));
         CHECK_MONGOAC_ERROR_OK(error);
         CHECK(values_owner.value().len == 0u);
     }
 
     SECTION("basic") {
-        auto const insert = REQUIRE_MAKE_UNIQUE(
-            R"({"insert": "coll", "documents": [{"x": 1}, {"x": 2}, {"x": 2}]})"_bson, &bson_destroy);
-
-        (void)from_mongoac(mongoac_database_run_command(db, nullptr, to_mongoac(insert.get()), nullptr, error));
+        (void)from_mongoac(mongoac_database_run_command(
+            db,
+            nullptr,
+            REQUIRE_MONGOAC_BSON_TMP(R"({"insert": "coll", "documents": [{"x": 1}, {"x": 2}, {"x": 2}]})"_bson),
+            nullptr,
+            error));
         REQUIRE_MONGOAC_ERROR_OK(error);
 
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({})"_bson, &bson_destroy);
-
-        auto const values_owner =
-            make_unique(mongoac_collection_distinct(coll, nullptr, "x"_sv, to_mongoac(filter.get()), nullptr, error));
+        auto const values_owner = make_unique(
+            mongoac_collection_distinct(coll, nullptr, "x"_sv, REQUIRE_MONGOAC_BSON_TMP(R"({})"_bson), nullptr, error));
         CHECK_MONGOAC_ERROR_OK(error);
 
         auto const values = values_owner.value();
@@ -3328,16 +3458,16 @@ TEST_CASE("distinct", "[mongoac][collection]") {
     }
 
     SECTION("filter") {
-        auto const insert = REQUIRE_MAKE_UNIQUE(
-            R"({"insert": "coll", "documents": [{"x": 1}, {"x": 2}, {"x": 3}]})"_bson, &bson_destroy);
-
-        (void)from_mongoac(mongoac_database_run_command(db, nullptr, to_mongoac(insert.get()), nullptr, error));
+        (void)from_mongoac(mongoac_database_run_command(
+            db,
+            nullptr,
+            REQUIRE_MONGOAC_BSON_TMP(R"({"insert": "coll", "documents": [{"x": 1}, {"x": 2}, {"x": 3}]})"_bson),
+            nullptr,
+            error));
         REQUIRE_MONGOAC_ERROR_OK(error);
 
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": {"$gt": 1}})"_bson, &bson_destroy);
-
-        auto const values_owner =
-            make_unique(mongoac_collection_distinct(coll, nullptr, "x"_sv, to_mongoac(filter.get()), nullptr, error));
+        auto const values_owner = make_unique(mongoac_collection_distinct(
+            coll, nullptr, "x"_sv, REQUIRE_MONGOAC_BSON_TMP(R"({"x": {"$gt": 1}})"_bson), nullptr, error));
         CHECK_MONGOAC_ERROR_OK(error);
 
         auto const values = values_owner.value();
@@ -3376,10 +3506,8 @@ TEST_CASE("distinct_async", "[mongoac][collection]") {
     }
 
     SECTION("null field_name") {
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({})"_bson, &bson_destroy);
-
         auto const future = make_unique(
-            mongoac_collection_distinct_async(coll, nullptr, {}, to_mongoac(filter.get()), nullptr),
+            mongoac_collection_distinct_async(coll, nullptr, {}, REQUIRE_MONGOAC_BSON_TMP(R"({})"_bson), nullptr),
             &mongoac_future_destroy);
         CHECK(future == nullptr);
     }
@@ -3399,10 +3527,9 @@ TEST_CASE("distinct_async", "[mongoac][collection]") {
     }
 
     SECTION("none") {
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({"x": 1})"_bson, &bson_destroy);
-
         auto const future_owner = REQUIRE_MAKE_UNIQUE(
-            mongoac_collection_distinct_async(coll, nullptr, "x"_sv, to_mongoac(filter.get()), nullptr),
+            mongoac_collection_distinct_async(
+                coll, nullptr, "x"_sv, REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson), nullptr),
             &mongoac_future_destroy);
         auto const future = future_owner.get();
         REQUIRE(future != nullptr);
@@ -3416,16 +3543,16 @@ TEST_CASE("distinct_async", "[mongoac][collection]") {
     }
 
     SECTION("basic") {
-        auto const insert = REQUIRE_MAKE_UNIQUE(
-            R"({"insert": "coll", "documents": [{"x": 1}, {"x": 2}, {"x": 2}]})"_bson, &bson_destroy);
-
-        (void)from_mongoac(mongoac_database_run_command(db, nullptr, to_mongoac(insert.get()), nullptr, error));
+        (void)from_mongoac(mongoac_database_run_command(
+            db,
+            nullptr,
+            REQUIRE_MONGOAC_BSON_TMP(R"({"insert": "coll", "documents": [{"x": 1}, {"x": 2}, {"x": 2}]})"_bson),
+            nullptr,
+            error));
         REQUIRE_MONGOAC_ERROR_OK(error);
 
-        auto const filter = REQUIRE_MAKE_UNIQUE(R"({})"_bson, &bson_destroy);
-
         auto const future_owner = REQUIRE_MAKE_UNIQUE(
-            mongoac_collection_distinct_async(coll, nullptr, "x"_sv, to_mongoac(filter.get()), nullptr),
+            mongoac_collection_distinct_async(coll, nullptr, "x"_sv, REQUIRE_MONGOAC_BSON_TMP(R"({})"_bson), nullptr),
             &mongoac_future_destroy);
         auto const future = future_owner.get();
         REQUIRE(future != nullptr);
