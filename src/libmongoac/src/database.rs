@@ -455,14 +455,13 @@ impl DatabaseT {
         options: Option<&RunCommandOptionsT>,
     ) -> Result<RawDocumentBuf, ErrorT> {
         self.runtime.block_on(async {
-            let doc = session_op!(
+            session_op!(
                 self.inner
                     .run_raw_command(command.to_owned())
                     .with_options(options.map(Into::into)),
-                session
-            )?;
-
-            RawDocumentBuf::try_from(doc).map_err(Into::into)
+                session,
+                as_raw
+            )
         })
     }
 
@@ -478,9 +477,11 @@ impl DatabaseT {
         let options: Option<RunCommandOptions> = options.map(Into::into);
 
         self.spawn::<RawDocumentBuf>(async move {
-            let doc = session_op!(db.run_raw_command(command).with_options(options), session)?;
-
-            RawDocumentBuf::try_from(doc).map_err(Into::into)
+            session_op!(
+                db.run_raw_command(command).with_options(options),
+                session,
+                as_raw
+            )
         })
     }
 
