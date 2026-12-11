@@ -101,12 +101,13 @@ _mongoc_retryable_cmd_run(const mongoc_retryable_cmd_t *cmd, bson_t *reply, bson
       }
 
       if (!deprioritized_servers) {
+         deprioritized_servers = mongoc_deprioritized_servers_new();
+
          const mongoc_retry_backoff_params_t retry_backoff_params = {
             .growth_factor = MONGOC_RETRYABLE_CMD_BACKOFF_GROWTH_FACTOR,
             .backoff_max = MONGOC_RETRYABLE_CMD_BACKOFF_MAX,
          };
 
-         deprioritized_servers = mongoc_deprioritized_servers_new();
          retry_backoff_generator = _mongoc_retry_backoff_generator_new(retry_backoff_params, cmd->jitter_source);
       }
 
@@ -134,10 +135,8 @@ _mongoc_retryable_cmd_run(const mongoc_retryable_cmd_t *cmd, bson_t *reply, bson
       bson_destroy(reply);
    }
 
-   if (deprioritized_servers) {
-      _mongoc_retry_backoff_generator_destroy(retry_backoff_generator);
-      mongoc_deprioritized_servers_destroy(deprioritized_servers);
-   }
+   _mongoc_retry_backoff_generator_destroy(retry_backoff_generator);
+   mongoc_deprioritized_servers_destroy(deprioritized_servers);
 
    RETURN(ret);
 }
