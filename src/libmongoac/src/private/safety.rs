@@ -577,6 +577,35 @@ macro_rules! safe_optional_string_view_with_error {
     }};
 }
 
+/// Safely convert the given `NamespaceViewT` into a `mongodb::Namespace`.
+///
+/// When either `ns.db` or `ns.coll` is null or contains invalid UTF-8, set `error` and early-return from the function
+/// via `return Default::default();`.
+///
+/// Usage:
+///
+/// ```rust
+/// fn example(ns: NamespaceViewT, error: Option<&mut ErrorT>) -> R {
+///     let res: mongodb::Namespace = safe_namespace_view_with_error!(ns, error);
+///     assert!(!ns.db.ptr.is_null());
+///     assert!(!ns.coll.ptr.is_null());
+/// }
+/// ```
+///
+/// Preconditions:
+///
+/// - Same as [`crate::safe_string_view_with_error!`] for `ns.db`, `ns.coll`, and `error`.
+#[macro_export]
+macro_rules! safe_namespace_view_with_error {
+    ($ns:expr, $error:expr) => {{
+        let ns: $crate::namespace::NamespaceViewT = $ns;
+        mongodb::Namespace::new(
+            $crate::safe_string_view_with_error!(ns.db, $error),
+            $crate::safe_string_view_with_error!(ns.coll, $error),
+        )
+    }};
+}
+
 /// Safely convert the `BsonViewT` into a `&RawDocument` when not null.
 ///
 /// When `bson.ptr` is null or `bson` contains invalid BSON, early-return from the function via `return Default::default();`.
