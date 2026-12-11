@@ -24,6 +24,7 @@ pub use crate::safe_bson_view;
 pub use crate::safe_bson_view_array;
 pub use crate::safe_bson_view_array_with_error;
 pub use crate::safe_bson_view_with_error;
+pub use crate::safe_bvt_array_with_error;
 pub use crate::safe_bvt_with_error;
 pub use crate::safe_drop;
 pub use crate::safe_into_raw;
