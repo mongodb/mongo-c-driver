@@ -1,4 +1,16 @@
 task_groups:
+  - name: dsc-task-group
+    max_hosts: 2
+    setup_group:
+      - func: fetch-source
+    setup_group_can_fail_task: true
+    tasks:
+      - dsc-ubuntu2404-gcc-test-replset
+      - dsc-ubuntu2404-gcc-cse-test-replset
+    teardown_task:
+      - func: backtrace
+      - func: upload-test-results
+      - func: stop-dsc
   - name: test-oidc-azure-task-group
     setup_group:
       - func: fetch-det

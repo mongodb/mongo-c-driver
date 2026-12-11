@@ -5745,6 +5745,7 @@ decryption_events_setup(void)
 
       mongoc_auto_encryption_opts_set_keyvault_namespace(aeOpts, "keyvault", "datakeys");
       mongoc_auto_encryption_opts_set_kms_providers(aeOpts, kms_providers);
+      _set_extra(aeOpts);
       uri = test_framework_get_uri();
       /* disable retryable reads so only one event is emitted on failure. */
       mongoc_uri_set_option_as_bool(uri, MONGOC_URI_RETRYREADS, false);
@@ -6285,6 +6286,7 @@ test_qe_docs_example(void *unused)
       mongoc_auto_encryption_opts_set_kms_providers(aeOpts, kmsProviders);
       mongoc_auto_encryption_opts_set_keyvault_namespace(aeOpts, "keyvault", "datakeys");
       mongoc_auto_encryption_opts_set_encrypted_fields_map(aeOpts, encryptedFieldsMap);
+      _set_extra(aeOpts);
       ASSERT_OR_PRINT(mongoc_client_enable_auto_encryption(encryptedClient, aeOpts, &error), error);
       /* Create the Queryable Encryption collection docsExample.encrypted. */
       db = mongoc_client_get_database(encryptedClient, "docsExamples");
@@ -7221,6 +7223,7 @@ test_drop_qe_null_error(void *unused)
    mongoc_auto_encryption_opts_set_kms_providers(aeOpts, kmsProviders);
    mongoc_auto_encryption_opts_set_keyvault_namespace(aeOpts, "keyvault", "datakeys");
    mongoc_auto_encryption_opts_set_encrypted_fields_map(aeOpts, encryptedFieldsMap);
+   _set_extra(aeOpts);
    ASSERT_OR_PRINT(mongoc_client_enable_auto_encryption(encryptedClient, aeOpts, &error), error);
    coll = mongoc_client_get_collection(encryptedClient, "db", "encrypted");
    ASSERT(mongoc_collection_drop(coll, NULL));
@@ -7459,6 +7462,7 @@ CEC_TEST(test_create_encrypted_collection_no_encryptedFields, const char *kmsPro
       mongoc_auto_encryption_opts_set_kms_providers(aeOpts, kmsProviders);
       mongoc_auto_encryption_opts_set_keyvault_namespace(aeOpts, "keyvault", "datakeys");
       mongoc_auto_encryption_opts_set_encrypted_fields_map(aeOpts, encryptedFieldsMap);
+      _set_extra(aeOpts);
       ASSERT_OR_PRINT(mongoc_client_enable_auto_encryption(client, aeOpts, &error), error);
 
       test_create_encrypted_collection_no_encryptedFields_helper(client, dbName, collName, kmsProvider);
