@@ -45,6 +45,7 @@ pub mod insert_one_options;
 pub mod insert_one_result;
 pub mod list_collections_options;
 pub mod list_databases_options;
+pub mod namespace;
 pub mod read_preference;
 pub mod replace_options;
 pub mod run_command_options;

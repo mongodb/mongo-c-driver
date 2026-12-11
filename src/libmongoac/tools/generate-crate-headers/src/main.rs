@@ -20,7 +20,8 @@ use std::path::{Path, PathBuf};
 const SKIP_CRATE_HEADERS: &[&str] = &["lib", "mod", "version"];
 
 // Keep synchronized with `skip_forward_headers` in src/libmongoac/CMakeLists.txt.
-const SKIP_FORWARD_HEADERS: &[&str] = &["bson", "cursor_type", "driver_info", "string"];
+const SKIP_FORWARD_HEADERS: &[&str] =
+    &["bson", "cursor_type", "driver_info", "namespace", "string"];
 
 // Prelude shared by all generated headers.
 fn generate_header() -> String {
@@ -92,6 +93,8 @@ fn rename_structs() -> std::collections::HashMap<String, String> {
             "mongoac_list_collections_options_t",
         ),
         ("ListDatabasesOptionsT", "mongoac_list_databases_options_t"),
+        ("NamespaceT", "mongoac_namespace_t"),
+        ("NamespaceViewT", "mongoac_namespace_view_t"),
         ("ReadPreferenceT", "mongoac_read_preference_t"),
         ("ReplaceOptionsT", "mongoac_replace_options_t"),
         ("RunCommandOptionsT", "mongoac_run_command_options_t"),
@@ -239,6 +242,7 @@ fn configure(name: &str, config: &mut cbindgen::Config) {
             "insert_one_result" => &["mongoac/bson.h", "mongoac/error-fwd.h"],
             "list_collections_options" => &[],
             "list_databases_options" => &[],
+            "namespace" => &["mongoac/string.h"],
             "read_preference" => &[
                 "mongoac/bson.h",
                 "mongoac/error-fwd.h",
@@ -278,6 +282,7 @@ fn configure(name: &str, config: &mut cbindgen::Config) {
         let exports: &[&str] = match name {
             "bson" => &["BsonViewArrayT", "BsonViewT"],
             "driver_info" => &["DriverInfoT"],
+            "namespace" => &["NamespaceViewT"],
             "string" => &["StringViewArrayT", "StringViewT"],
             _ => &[],
         };

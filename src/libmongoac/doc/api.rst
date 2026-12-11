@@ -25,6 +25,8 @@ API Reference
    mongoac_future_t
    mongoac_insert_many_result_t
    mongoac_insert_one_result_t
+   mongoac_namespace_t
+   mongoac_namespace_view_t
    mongoac_read_preference_t
    mongoac_run_command_options_t
    mongoac_run_cursor_command_options_t
