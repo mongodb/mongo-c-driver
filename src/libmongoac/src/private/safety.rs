@@ -767,13 +767,59 @@ macro_rules! safe_bvt_with_error {
     ($bson:expr, $error:expr) => {{
         let bson: &mongodb::bson::RawDocument = $crate::safe_bson_view_with_error!($bson, $error);
 
-        match $crate::safe_result!($crate::bson::BsonValueType::deserialize(bson), $error) {
-            Some(v) => v,
-            None => {
-                $crate::private::safety::invalid_argument($error, "missing field 'v'");
-                return Default::default();
-            }
-        }
+        $crate::safe_result!(
+            $crate::bson::BsonValueType::deserialize(bson, || "missing field 'v'"),
+            $error
+        )
+    }};
+}
+
+/// Safely convert the `BsonViewArrayT` of `{"v": <value>}` into a `Vec<RawBsonRef<'_>>` of `<value>`.
+///
+/// When `arr` is null, an element is null, an element is invalid BSON, or `"v"` is missing, set `error` and
+/// early-return via `return Default::default();`.
+///
+/// Usage:
+///
+/// ```rust
+/// fn example(arr: BsonViewArrayT, error: Option<&mut ErrorT>) -> R {
+///     let res: Vec<RawBsonRef<'_>> = safe_bvt_array_with_error!(arr, error);
+///     assert_eq!(res.len(), arr.len);
+///
+///     for (i, value) in res.iter().enumerate() {
+///         let doc = safe_bson_view!(arr[i]);
+///         assert_eq!(doc.get("v").ok().flatten(), Some(*value));
+///     }
+/// }
+/// ```
+///
+/// Preconditions:
+///
+/// - Same as [`crate::safe_bson_view_array_with_error!`].
+#[macro_export]
+macro_rules! safe_bvt_array_with_error {
+    ($arr:expr, $error:expr) => {{
+        use $crate::private::safety::AsSafeRefs as _;
+
+        let arr: $crate::bson::BsonViewArrayT = $arr;
+
+        $crate::safe_result!(
+            unsafe {
+                arr.try_map_safe_refs(
+                    |index, doc| {
+                        $crate::bson::BsonValueType::deserialize(doc, || {
+                            format!(
+                                "{} element at index {}: missing field 'v'",
+                                stringify!($arr),
+                                index
+                            )
+                        })
+                    },
+                    |err| $crate::error::ErrorT::invalid_argument(err.message(stringify!($arr))),
+                )
+            },
+            $error
+        )
     }};
 }
 
@@ -915,10 +961,30 @@ pub(crate) trait AsSafeRefs: Copy {
         Self::T: AsSafeRef,
         <Self::T as AsSafeRef>::Element: 'a,
     {
+        unsafe { self.try_map_safe_refs(|_, value| Ok(value), std::convert::identity) }
+    }
+
+    /// Safely convert the raw array type into `Vec<U>` using the given mapping function from `&T` to `U`.
+    ///
+    /// When `ptr` is null, an element is null, or an element is invalid, returns [`AsSafeRefsError`].
+    ///
+    /// Preconditions:
+    ///
+    /// - Same as [`Self::as_safe_refs`].
+    unsafe fn try_map_safe_refs<'a, U, E>(
+        &self,
+        mut map: impl FnMut(usize, &'a <Self::T as AsSafeRef>::T) -> Result<U, E>,
+        mut map_err: impl FnMut(AsSafeRefsError<Self::T>) -> E,
+    ) -> Result<Vec<U>, E>
+    where
+        Self::T: AsSafeRef,
+        <Self::T as AsSafeRef>::Element: 'a,
+        <Self::T as AsSafeRef>::T: 'a,
+    {
         let (ptr, len) = self.fields();
 
         if ptr.is_null() {
-            return Err(AsSafeRefsError::Null);
+            return Err(map_err(AsSafeRefsError::Null));
         }
 
         let views = unsafe { std::slice::from_raw_parts(ptr, len) };
@@ -927,10 +993,12 @@ pub(crate) trait AsSafeRefs: Copy {
 
         for (index, view) in views.iter().enumerate() {
             match unsafe { view.as_safe_ref() } {
-                Ok(v) => elements.push(v),
-                Err(AsSafeRefError::Null) => return Err(AsSafeRefsError::NullElement { index }),
+                Ok(v) => elements.push(map(index, v)?),
+                Err(AsSafeRefError::Null) => {
+                    return Err(map_err(AsSafeRefsError::NullElement { index }));
+                }
                 Err(AsSafeRefError::Invalid(error)) => {
-                    return Err(AsSafeRefsError::InvalidElement { index, error });
+                    return Err(map_err(AsSafeRefsError::InvalidElement { index, error }));
                 }
             }
         }
@@ -983,13 +1051,7 @@ pub(crate) fn invalid_argument<M>(error: Option<&mut crate::error::ErrorT>, msg:
 where
     M: Into<String>,
 {
-    use crate::error::ErrorCodeT;
-    use crate::error::ErrorT;
-
     if let Some(error) = error {
-        *error = ErrorT::MongoAC {
-            code: ErrorCodeT::InvalidArgument,
-            message: Some(msg.into()),
-        };
+        *error = crate::error::ErrorT::invalid_argument(msg);
     }
 }

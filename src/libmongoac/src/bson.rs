@@ -12,6 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+use crate::error::ErrorT;
 use crate::private::macros::*;
 use crate::private::safety::{AsSafeRef, AsSafeRefs};
 
@@ -130,10 +131,12 @@ impl BsonValueType<'_> {
         mongodb::bson::serialize_to_raw_document_buf(&BsonValueType { v })
     }
 
-    pub(crate) fn deserialize(
+    pub(crate) fn deserialize<M: Into<String>>(
         doc: &RawDocument,
-    ) -> mongodb::bson::error::Result<Option<RawBsonRef<'_>>> {
-        doc.get("v")
+        missing: impl FnOnce() -> M,
+    ) -> Result<RawBsonRef<'_>, ErrorT> {
+        doc.get("v")?
+            .ok_or_else(|| ErrorT::invalid_argument(missing()))
     }
 }
 
