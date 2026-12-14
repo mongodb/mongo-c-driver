@@ -11,9 +11,18 @@ script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 declare mongoc_dir
 mongoc_dir="$(cd "${script_dir:?}/../.." && pwd)"
 
-cargo clippy \
-  --manifest-path "${mongoc_dir:?}/src/libmongoac/Cargo.toml" \
-  --locked \
-  --workspace \
-  --all-targets \
-  -- -D warnings
+clippy_args=(
+  --manifest-path "${mongoc_dir:?}/src/libmongoac/Cargo.toml"
+  --locked
+  --workspace
+  --all-targets
+)
+
+warning_flags=(
+  -D warnings
+  -W clippy::correctness
+  -W clippy::pedantic
+  -A clippy::wildcard-imports
+)
+
+cargo clippy "${clippy_args[@]:?}" -- "${warning_flags[@]:?}"
