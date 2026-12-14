@@ -3,22 +3,25 @@ from shrub.v3.evg_command import EvgCommandType
 from shrub.v3.evg_task import EvgTask, EvgTaskRef
 
 from config_generator.components.funcs.set_cache_dir import SetCacheDir
-from config_generator.etc.distros import find_small_distro
+from config_generator.components.mongoac import MATRIX
+from config_generator.etc.distros import find_small_distro, make_distro_str
 from config_generator.etc.utils import bash_exec
 
 TAG = 'mongoac-clippy'
 
-MATRIX = [
-    'rhel9-latest',
-]
-
 
 def tasks():
-    for distro_name in MATRIX:
+    for distro_name, compiler, arch in MATRIX:
+        distro_str = make_distro_str(distro_name, compiler, arch)
+
+        tags = [TAG, distro_name, compiler]
+        if arch:
+            tags.append(arch)
+
         yield EvgTask(
-            name=f'{TAG}-{distro_name}',
+            name=f'{TAG}-{distro_str}',
             run_on=find_small_distro(distro_name).name,
-            tags=[TAG, distro_name],
+            tags=tags,
             commands=[
                 # Publish the host-persistent cache directory (MONGO_C_DRIVER_CACHE_DIR) so the Rust toolchain is
                 # installed there instead of in the checkout, which is wiped between Evergreen tasks.
