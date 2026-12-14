@@ -41,6 +41,7 @@ pub mod find_options;
 pub mod future;
 pub mod insert_many_options;
 pub mod insert_many_result;
+pub mod insert_one_model;
 pub mod insert_one_options;
 pub mod insert_one_result;
 pub mod list_collections_options;
