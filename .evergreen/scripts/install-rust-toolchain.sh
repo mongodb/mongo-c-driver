@@ -50,7 +50,7 @@ download_rust_toolchain() {
   return 1
 }
 
-if [[ -x "${install_prefix:?}/bin/cargo" ]]; then
+if [[ -x "${install_prefix:?}/bin/cargo" && -x "${install_prefix:?}/bin/cargo-clippy" ]]; then
   echo "Reusing existing Rust toolchain at ${install_prefix:?}."
 else
   echo "Installing Rust toolchain ${rust_toolchain_version:?} into ${install_prefix:?}..."
@@ -68,6 +68,7 @@ else
   mkdir -p "${install_tmp:?}" || return
   tar -xJf "${tarball_path:?}" --strip-components=2 -C "${install_tmp:?}" \
     "rust-${rust_toolchain_version:?}-${rust_target:?}/cargo" \
+    "rust-${rust_toolchain_version:?}-${rust_target:?}/clippy-preview" \
     "rust-${rust_toolchain_version:?}-${rust_target:?}/rustc" \
     "rust-${rust_toolchain_version:?}-${rust_target:?}/rust-std-${rust_target:?}" || return
   mv "${install_tmp:?}" "${install_prefix:?}" || return

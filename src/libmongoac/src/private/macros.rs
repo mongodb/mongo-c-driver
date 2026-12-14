@@ -38,7 +38,5 @@ pub use crate::safe_result_bvt;
 pub use crate::safe_slice_drop;
 pub use crate::safe_slice_into_raw;
 pub use crate::safe_string_view;
-pub use crate::safe_string_view_array;
-pub use crate::safe_string_view_array_with_error;
 pub use crate::safe_string_view_with_error;
 pub use crate::session_op;
