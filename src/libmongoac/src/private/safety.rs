@@ -774,55 +774,6 @@ macro_rules! safe_bvt_with_error {
     }};
 }
 
-/// Safely convert the `BsonViewArrayT` of `{"v": <value>}` into a `Vec<RawBsonRef<'_>>` of `<value>`.
-///
-/// When `arr` is null, an element is null, an element is invalid BSON, or `"v"` is missing, set `error` and
-/// early-return via `return Default::default();`.
-///
-/// Usage:
-///
-/// ```rust
-/// fn example(arr: BsonViewArrayT, error: Option<&mut ErrorT>) -> R {
-///     let res: Vec<RawBsonRef<'_>> = safe_bvt_array_with_error!(arr, error);
-///     assert_eq!(res.len(), arr.len);
-///
-///     for (i, value) in res.iter().enumerate() {
-///         let doc = safe_bson_view!(arr[i]);
-///         assert_eq!(doc.get("v").ok().flatten(), Some(*value));
-///     }
-/// }
-/// ```
-///
-/// Preconditions:
-///
-/// - Same as [`crate::safe_bson_view_array_with_error!`].
-#[macro_export]
-macro_rules! safe_bvt_array_with_error {
-    ($arr:expr, $error:expr) => {{
-        use $crate::private::safety::AsSafeRefs as _;
-
-        let arr: $crate::bson::BsonViewArrayT = $arr;
-
-        $crate::safe_result!(
-            unsafe {
-                arr.try_map_safe_refs(
-                    |index, doc| {
-                        $crate::bson::BsonValueType::deserialize(doc, || {
-                            format!(
-                                "{} element at index {}: missing field 'v'",
-                                stringify!($arr),
-                                index
-                            )
-                        })
-                    },
-                    |err| $crate::error::ErrorT::invalid_argument(err.message(stringify!($arr))),
-                )
-            },
-            $error
-        )
-    }};
-}
-
 /// Safely convert the `StringViewArrayT` into a `Vec<&str>` when not null.
 ///
 /// When `arr.ptr` is null, an element is null, or an element contains invalid UTF-8, early-return
