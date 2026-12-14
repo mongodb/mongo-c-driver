@@ -5180,6 +5180,21 @@ tasks:
           args:
             - -c
             - .evergreen/scripts/run-mock-server-tests.sh
+  - name: mongoac-clippy
+    run_on: rhel9-latest-small
+    tags: [mongoac-clippy, rhel9-latest]
+    commands:
+      - func: set-cache-dir
+      - command: subprocess.exec
+        type: test
+        params:
+          binary: bash
+          working_dir: mongoc
+          include_expansions_in_env:
+            - MONGO_C_DRIVER_CACHE_DIR
+          args:
+            - -c
+            - .evergreen/scripts/check-mongoac-clippy.sh
   - name: mongoac-rhel9-latest-gcc
     run_on: rhel9-latest-large
     tags: [mongoac, rhel9-latest, gcc]

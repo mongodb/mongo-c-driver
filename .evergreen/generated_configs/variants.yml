@@ -242,6 +242,10 @@ buildvariants:
     display_name: mongoac
     tasks:
       - name: mongoac-rhel9-latest-gcc
+  - name: mongoac-clippy
+    display_name: mongoac clippy
+    tasks:
+      - name: mongoac-clippy
   - name: oidc
     display_name: OIDC
     tasks:
