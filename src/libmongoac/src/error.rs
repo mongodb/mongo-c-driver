@@ -222,6 +222,13 @@ impl ErrorT {
             }
         }
     }
+
+    pub(crate) fn invalid_argument(message: impl Into<String>) -> Self {
+        Self::MongoAC {
+            code: ErrorCodeT::InvalidArgument,
+            message: Some(message.into()),
+        }
+    }
 }
 
 impl Clone for ErrorT {

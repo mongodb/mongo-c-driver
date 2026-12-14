@@ -323,10 +323,9 @@ impl FutureT {
     fn get<T: Send + Sync + 'static>(&self, name: &str) -> Result<&T, ErrorT> {
         match self.value.as_any().downcast_ref::<FutureValue<T>>() {
             Some(fvt) => fvt.result(),
-            None => Err(ErrorT::MongoAC {
-                code: ErrorCodeT::InvalidArgument,
-                message: Some(format!("future does not return {name}")),
-            }),
+            None => Err(ErrorT::invalid_argument(format!(
+                "future does not return {name}"
+            ))),
         }
     }
 
@@ -381,10 +380,7 @@ impl<T: Send + Sync + 'static> FutureValue<T> {
         match self.result.get() {
             Some(Ok(val)) => Ok(val),
             Some(Err(err)) => Err(err.clone()),
-            None => Err(ErrorT::MongoAC {
-                code: ErrorCodeT::InvalidArgument,
-                message: Some("future is not ready".to_string()),
-            }),
+            None => Err(ErrorT::invalid_argument("future is not ready")),
         }
     }
 
