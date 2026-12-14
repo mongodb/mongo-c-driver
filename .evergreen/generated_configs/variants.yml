@@ -245,7 +245,7 @@ buildvariants:
   - name: mongoac-clippy
     display_name: mongoac clippy
     tasks:
-      - name: mongoac-clippy
+      - name: .mongoac-clippy
   - name: oidc
     display_name: OIDC
     tasks:
