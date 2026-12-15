@@ -26,7 +26,7 @@ Represents a non-owning, read-only string.
 
   Strings given to the mongoac library MUST be valid UTF-8.
   Input string arguments are `fully validated <https://doc.rust-lang.org/std/str/fn.from_utf8.html>`_.
-  Invalid UTF-8 is always rejected as an invalid argument.
+  Invalid UTF-8 is always rejected as an invalid argument. Functions that cannot return an error may process an invalid argument as an empty string.
 
 ``mongoac_string_view_t`` is a non-owning, read-only view to a string:
 
