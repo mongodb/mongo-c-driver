@@ -53,6 +53,7 @@ fn rename_structs() -> std::collections::HashMap<String, String> {
         ("BsonT", "mongoac_bson_t"),
         ("BsonViewArrayT", "mongoac_bson_view_array_t"),
         ("BsonViewT", "mongoac_bson_view_t"),
+        ("BulkWriteOptionsT", "mongoac_bulk_write_options_t"),
         ("ClientOptionsT", "mongoac_client_options_t"),
         ("ClientSessionT", "mongoac_client_session_t"),
         ("ClientT", "mongoac_client_t"),
@@ -135,6 +136,7 @@ fn configure(name: &str, config: &mut cbindgen::Config) {
         let headers: &[&str] = match name {
             "aggregate_options" => &[],
             "bson" => &["stdint.h"],
+            "bulk_write_options" => &[],
             "client" => &[
                 "mongoac/client_options-fwd.h",
                 "mongoac/client_session-fwd.h",
