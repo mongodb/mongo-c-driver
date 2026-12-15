@@ -17,7 +17,7 @@ Description
 
 Destroys the given :symbol:`mongoac_bson_view_array_t`.
 
-.. warning::
+.. caution::
 
   The function from which the array was obtained MUST explicitly require that the array must be deallocated with :symbol:`mongoac_bson_view_array_destroy()`.
   Otherwise, it is undefined behavior.

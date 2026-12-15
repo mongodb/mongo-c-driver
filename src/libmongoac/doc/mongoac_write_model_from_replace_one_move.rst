@@ -17,7 +17,7 @@ Description
 
 Creates a new :symbol:`mongoac_write_model_t` by taking ownership of the given :symbol:`mongoac_replace_one_model_t`.
 
-.. warning::
+.. caution::
 
   Accessing ``model`` after it is passed to this function is undefined behavior!
 
