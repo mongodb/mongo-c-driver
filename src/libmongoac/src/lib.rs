@@ -16,6 +16,7 @@ mod private;
 
 pub mod aggregate_options;
 pub mod bson;
+pub mod bulk_write_options;
 pub mod client;
 pub mod client_options;
 pub mod client_session;
