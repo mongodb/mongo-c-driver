@@ -44,15 +44,16 @@ use std::sync::{Arc, Weak};
 /// - `error` must be null or in its default state (cleared).
 macro_rules! safe_future_from_runtime_with_error {
     ($future:expr, $runtime:expr, $error:expr) => {{
+        use crate::private::safety::invalid_argument;
+
         let future: &FutureT = safe_as_ref_with_error!($future, $error);
         let runtime: &RuntimeT = $runtime;
+
         if future.get_runtime_address() != runtime.address() {
-            $crate::private::safety::invalid_argument(
-                $error,
-                "future is not associated with the given runtime",
-            );
+            invalid_argument($error, "future is not associated with the given runtime");
             return Default::default();
         }
+
         future
     }};
 }
@@ -86,40 +87,46 @@ macro_rules! safe_future_from_runtime_with_error {
 /// - `error` must be null or in its default state (cleared).
 macro_rules! safe_futures_from_runtime_with_error {
     ($futures:expr, $count:expr, $runtime:expr, $error:expr) => {{
+        use crate::private::safety::invalid_argument;
+
         let futures: *const *mut FutureT = $futures;
         if futures.is_null() {
-            $crate::private::safety::invalid_argument(
+            invalid_argument(
                 $error,
                 "futures array is null",
             );
             return Default::default();
         }
+
         let count: usize = $count;
         if count == 0 {
-            $crate::private::safety::invalid_argument(
+            invalid_argument(
                 $error,
                 "futures array is empty",
             );
             return Default::default();
         }
+
         let futures: &[*mut FutureT] = unsafe { std::slice::from_raw_parts(futures, count) };
         let runtime: &RuntimeT = $runtime;
+
         for (i, ptr) in futures.iter().enumerate() {
             let Some(future) = safe_optional_as_ref!(*ptr) else {
-                $crate::private::safety::invalid_argument(
+                invalid_argument(
                     $error,
                     format!("futures array element at index {i}: must not be null"),
                 );
                 return Default::default();
             };
             if future.get_runtime_address() != runtime.address() {
-                $crate::private::safety::invalid_argument(
+                invalid_argument(
                     $error,
                     format!("futures array element at index {i}: future is not associated with the given runtime"),
                 );
                 return Default::default();
             }
         }
+
         futures
     }};
 }
