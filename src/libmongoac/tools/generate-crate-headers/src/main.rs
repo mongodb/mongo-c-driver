@@ -54,6 +54,7 @@ fn rename_structs() -> std::collections::HashMap<String, String> {
         ("BsonViewArrayT", "mongoac_bson_view_array_t"),
         ("BsonViewT", "mongoac_bson_view_t"),
         ("BulkWriteOptionsT", "mongoac_bulk_write_options_t"),
+        ("BulkWriteResultT", "mongoac_bulk_write_result_t"),
         ("ClientOptionsT", "mongoac_client_options_t"),
         ("ClientSessionT", "mongoac_client_session_t"),
         ("ClientT", "mongoac_client_t"),
@@ -137,6 +138,7 @@ fn configure(name: &str, config: &mut cbindgen::Config) {
             "aggregate_options" => &[],
             "bson" => &["stdint.h"],
             "bulk_write_options" => &[],
+            "bulk_write_result" => &["stdint.h"],
             "client" => &[
                 "mongoac/client_options-fwd.h",
                 "mongoac/client_session-fwd.h",
@@ -234,6 +236,7 @@ fn configure(name: &str, config: &mut cbindgen::Config) {
             "find_options" => &[],
             "future" => &[
                 "mongoac/bson.h",
+                "mongoac/bulk_write_result-fwd.h",
                 "mongoac/client_session-fwd.h",
                 "mongoac/client-fwd.h",
                 "mongoac/cursor-fwd.h",

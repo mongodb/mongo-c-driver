@@ -15,6 +15,7 @@ use crate::delete_many_model::DeleteManyModelT;
 use crate::delete_one_model::DeleteOneModelT;
 use crate::insert_one_model::InsertOneModelT;
 use crate::private::macros::*;
+use crate::private::safety::{AsSafeRef, AsSafeRefs};
 use crate::replace_one_model::ReplaceOneModelT;
 use crate::update_many_model::UpdateManyModelT;
 use crate::update_one_model::UpdateOneModelT;
@@ -190,5 +191,34 @@ pub extern "C" fn mongoac_write_model_get_update_one(
 impl From<WriteModelT> for WriteModel {
     fn from(model: WriteModelT) -> Self {
         model.0
+    }
+}
+impl AsRef<WriteModel> for WriteModelT {
+    fn as_ref(&self) -> &WriteModel {
+        &self.0
+    }
+}
+
+impl AsSafeRef for *const WriteModelT {
+    type Element = WriteModelT;
+    type T = WriteModel;
+    type Error = std::fmt::Error;
+
+    const TYPE_NAME: &'static str = "write model";
+
+    fn fields(&self) -> (*const Self::Element, usize) {
+        (*self, usize::from(!self.is_null()))
+    }
+
+    fn validate(elements: &[Self::Element]) -> Result<&Self::T, Self::Error> {
+        elements.first().map(AsRef::as_ref).ok_or(std::fmt::Error)
+    }
+}
+
+impl AsSafeRefs for (*const *const WriteModelT, usize) {
+    type T = *const WriteModelT;
+
+    fn fields(&self) -> (*const Self::T, usize) {
+        *self
     }
 }
