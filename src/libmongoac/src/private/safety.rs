@@ -43,6 +43,25 @@ macro_rules! safe_drop {
     }};
 }
 
+/// Safely convert the raw pointer into an owning value.
+///
+/// When `ptr` is null, early-return from the enclosing function via `return Default::default();`.
+///
+/// Preconditions:
+///
+/// - `ptr` must either be null or a valid pointer obtained by `Box<T>::into_raw()` (e.g. via `safe_into_raw!`).
+/// - `ptr` must be exclusively owned by the current function when not null.
+#[macro_export]
+macro_rules! safe_from_raw {
+    ($ptr:expr) => {{
+        let ptr = $ptr;
+        if ptr.is_null() {
+            return Default::default();
+        }
+        *unsafe { Box::from_raw(ptr) }
+    }};
+}
+
 /// Safely drop the raw array pointer when not null.
 ///
 /// Usage:

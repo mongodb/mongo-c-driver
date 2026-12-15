@@ -26,6 +26,7 @@ pub use crate::safe_bson_view_array_with_error;
 pub use crate::safe_bson_view_with_error;
 pub use crate::safe_bvt_with_error;
 pub use crate::safe_drop;
+pub use crate::safe_from_raw;
 pub use crate::safe_into_raw;
 pub use crate::safe_namespace_view_with_error;
 pub use crate::safe_optional_as_mut;

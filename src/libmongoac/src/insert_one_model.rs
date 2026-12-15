@@ -120,3 +120,9 @@ impl From<InsertOneModelT> for WriteModel {
         model.0.into()
     }
 }
+
+impl From<&InsertOneModelT> for WriteModel {
+    fn from(model: &InsertOneModelT) -> Self {
+        model.0.clone().into()
+    }
+}
