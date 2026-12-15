@@ -12,6 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+use crate::bulk_write_options::BulkWriteOptionsT;
+use crate::bulk_write_result::BulkWriteResultT;
 use crate::client_options::ClientOptionsT;
 use crate::client_session::ClientSessionT;
 use crate::database::DatabaseT;
@@ -25,9 +27,130 @@ use crate::runtime::{RuntimeAware, RuntimeT};
 use crate::session_options::SessionOptionsT;
 use crate::string::{StringArrayT, StringViewT};
 use crate::version::{MONGOAC_BUILD_PLATFORM, MONGOAC_VERSION_FULL};
+use crate::write_model::WriteModelT;
 
 use mongodb::Client;
-use mongodb::options::{ClientOptions, DriverInfo, ListDatabasesOptions, SessionOptions};
+use mongodb::options::{
+    BulkWriteOptions, ClientOptions, DriverInfo, ListDatabasesOptions, SessionOptions, WriteModel,
+};
+use mongodb::results::SummaryBulkWriteResult;
+
+/// Safely convert the array of `WriteModelT` pointers into a `Vec<&WriteModel>`.
+///
+/// When `models` is null, `count` is zero, or an element is null, set `error` and early-return
+/// from the function via `return Default::default();`.
+///
+/// Usage:
+///
+/// ```rust
+/// unsafe fn example(
+///     models: *const *const WriteModelT,
+///     count: usize,
+///     error: Option<&mut ErrorT>,
+/// ) -> R {
+///     let models: Vec<&WriteModel> = safe_write_models_with_error!(models, count, error);
+///     assert_eq!(models.len(), count);
+/// }
+/// ```
+///
+/// Preconditions:
+///
+/// - `models` must either be null or a valid pointer to an array of at least `count` elements.
+/// - All not-null elements must be valid pointer to a `WriteModelT`.
+/// - All not-null elements must not be mutably accessed concurrently by any other function.
+/// - `error` must be null or in its default state (cleared).
+macro_rules! safe_write_models_with_error {
+    ($models:expr, $count:expr, $error:expr) => {{
+        use crate::private::safety::{AsSafeRefs as _, invalid_argument};
+
+        let models: *const *const WriteModelT = $models;
+        let count: usize = $count;
+        if models.is_null() {
+            invalid_argument($error, "models array is null");
+            return Default::default();
+        }
+        if count == 0 {
+            invalid_argument($error, "models array is empty");
+            return Default::default();
+        }
+
+        match unsafe { (models, count).as_safe_refs() } {
+            Ok(models) => models,
+            Err(error) => {
+                invalid_argument($error, error.message(stringify!($models)));
+                return Default::default();
+            }
+        }
+    }};
+}
+
+/// Safely convert the array of `WriteModelT` pointers into a `Vec<WriteModel>`.
+///
+/// All not-null elements are unconditionally taken ownership of before any further validation.
+///
+/// When `models` is null, `count` is zero, or an element is null, set `error` and early-return
+/// from the function via `return Default::default();`.
+///
+/// Usage:
+///
+/// ```rust
+/// unsafe fn example(
+///     models: *const *mut WriteModelT,
+///     count: usize,
+///     error: Option<&mut ErrorT>,
+/// ) -> R {
+///     let models: Vec<WriteModel> = safe_write_models_move_with_error!(models, count, error);
+///     assert_eq!(models.len(), count);
+/// }
+/// ```
+///
+/// Preconditions:
+///
+/// - `models` must either be null or a valid pointer to an array of at least `count` elements.
+/// - All elements must either be null or valid pointer obtained by `Box<T>::into_raw()` (e.g. via `safe_into_raw!`).
+/// - All not-null elements must be exclusively owned by the current function.
+/// - All not-null elements must be unique.
+/// - `error` must be null or in its default state (cleared).
+macro_rules! safe_write_models_move_with_error {
+    ($models:expr, $count:expr, $error:expr) => {{
+        use crate::private::safety::invalid_argument;
+
+        let models: *const *mut WriteModelT = $models;
+        if models.is_null() {
+            invalid_argument($error, "models array is null");
+            return Default::default();
+        }
+
+        let count: usize = $count;
+        if count == 0 {
+            invalid_argument($error, "models array is empty");
+            return Default::default();
+        }
+
+        let models: &[*mut WriteModelT] = unsafe { std::slice::from_raw_parts(models, count) };
+        let mut ret = Vec::<WriteModel>::new();
+
+        let mut null_idx = None;
+        for (idx, &ptr) in models.iter().enumerate() {
+            if ptr.is_null() {
+                // Must complete ownership transfer of all not-null elements before any further errors.
+                null_idx.get_or_insert(idx);
+            } else {
+                // SAFETY: macro preconditions + `ptr.is_null()` check above.
+                ret.push(unsafe { *Box::from_raw(ptr) }.into());
+            }
+        }
+        if let Some(idx) = null_idx {
+            invalid_argument(
+                $error,
+                format!("models array element at index {idx}: must not be null"),
+            );
+            return Default::default();
+        }
+
+        ret
+    }};
+}
 
 #[derive(Clone)]
 pub struct ClientT {
@@ -119,6 +242,85 @@ pub extern "C" fn mongoac_client_append_metadata(
         ),
         error
     );
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn mongoac_client_bulk_write(
+    client: *const ClientT,
+    session: *mut ClientSessionT,
+    models: *const *const WriteModelT,
+    count: usize,
+    options: *const BulkWriteOptionsT,
+    error: *mut ErrorT,
+) -> *mut BulkWriteResultT {
+    let error = safe_optional_error_as_mut!(error);
+    let client = safe_as_ref_with_error!(client, error);
+    let session = safe_optional_as_mut!(session);
+    let models = safe_write_models_with_error!(models, count, error);
+    let options = safe_optional_as_ref!(options);
+
+    safe_into_raw!(
+        safe_result!(
+            client.bulk_write(session, models.into_iter().cloned().collect(), options),
+            error
+        )
+        .into()
+    )
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn mongoac_client_bulk_write_async(
+    client: *const ClientT,
+    session: *mut ClientSessionT,
+    models: *const *const WriteModelT,
+    count: usize,
+    options: *const BulkWriteOptionsT,
+) -> *mut FutureT {
+    let client = safe_as_ref!(client);
+    let session = safe_optional_as_mut!(session);
+    let models = safe_write_models_with_error!(models, count, None);
+    let options = safe_optional_as_ref!(options);
+
+    safe_into_raw!(client.bulk_write_async(session, models.into_iter().cloned().collect(), options))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn mongoac_client_bulk_write_move(
+    client: *const ClientT,
+    session: *mut ClientSessionT,
+    models: *const *mut WriteModelT,
+    count: usize,
+    options: *const BulkWriteOptionsT,
+    error: *mut ErrorT,
+) -> *mut BulkWriteResultT {
+    let error = safe_optional_error_as_mut!(error);
+
+    // This MUST come first to guarantee successful ownership transfer before any subsequent potential error.
+    let models = safe_write_models_move_with_error!(models, count, error);
+
+    let client = safe_as_ref_with_error!(client, error);
+    let session = safe_optional_as_mut!(session);
+    let options = safe_optional_as_ref!(options);
+
+    safe_into_raw!(safe_result!(client.bulk_write(session, models, options), error).into())
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn mongoac_client_bulk_write_move_async(
+    client: *const ClientT,
+    session: *mut ClientSessionT,
+    models: *const *mut WriteModelT,
+    count: usize,
+    options: *const BulkWriteOptionsT,
+) -> *mut FutureT {
+    // This MUST come first to guarantee successful ownership transfer before any subsequent potential error.
+    let models = safe_write_models_move_with_error!(models, count, None);
+
+    let client = safe_as_ref!(client);
+    let session = safe_optional_as_mut!(session);
+    let options = safe_optional_as_ref!(options);
+
+    safe_into_raw!(client.bulk_write_async(session, models, options))
 }
 
 #[unsafe(no_mangle)]
@@ -291,6 +493,37 @@ impl ClientT {
         self.inner.append_metadata(driver_info).map_err(Into::into)
     }
 
+    fn bulk_write(
+        &self,
+        session: Option<&mut ClientSessionT>,
+        models: Vec<WriteModel>,
+        options: Option<&BulkWriteOptionsT>,
+    ) -> Result<SummaryBulkWriteResult, ErrorT> {
+        self.runtime.block_on(async {
+            session_op!(
+                self.inner
+                    .bulk_write(models)
+                    .with_options(options.map(Into::into)),
+                session
+            )
+        })
+    }
+
+    fn bulk_write_async(
+        &self,
+        session: Option<&mut ClientSessionT>,
+        models: Vec<WriteModel>,
+        options: Option<&BulkWriteOptionsT>,
+    ) -> FutureT {
+        let client = self.inner.clone();
+        let session = session.map(|s| s.state());
+        let options: Option<BulkWriteOptions> = options.map(Into::into);
+
+        self.spawn::<SummaryBulkWriteResult>(async move {
+            session_op!(client.bulk_write(models).with_options(options), session)
+        })
+    }
+
     fn list_database_names(
         &self,
         session: Option<&mut ClientSessionT>,
@@ -363,7 +596,6 @@ impl ClientT {
         })
     }
 
-    // TODO: bulk_write
     // TODO: list_databases
     // TODO: read_concern
     // TODO: selection_criteria
