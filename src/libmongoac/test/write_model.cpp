@@ -22,14 +22,9 @@
 #include <mongoac/test/memory.hh>
 #include <mongoac/test/string.hh>
 
-#include <mongoac/delete_many_model.h>
-#include <mongoac/delete_one_model.h>
 #include <mongoac/error.h>
 #include <mongoac/insert_one_model.h>
 #include <mongoac/namespace.h>
-#include <mongoac/replace_one_model.h>
-#include <mongoac/update_many_model.h>
-#include <mongoac/update_one_model.h>
 
 #include <bson/bson.h>
 
