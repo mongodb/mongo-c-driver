@@ -11,6 +11,16 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+use mongodb::options::{
+    DeleteManyModel,
+    DeleteOneModel,
+    InsertOneModel,
+    ReplaceOneModel,
+    UpdateManyModel,
+    UpdateOneModel,
+    WriteModel,
+};
+
 use crate::delete_many_model::DeleteManyModelT;
 use crate::delete_one_model::DeleteOneModelT;
 use crate::insert_one_model::InsertOneModelT;
@@ -19,11 +29,6 @@ use crate::private::safety::{AsSafeRef, AsSafeRefs};
 use crate::replace_one_model::ReplaceOneModelT;
 use crate::update_many_model::UpdateManyModelT;
 use crate::update_one_model::UpdateOneModelT;
-
-use mongodb::options::{
-    DeleteManyModel, DeleteOneModel, InsertOneModel, ReplaceOneModel, UpdateManyModel,
-    UpdateOneModel, WriteModel,
-};
 
 #[derive(Clone)]
 pub struct WriteModelT(WriteModel);

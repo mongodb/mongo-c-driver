@@ -12,9 +12,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-use rayon::prelude::*;
-
 use std::path::{Path, PathBuf};
+
+use rayon::prelude::*;
 
 // Keep synchronized with `skip_crate_headers` in src/libmongoac/CMakeLists.txt.
 const SKIP_CRATE_HEADERS: &[&str] = &["lib", "mod", "version"];
