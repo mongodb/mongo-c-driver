@@ -71,16 +71,6 @@ as environment variables:
 URI-escape the username, for example write "user@realm" as "user%40realm".
 The user must be authorized to query `kerberos.test`.
 
-MongoDB 3.2 adds support for readConcern, but does not enable support for
-read concern majority by default. mongod must be launched using
-`--enableMajorityReadConcern`.
-The test framework does not (and can't) automatically discover if this option was
-provided to MongoDB, so an additional variable must be set to enable these tests:
-
-* `MONGOC_ENABLE_MAJORITY_READ_CONCERN`
-
-Set this environment variable to `on` if MongoDB has enabled majority read concern.
-
 Some tests require Internet access, e.g. to check the error message when failing
 to open a MongoDB connection to example.com. Skip them with:
 
