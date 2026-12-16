@@ -1,5 +1,7 @@
 # Testing
 
+## Setup
+
 To run the entire test suite, including authentication and support for the
 `configureFailPoint` command, start `mongod` with security and test commands
 enabled:
@@ -210,13 +212,13 @@ To skip tests sensitive to high runtime variance on the server:
 
 All tests should pass before submitting a patch.
 
-## Test logging
+## Logging
 
 Though Evergreen logs are private, avoid logging any sensitive data. This is intended to limit exposure of test credentials (see [DRIVERS-2825](https://jira.mongodb.org/browse/DRIVERS-2825)).
 
-## Configuring the test runner
+## Configuration
 
-The test runner can be configured with command-line options. Run `test-libmongoc --help` for details. Agents should refer to the `running-test-libmongoc` skill under `.agents/skills` for more details on how to build, run, filter, and debug tests.
+The test runner can be configured with command-line options. Run `test-libmongoc --help` for details. Agents should refer to the [running-test-libmongoc skill](../.agents/skills/running-test-libmongoc/SKILL.md) for more details on how to build, run, filter, and debug tests.
 
 To run just a specific portion of the test suite use the -l option like so:
 
