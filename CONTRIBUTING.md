@@ -67,16 +67,16 @@ characters. This requires some thoughtful writing but it's worthwhile when
 you're scrolling through commits. The message body can be as large as you want,
 wrapped at 72 columns.
 
-### Adding a new error code or domain                                              
-                                                                                   
+### Adding a new error code or domain
+
 When adding a new error code or domain, you must do the following. This is most
 applicable if you are adding a new symbol with a bson_error_t as a parameter,
-and the existing codes or domains are inappropriate.                               
-                                                                                   
- - Add the domain to `mongoc_error_domain_t` in `src/mongoc/mongoc-error.h`        
- - Add the code to `mongoc_error_code_t` in `src/mongoc/mongoc-error.h`            
+and the existing codes or domains are inappropriate.
+
+ - Add the domain to `mongoc_error_domain_t` in `src/mongoc/mongoc-error.h`
+ - Add the code to `mongoc_error_code_t` in `src/mongoc/mongoc-error.h`
  - Add documentation for the domain or code to the table in `doc/mongoc_errors.rst`
-                              
+
 ### Adding a new symbol
 
 See the *Adding New Symbols* section of the [API and ABI Policy](docs/dev/api-abi-policy.rst)
@@ -162,7 +162,7 @@ Additional environment variables:
 * `MONGOC_TEST_PORT`: default 27017, MongoDB's listening port.
 * `MONGOC_TEST_URI`: override both host and port with a full connection string,
   like "mongodb://server1,server2".
-* `MONGOC_TEST_SERVER_LOG`: set to `stdout` or `stderr` for wire protocol 
+* `MONGOC_TEST_SERVER_LOG`: set to `stdout` or `stderr` for wire protocol
   logging from tests that use `mock_server_t`. Set to `json` to include these
   logs in the test framework's JSON output, in a format compatible with
   [Evergreen](https://github.com/evergreen-ci/evergreen).
@@ -193,8 +193,8 @@ The SASL / GSSAPI / Kerberos tests are skipped by default. To run them, set up a
 separate `mongod` with Kerberos and set its host and Kerberos principal name
 as environment variables:
 
-* `MONGOC_TEST_GSSAPI_HOST` 
-* `MONGOC_TEST_GSSAPI_USER` 
+* `MONGOC_TEST_GSSAPI_HOST`
+* `MONGOC_TEST_GSSAPI_USER`
 
 URI-escape the username, for example write "user@realm" as "user%40realm".
 The user must be authorized to query `kerberos.test`.
