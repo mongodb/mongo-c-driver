@@ -19,11 +19,18 @@ use std::sync::{Arc, OnceLock};
 use std::task::{Context, Poll, Waker};
 
 use mongodb::bson::RawDocumentBuf;
-use mongodb::results::{DeleteResult, InsertManyResult, InsertOneResult, UpdateResult};
+use mongodb::results::{
+    DeleteResult,
+    InsertManyResult,
+    InsertOneResult,
+    SummaryBulkWriteResult,
+    UpdateResult,
+};
 use parking_lot::Mutex;
 use tokio::task::{JoinError, JoinHandle};
 
 use crate::bson::{BsonViewArrayT, BsonViewT};
+use crate::bulk_write_result::BulkWriteResultT;
 use crate::client::ClientT;
 use crate::client_session::ClientSessionT;
 use crate::cursor::CursorT;
@@ -92,6 +99,20 @@ pub extern "C" fn mongoac_future_get_bson_array(
     let future = safe_as_ref_with_error!(future, error);
 
     safe_result!(future.get_bson_array(), error).into()
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn mongoac_future_get_bulk_write_result(
+    future: *const FutureT,
+    error: *mut ErrorT,
+) -> *const BulkWriteResultT {
+    let error = safe_optional_error_as_mut!(error);
+    let future = safe_as_ref_with_error!(future, error);
+
+    safe_ptr_from_ref!(
+        safe_result!(future.get_bulk_write_result(), error),
+        SummaryBulkWriteResult
+    )
 }
 
 #[unsafe(no_mangle)]
@@ -259,6 +280,10 @@ impl FutureT {
 
     fn get_bson_array(&self) -> Result<&Vec<RawDocumentBuf>, ErrorT> {
         self.get::<Vec<RawDocumentBuf>>("bson_array")
+    }
+
+    fn get_bulk_write_result(&self) -> Result<&SummaryBulkWriteResult, ErrorT> {
+        self.get::<SummaryBulkWriteResult>("bulk_write_result")
     }
 
     fn get_client(&self) -> Result<&ClientT, ErrorT> {
