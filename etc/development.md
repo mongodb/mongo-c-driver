@@ -1,12 +1,12 @@
 # Development Guide
 
-### Portability
+## Portability
 
 mongo-c-driver is portable software. It needs to run on a multitude of
 [Supported Platforms](https://www.mongodb.com/docs/languages/c/c-driver/current/libmongoc/ref/platforms/).
 
 
-### Licensing
+## Licensing
 
 Some of the mongo-c-driver users embed the library statically in their
 products.  Therefore, the driver and all contributions must be liberally
@@ -14,7 +14,7 @@ licensed.  As a policy, we have chosen Apache 2.0 as the license for the
 project.
 
 
-### Coding Style
+## Coding Style
 
 We try not to be pedantic with taking contributions that are not properly
 formatted, but we will likely perform a followup commit that cleans things up.
@@ -26,9 +26,9 @@ The basics are, in vim:
 
 3 space tabs, insert spaces instead of tabs.
 
-For all the gory details, see [.clang-format](.clang-format)
+For all the gory details, see [.clang-format](../.clang-format)
 
-### Commit Style
+## Commit Style
 Commit messages follow this pattern:
 
 ```
@@ -50,25 +50,26 @@ characters. This requires some thoughtful writing but it's worthwhile when
 you're scrolling through commits. The message body can be as large as you want,
 wrapped at 72 columns.
 
-### Adding a new error code or domain
+## Adding a new error code or domain
 
 When adding a new error code or domain, you must do the following. This is most
 applicable if you are adding a new symbol with a bson_error_t as a parameter,
 and the existing codes or domains are inappropriate.
 
- - Add the domain to `mongoc_error_domain_t` in `src/mongoc/mongoc-error.h`
- - Add the code to `mongoc_error_code_t` in `src/mongoc/mongoc-error.h`
- - Add documentation for the domain or code to the table in `doc/mongoc_errors.rst`
+ - Add the domain to `mongoc_error_domain_t` in [mongoc-error.h](../src/libmongoc/src/mongoc/mongoc-error.h)
+ - Add the code to `mongoc_error_code_t` in [mongoc-error.h](../src/libmongoc/src/mongoc/mongoc-error.h)
+ - Add documentation for the domain or code to the table in [Error Reporting](../src/libmongoc/doc/errors.rst)
 
-### Adding a new symbol
+## Adding a new symbol
 
-See the *Adding New Symbols* section of the [API and ABI Policy](docs/dev/api-abi-policy.rst)
+See the *Adding New Symbols* section of the [API and ABI Policy](../docs/dev/api-abi-policy.rst)
 for the full procedure (header declaration, `MONGOC_EXPORT`/`BSON_EXPORT`
 annotation, documentation, and ABI compliance check).
 
-### Documentation
+## Documentation
 
-We strive to document all symbols. See doc/ for documentation examples. If you
+We strive to document all symbols. See [src/libbson/doc](../src/libbson/doc/) and
+[src/libmongoc/doc](../src/libmongoc/doc/) for documentation examples. If you
 add a new public function, add a new .rst file describing the function so that
 we can generate man pages and HTML for it.
 
