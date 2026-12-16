@@ -2,7 +2,7 @@
 
 ## Setup
 
-To run the entire test suite, including authentication and support for the
+To run the mongoc test suite (`test-libmongoc`), including authentication and support for the
 `configureFailPoint` command, start `mongod` with security and test commands
 enabled:
 
