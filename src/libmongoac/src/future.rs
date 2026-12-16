@@ -19,7 +19,13 @@ use std::sync::{Arc, OnceLock};
 use std::task::{Context, Poll, Waker};
 
 use mongodb::bson::RawDocumentBuf;
-use mongodb::results::{DeleteResult, InsertManyResult, InsertOneResult, SummaryBulkWriteResult, UpdateResult};
+use mongodb::results::{
+    DeleteResult,
+    InsertManyResult,
+    InsertOneResult,
+    SummaryBulkWriteResult,
+    UpdateResult,
+};
 use parking_lot::Mutex;
 use tokio::task::{JoinError, JoinHandle};
 
