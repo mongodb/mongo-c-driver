@@ -12,6 +12,17 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+use mongodb::Client;
+use mongodb::options::{
+    BulkWriteOptions,
+    ClientOptions,
+    DriverInfo,
+    ListDatabasesOptions,
+    SessionOptions,
+    WriteModel,
+};
+use mongodb::results::SummaryBulkWriteResult;
+
 use crate::bulk_write_options::BulkWriteOptionsT;
 use crate::bulk_write_result::BulkWriteResultT;
 use crate::client_options::ClientOptionsT;
@@ -28,12 +39,6 @@ use crate::session_options::SessionOptionsT;
 use crate::string::{StringArrayT, StringViewT};
 use crate::version::{MONGOAC_BUILD_PLATFORM, MONGOAC_VERSION_FULL};
 use crate::write_model::WriteModelT;
-
-use mongodb::Client;
-use mongodb::options::{
-    BulkWriteOptions, ClientOptions, DriverInfo, ListDatabasesOptions, SessionOptions, WriteModel,
-};
-use mongodb::results::SummaryBulkWriteResult;
 
 /// Safely convert the array of `WriteModelT` pointers into a `Vec<&WriteModel>`.
 ///
@@ -86,10 +91,10 @@ macro_rules! safe_write_models_with_error {
 
 /// Safely convert the array of `WriteModelT` pointers into a `Vec<WriteModel>`.
 ///
-/// Null elements are ignored.
+/// All not-null elements are unconditionally taken ownership of before any further validation.
 ///
-/// When `models` is null or `count` is zero, set `error` and early-return from the function via
-/// `return Default::default();`.
+/// When `models` is null, `count` is zero, or an element is null, set `error` and early-return
+/// from the function via `return Default::default();`.
 ///
 /// Usage:
 ///
@@ -100,7 +105,7 @@ macro_rules! safe_write_models_with_error {
 ///     error: Option<&mut ErrorT>,
 /// ) -> R {
 ///     let models: Vec<WriteModel> = safe_write_models_move_with_error!(models, count, error);
-///     assert!(models.len() <= count);
+///     assert_eq!(models.len(), count);
 /// }
 /// ```
 ///
@@ -127,11 +132,28 @@ macro_rules! safe_write_models_move_with_error {
             return Default::default();
         }
 
-        let models = unsafe { std::slice::from_raw_parts(models, count) };
-        models
-            .iter()
-            .filter_map(|&v| Some(safe_from_raw!(v).into()))
-            .collect::<Vec<WriteModel>>()
+        let models: &[*mut WriteModelT] = unsafe { std::slice::from_raw_parts(models, count) };
+        let mut ret = Vec::<WriteModel>::new();
+
+        let mut null_idx = None;
+        for (idx, &ptr) in models.iter().enumerate() {
+            if ptr.is_null() {
+                // Must complete ownership transfer of all not-null elements before any further errors.
+                null_idx.get_or_insert(idx);
+            } else {
+                // SAFETY: macro preconditions + `ptr.is_null()` check above.
+                ret.push(unsafe { *Box::from_raw(ptr) }.into());
+            }
+        }
+        if let Some(idx) = null_idx {
+            invalid_argument(
+                $error,
+                format!("models array element at index {idx}: must not be null"),
+            );
+            return Default::default();
+        }
+
+        ret
     }};
 }
 

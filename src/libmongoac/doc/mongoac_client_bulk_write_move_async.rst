@@ -23,16 +23,15 @@ Async equivalent to :symbol:`mongoac_client_bulk_write_move()`.
 
 .. important::
 
-   This function unconditionally takes ownership of all not-null elements in ``models``.
-   Any null elements are ignored.
+   This function unconditionally takes ownership of all non-null elements in ``models`` regardless of any errors which may occur.
 
 .. warning::
 
-  Accessing elements of ``models`` after they are passed to this function is undefined behavior!
+   Accessing not-null elements in ``models`` after they are passed to this function is undefined behavior!
 
 When ``client`` is null, returns ``NULL``.
 
-When ``models`` is null or ``count == 0``, returns ``NULL``.
+When ``models`` is null, ``count == 0``, or an element in ``models`` is null, returns ``NULL``.
 
 The returned :symbol:`mongoac_future_t` must be destroyed with :symbol:`mongoac_future_destroy()`.
 

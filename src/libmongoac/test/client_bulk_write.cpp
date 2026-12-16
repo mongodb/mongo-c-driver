@@ -518,17 +518,10 @@ TEST_CASE("bulk_write_move", "[mongoac][client]") {
 
     SECTION("null element") {
         auto const client_owner =
-            make_unique(mongoac_client_new_with_uri_str(default_uri(), error), &mongoac_client_destroy);
+            make_unique(mongoac_client_new_with_uri_str(doesnotexist_uri(), error), &mongoac_client_destroy);
         auto const client = client_owner.get();
         REQUIRE_MONGOAC_ERROR_OK(error);
-        REQUIRE(client_owner);
-
-        mongoac_database_drop(
-            REQUIRE_MAKE_UNIQUE(mongoac_client_get_database(client, ns.db, nullptr), &mongoac_database_destroy).get(),
-            nullptr,
-            nullptr,
-            error);
-        REQUIRE_MONGOAC_ERROR_OK(error);
+        REQUIRE(client != nullptr);
 
         static constexpr auto models_len = std::size_t{3};
         auto const idx = GENERATE(range<std::size_t>(0u, models_len));
@@ -552,34 +545,10 @@ TEST_CASE("bulk_write_move", "[mongoac][client]") {
                 &mongoac_bulk_write_result_destroy);
         }();
         auto const result = result_owner.get();
-        CHECK_MONGOAC_ERROR_OK(error);
-        CHECK(result_owner != nullptr);
-
-        CHECK(mongoac_bulk_write_result_get_inserted_count(result) == 2);
-        CHECK(mongoac_bulk_write_result_get_deleted_count(result) == 0);
-        CHECK(mongoac_bulk_write_result_get_matched_count(result) == 0);
-        CHECK(mongoac_bulk_write_result_get_modified_count(result) == 0);
-        CHECK(mongoac_bulk_write_result_get_upserted_count(result) == 0);
-    }
-
-    SECTION("all null elements") {
-        auto const client_owner =
-            make_unique(mongoac_client_new_with_uri_str(doesnotexist_uri(), error), &mongoac_client_destroy);
-        auto const client = client_owner.get();
-        REQUIRE_MONGOAC_ERROR_OK(error);
-        REQUIRE(client != nullptr);
-
-        auto const models = to_array<mongoac_write_model_t*>({nullptr, nullptr, nullptr});
-
-        auto const result = make_unique(
-            mongoac_client_bulk_write_move(client, nullptr, models.data(), models.size(), nullptr, error),
-            &mongoac_bulk_write_result_destroy);
-
         CHECK(result == nullptr);
-        CHECK(mongoac_error_category(error) == MONGOAC_ERROR_CATEGORY_RUST); // mongodb::error::Error::InvalidArgument
-        CHECK(mongoac_error_code(error) == MONGOAC_ERROR_CODE_UNKNOWN);      // No unique error code.
-        CHECK_THAT_MONGOAC_ERROR_MESSAGE(
-            error, Catch::Matchers::ContainsSubstring("bulk_write must be provided at least one write operation"));
+        CHECK_MONGOAC_ERROR_INVALID_ARGUMENT(error);
+        CHECK_MONGOAC_ERROR_MESSAGE_CONTAINS(
+            error, "models array element at index " + std::to_string(idx) + ": must not be null");
     }
 
     SECTION("null client") {
@@ -746,23 +715,16 @@ TEST_CASE("bulk_write_move_async", "[mongoac][client]") {
 
     SECTION("null element") {
         auto const client_owner =
-            make_unique(mongoac_client_new_with_uri_str(default_uri(), error), &mongoac_client_destroy);
+            make_unique(mongoac_client_new_with_uri_str(doesnotexist_uri(), error), &mongoac_client_destroy);
         auto const client = client_owner.get();
         REQUIRE_MONGOAC_ERROR_OK(error);
         REQUIRE(client != nullptr);
-
-        mongoac_database_drop(
-            REQUIRE_MAKE_UNIQUE(mongoac_client_get_database(client, ns.db, nullptr), &mongoac_database_destroy).get(),
-            nullptr,
-            nullptr,
-            error);
-        REQUIRE_MONGOAC_ERROR_OK(error);
 
         static constexpr auto models_len = std::size_t{3};
         auto const idx = GENERATE(range<std::size_t>(0u, models_len));
         CAPTURE(idx);
 
-        auto const future_owner = [&] {
+        auto const future = [&] {
             auto models = to_array({
                 mongoac_write_model_from_insert_one_move(
                     mongoac_insert_one_model_new(ns, to_mongoac(id1.get()), nullptr)),
@@ -779,53 +741,8 @@ TEST_CASE("bulk_write_move_async", "[mongoac][client]") {
                 mongoac_client_bulk_write_move_async(client, nullptr, models.data(), models.size(), nullptr),
                 &mongoac_future_destroy);
         }();
-        auto const future = future_owner.get();
-        CHECK(future != nullptr);
 
-        mongoac_runtime_block_on(
-            REQUIRE_MAKE_UNIQUE(mongoac_client_get_runtime(client), &mongoac_runtime_destroy).get(), future, error);
-        CHECK_MONGOAC_ERROR_OK(error);
-
-        auto const result = mongoac_future_get_bulk_write_result(future, error);
-        CHECK(result != nullptr);
-
-        CHECK_MONGOAC_ERROR_OK(error);
-        CHECK(result != nullptr);
-
-        CHECK(mongoac_bulk_write_result_get_inserted_count(result) == 2);
-        CHECK(mongoac_bulk_write_result_get_deleted_count(result) == 0);
-        CHECK(mongoac_bulk_write_result_get_matched_count(result) == 0);
-        CHECK(mongoac_bulk_write_result_get_modified_count(result) == 0);
-        CHECK(mongoac_bulk_write_result_get_upserted_count(result) == 0);
-    }
-
-    SECTION("all null elements") {
-        auto const client_owner =
-            make_unique(mongoac_client_new_with_uri_str(doesnotexist_uri(), error), &mongoac_client_destroy);
-        auto const client = client_owner.get();
-        REQUIRE_MONGOAC_ERROR_OK(error);
-        REQUIRE(client != nullptr);
-
-        auto const future_owner = [&] {
-            auto const models = to_array<mongoac_write_model_t*>({nullptr, nullptr, nullptr});
-            return make_unique(
-                mongoac_client_bulk_write_move_async(client, nullptr, models.data(), models.size(), nullptr),
-                &mongoac_future_destroy);
-        }();
-        auto const future = future_owner.get();
-        CHECK(future != nullptr);
-
-        mongoac_runtime_block_on(
-            REQUIRE_MAKE_UNIQUE(mongoac_client_get_runtime(client), &mongoac_runtime_destroy).get(), future, error);
-        CHECK_MONGOAC_ERROR_OK(error);
-
-        auto const result = mongoac_future_get_bulk_write_result(future, error);
-        CHECK(result == nullptr);
-
-        CHECK(mongoac_error_category(error) == MONGOAC_ERROR_CATEGORY_RUST); // mongodb::error::Error::InvalidArgument
-        CHECK(mongoac_error_code(error) == MONGOAC_ERROR_CODE_UNKNOWN);      // No unique error code.
-        CHECK_THAT_MONGOAC_ERROR_MESSAGE(
-            error, Catch::Matchers::ContainsSubstring("bulk_write must be provided at least one write operation"));
+        CHECK(future == nullptr);
     }
 
     SECTION("null client") {

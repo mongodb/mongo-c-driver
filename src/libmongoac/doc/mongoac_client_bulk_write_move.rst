@@ -28,12 +28,11 @@ Executes the provided list of write operations via `Client::bulk_write() <https:
 
 .. important::
 
-   This function unconditionally takes ownership of all not-null elements in ``models``.
-   Any null elements are ignored.
+   This function unconditionally takes ownership of all non-null elements in ``models`` regardless of any errors which may occur.
 
 .. warning::
 
-  Accessing elements of ``models`` after they are passed to this function is undefined behavior!
+   Accessing not-null elements in ``models`` after they are passed to this function is undefined behavior!
 
 The returned :symbol:`mongoac_bulk_write_result_t` must be destroyed with :symbol:`mongoac_bulk_write_result_destroy()`.
 
@@ -54,7 +53,7 @@ This function may return the following errors:
 
 - Invalid Argument (mongoac): ``client`` is null.
 - Invalid Argument (mongoac): ``models`` is null or ``count == 0``.
-- Client-Side Error (rust): ``models`` contained zero not-null elements.
+- Invalid Argument (mongoac): an element in ``models`` is null.
 - Server-Side Error (server, rust): the server returned an error.
 - Client-Side Error (rust): the requested operation failed.
 
