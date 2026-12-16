@@ -12,11 +12,11 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-use crate::private::macros::*;
+use std::cmp::Ordering;
 
 use mongodb::ClusterTime;
 
-use std::cmp::Ordering;
+use crate::private::macros::*;
 
 #[derive(Clone)]
 pub struct ClusterTimeT(ClusterTime);

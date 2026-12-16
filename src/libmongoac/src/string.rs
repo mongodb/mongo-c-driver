@@ -12,10 +12,10 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+use std::ffi::c_char;
+
 use crate::private::macros::*;
 use crate::private::safety::{AsSafeRef, AsSafeRefs};
-
-use std::ffi::c_char;
 
 #[repr(C)]
 #[derive(Clone, Copy, Default)]

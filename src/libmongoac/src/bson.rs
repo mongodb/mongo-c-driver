@@ -12,11 +12,11 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+use mongodb::bson::{Bson, RawBsonRef, RawDocument, RawDocumentBuf};
+
 use crate::error::ErrorT;
 use crate::private::macros::*;
 use crate::private::safety::{AsSafeRef, AsSafeRefs};
-
-use mongodb::bson::{Bson, RawBsonRef, RawDocument, RawDocumentBuf};
 
 #[repr(C)]
 #[derive(Clone, Copy, Default)]
