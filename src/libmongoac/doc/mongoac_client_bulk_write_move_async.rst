@@ -25,7 +25,7 @@ Async equivalent to :symbol:`mongoac_client_bulk_write_move()`.
 
    This function unconditionally takes ownership of all non-null elements in ``models`` regardless of any errors which may occur.
 
-.. caution::
+.. error::
 
    Accessing not-null elements in ``models`` after they are passed to this function is undefined behavior!
 

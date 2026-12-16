@@ -3,7 +3,7 @@ libmongoac - API
 
 The MongoDB Async C Driver.
 
-.. caution::
+.. error::
 
   The mongoac library is **experimental** and not ready for production use!
 

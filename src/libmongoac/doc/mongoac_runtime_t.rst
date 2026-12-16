@@ -49,7 +49,7 @@ Progress functions are thread-safe but mutually exclusive: multiple threads may 
 As long as at least one progress function is invoked periodically, all ready tasks spawned with the runtime will eventually make progress, per `Tokio's fairness guarantee <https://docs.rs/tokio/latest/tokio/runtime/index.html#detailed-runtime-behavior>`_.
 A given progress function may drive progress for tasks unrelated to the specific operation for which it was invoked.
 
-.. caution::
+.. error::
 
   Invoking a progress function from within another progress function is undefined behavior!
 
