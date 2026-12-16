@@ -133,7 +133,7 @@ macro_rules! safe_write_models_move_with_error {
         }
 
         let models: &[*mut WriteModelT] = unsafe { std::slice::from_raw_parts(models, count) };
-        let mut ret = Vec::<WriteModel>::new();
+        let mut ret = Vec::<WriteModel>::with_capacity(count);
 
         let mut null_idx = None;
         for (idx, &ptr) in models.iter().enumerate() {

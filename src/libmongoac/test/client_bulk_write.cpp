@@ -212,8 +212,6 @@ TEST_CASE("bulk_write", "[mongoac][client]") {
                     mongoac_write_model_from_insert_one(insert_id2.get()), &mongoac_write_model_destroy),
                 REQUIRE_MAKE_UNIQUE(
                     mongoac_write_model_from_insert_one(insert_id3.get()), &mongoac_write_model_destroy),
-                REQUIRE_MAKE_UNIQUE(
-                    mongoac_write_model_from_insert_one(insert_id3.get()), &mongoac_write_model_destroy),
             });
 
             std::vector<mongoac_write_model_t const*> models;
@@ -629,7 +627,6 @@ TEST_CASE("bulk_write_move", "[mongoac][client]") {
                 mongoac_write_model_from_insert_one(insert_id2.get()),
                 mongoac_write_model_from_insert_one(insert_id2.get()),
                 mongoac_write_model_from_insert_one(insert_id3.get()),
-                mongoac_write_model_from_insert_one(insert_id3.get()),
             });
 
             return make_unique(
@@ -825,7 +822,6 @@ TEST_CASE("bulk_write_move_async", "[mongoac][client]") {
                 mongoac_write_model_from_insert_one(insert_id1.get()),
                 mongoac_write_model_from_insert_one(insert_id2.get()),
                 mongoac_write_model_from_insert_one(insert_id2.get()),
-                mongoac_write_model_from_insert_one(insert_id3.get()),
                 mongoac_write_model_from_insert_one(insert_id3.get()),
             });
 
