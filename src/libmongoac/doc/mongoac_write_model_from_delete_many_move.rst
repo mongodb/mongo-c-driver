@@ -15,7 +15,7 @@ Synopsis
 Description
 -----------
 
-Creates a new :symbol:`mongoac_write_model_t` by taking ownership of the given ``model``.
+Creates a new :symbol:`mongoac_write_model_t` by taking ownership of the given :symbol:`mongoac_delete_many_model_t`.
 
 .. warning::
 
