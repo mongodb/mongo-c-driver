@@ -12,15 +12,14 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+use mongodb::Namespace;
+use mongodb::bson::{Document, RawDocument, RawDocumentBuf};
+use mongodb::options::{InsertOneModel, WriteModel};
+
 use crate::bson::{BsonT, BsonViewT};
 use crate::error::ErrorT;
 use crate::namespace::NamespaceViewT;
 use crate::private::macros::*;
-
-use mongodb::Namespace;
-use mongodb::bson::{Document, RawDocument, RawDocumentBuf};
-use mongodb::options::InsertOneModel;
-use mongodb::options::WriteModel;
 
 #[derive(Clone)]
 pub struct InsertOneModelT(InsertOneModel);

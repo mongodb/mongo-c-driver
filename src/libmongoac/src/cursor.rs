@@ -12,20 +12,19 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+use std::sync::Arc;
+
+use futures_util::stream::TryStreamExt;
+use mongodb::bson::RawDocumentBuf;
+use mongodb::{Cursor, SessionCursor};
+use tokio::sync::Mutex;
+
 use crate::bson::BsonT;
 use crate::client_session::ClientSessionState;
 use crate::error::ErrorT;
 use crate::future::FutureT;
 use crate::private::macros::*;
 use crate::runtime::{RuntimeAware, RuntimeT};
-
-use mongodb::bson::RawDocumentBuf;
-use mongodb::{Cursor, SessionCursor};
-
-use futures_util::stream::TryStreamExt;
-
-use std::sync::Arc;
-use tokio::sync::Mutex;
 
 #[derive(Clone)]
 pub struct CursorT {

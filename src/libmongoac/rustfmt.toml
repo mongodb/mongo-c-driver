@@ -1,0 +1,6 @@
+style_edition = "2024"
+
+# Only available in nightly channel.
+# group_imports = "StdExternalCrate"
+# imports_granularity = "Module"
+# imports_layout = "HorizontalVertical"
