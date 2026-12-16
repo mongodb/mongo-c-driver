@@ -61,7 +61,7 @@ Test executables are excluded from the `ALL` CMake target, so it is necessary to
 
 Every `test-libmongoc` case is additionally registered as an individual CTest test, so the suite can be run either through `ctest` or by invoking the executable directly. The `running-test-libmongoc` skill in `.agents/skills/` covers both paths, along with test naming, filtering, tags, and debugging.
 
-Most tests require a live MongoDB server. Server-dependent tests may be skipped with the environment variable `MONGOC_TEST_SKIP_LIVE`. The other `MONGOC_TEST_*` variables that configure the suite are documented under *Testing* in `CONTRIBUTING.md`.
+Most tests require a live MongoDB server. Server-dependent tests may be skipped with the environment variable `MONGOC_TEST_SKIP_LIVE`. The other `MONGOC_TEST_*` variables that configure the suite are documented in the [testing guide](etc/testing.md).
 
 Test executables include:
 
@@ -156,7 +156,7 @@ Uses C99. Contributions shall not use features from newer standards.
 
 ## Code Style
 
-See *Coding Style* in `CONTRIBUTING.md` and `.clang-format` for indentation. In addition:
+See [Coding Style](etc/development.md#coding-style) and `.clang-format` for indentation. In addition:
 
 - **clangd**: requires configuring with `-D CMAKE_EXPORT_COMPILE_COMMANDS=ON`,
   which is not enabled by default. If clangd reports unknown headers or missing
@@ -174,7 +174,7 @@ See *Coding Style* in `CONTRIBUTING.md` and `.clang-format` for indentation. In 
 
 Documentation is authored as separate `.rst` files under `src/libbson/doc` and `src/libmongoc/doc`, and generated with Sphinx. There is a document for each public API type (e.g., `src/libmongoc/doc/mongoc_client_t.rst`) and function (e.g., `src/libmongoc/doc/mongoc_client_new.rst`), so adding a new public symbol requires adding its `.rst` file.
 
-See *Documentation* in `CONTRIBUTING.md` for the `sphinx-build` and `sphinx-autobuild` invocations, and for the comment-block convention used on complex internal functions.
+See [Documentation](etc/development.md#documentation) for the `sphinx-build` and `sphinx-autobuild` invocations, and for the comment-block convention used on complex internal functions.
 
 ## Before Committing
 
@@ -188,12 +188,17 @@ uv run --frozen tools/shfmt-format-all.sh # Shell scripts.
 
 ## Contributing
 
-See `CONTRIBUTING.md` for guidance on:
+Follow the [Code Contribution Policy](CONTRIBUTING.md#code-contribution-policy)
+when helping with contributions:
 
-- AI usage (all changes require human review; low-effort AI-generated PRs may be rejected)
-- Portability across supported platforms
-- Indentation
-- Error codes and domains
-- API/ABI policy
-- Documentation
-- In-depth testing
+- Keep pull requests focused on one problem. Before describing the solution,
+  explain what is going wrong, who it affects, and why it matters now.
+- Tell the contributor what you helped with so they can disclose meaningful LLM
+  use in the pull request.
+- The contributor must review the changes before posting and after each update,
+  explain the implementation in their own words, and stay engaged through merge.
+  Do not write or post replies to maintainer questions on their behalf.
+
+See the [development guide](etc/development.md) for portability, licensing,
+coding and commit style, API changes, and documentation. See
+the [testing guide](etc/testing.md) for test setup and configuration.
