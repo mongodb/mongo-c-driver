@@ -12,11 +12,11 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+use mongodb::results::InsertOneResult;
+
 use crate::bson::BsonT;
 use crate::error::ErrorT;
 use crate::private::macros::*;
-
-use mongodb::results::InsertOneResult;
 
 #[derive(Clone)]
 pub struct InsertOneResultT(InsertOneResult);

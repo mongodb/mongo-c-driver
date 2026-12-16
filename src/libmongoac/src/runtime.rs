@@ -12,16 +12,16 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-use crate::error::ErrorT;
-use crate::future::{FutureExt, FutureT};
-use crate::private::macros::*;
+use std::future::Future;
+use std::sync::{Arc, Weak};
 
 use futures_util::stream::{FuturesUnordered, StreamExt};
 use tokio::runtime::Runtime;
 use tokio::time::Duration;
 
-use std::future::Future;
-use std::sync::{Arc, Weak};
+use crate::error::ErrorT;
+use crate::future::{FutureExt, FutureT};
+use crate::private::macros::*;
 
 /// Safely convert the given raw pointer into a future associated with the specified runtime.
 ///

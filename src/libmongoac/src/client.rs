@@ -12,6 +12,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+use mongodb::Client;
+use mongodb::options::{ClientOptions, DriverInfo, ListDatabasesOptions, SessionOptions};
+
 use crate::client_options::ClientOptionsT;
 use crate::client_session::ClientSessionT;
 use crate::database::DatabaseT;
@@ -25,9 +28,6 @@ use crate::runtime::{RuntimeAware, RuntimeT};
 use crate::session_options::SessionOptionsT;
 use crate::string::{StringArrayT, StringViewT};
 use crate::version::{MONGOAC_BUILD_PLATFORM, MONGOAC_VERSION_FULL};
-
-use mongodb::Client;
-use mongodb::options::{ClientOptions, DriverInfo, ListDatabasesOptions, SessionOptions};
 
 #[derive(Clone)]
 pub struct ClientT {
