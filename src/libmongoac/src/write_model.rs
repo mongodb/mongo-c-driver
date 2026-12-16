@@ -126,7 +126,7 @@ pub extern "C" fn mongoac_write_model_get_delete_many(
     model: *const WriteModelT,
 ) -> *const DeleteManyModelT {
     let WriteModel::DeleteMany(v) = &safe_as_ref!(model).0 else {
-        return std::ptr::null_mut();
+        return std::ptr::null();
     };
 
     safe_ptr_from_ref!(v, DeleteManyModel)
@@ -137,7 +137,7 @@ pub extern "C" fn mongoac_write_model_get_delete_one(
     model: *const WriteModelT,
 ) -> *const DeleteOneModelT {
     let WriteModel::DeleteOne(v) = &safe_as_ref!(model).0 else {
-        return std::ptr::null_mut();
+        return std::ptr::null();
     };
 
     safe_ptr_from_ref!(v, DeleteOneModel)
@@ -148,7 +148,7 @@ pub extern "C" fn mongoac_write_model_get_insert_one(
     model: *const WriteModelT,
 ) -> *const InsertOneModelT {
     let WriteModel::InsertOne(v) = &safe_as_ref!(model).0 else {
-        return std::ptr::null_mut();
+        return std::ptr::null();
     };
 
     safe_ptr_from_ref!(v, InsertOneModel)
@@ -159,7 +159,7 @@ pub extern "C" fn mongoac_write_model_get_replace_one(
     model: *const WriteModelT,
 ) -> *const ReplaceOneModelT {
     let WriteModel::ReplaceOne(v) = &safe_as_ref!(model).0 else {
-        return std::ptr::null_mut();
+        return std::ptr::null();
     };
 
     safe_ptr_from_ref!(v, ReplaceOneModel)
@@ -170,7 +170,7 @@ pub extern "C" fn mongoac_write_model_get_update_many(
     model: *const WriteModelT,
 ) -> *const UpdateManyModelT {
     let WriteModel::UpdateMany(v) = &safe_as_ref!(model).0 else {
-        return std::ptr::null_mut();
+        return std::ptr::null();
     };
 
     safe_ptr_from_ref!(v, UpdateManyModel)
@@ -181,7 +181,7 @@ pub extern "C" fn mongoac_write_model_get_update_one(
     model: *const WriteModelT,
 ) -> *const UpdateOneModelT {
     let WriteModel::UpdateOne(v) = &safe_as_ref!(model).0 else {
-        return std::ptr::null_mut();
+        return std::ptr::null();
     };
 
     safe_ptr_from_ref!(v, UpdateOneModel)
