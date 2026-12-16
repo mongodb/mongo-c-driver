@@ -198,6 +198,7 @@ impl From<WriteModelT> for WriteModel {
         model.0
     }
 }
+
 impl AsRef<WriteModel> for WriteModelT {
     fn as_ref(&self) -> &WriteModel {
         &self.0
