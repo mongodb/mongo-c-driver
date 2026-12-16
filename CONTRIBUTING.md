@@ -56,6 +56,16 @@ This policy is intended to uphold a continued understanding of our software to g
 
 ## Guidelines
 
+### Bug Reports and Feature Requests
+
+Please [create a JIRA ticket](README.rst#bugs--feature-requests).
+
+### Security Vulnerabilities
+
+Please [submit a private vulnerability report](https://www.mongodb.com/docs/manual/tutorial/create-a-vulnerability-report).
+
+Do not create a JIRA ticket or submit a pull request.
+
 ### Development
 
 See the [development guide](etc/development.md) for portability, licensing,
