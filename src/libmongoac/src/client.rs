@@ -12,6 +12,17 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+use mongodb::Client;
+use mongodb::options::{
+    BulkWriteOptions,
+    ClientOptions,
+    DriverInfo,
+    ListDatabasesOptions,
+    SessionOptions,
+    WriteModel,
+};
+use mongodb::results::SummaryBulkWriteResult;
+
 use crate::bulk_write_options::BulkWriteOptionsT;
 use crate::bulk_write_result::BulkWriteResultT;
 use crate::client_options::ClientOptionsT;
@@ -28,12 +39,6 @@ use crate::session_options::SessionOptionsT;
 use crate::string::{StringArrayT, StringViewT};
 use crate::version::{MONGOAC_BUILD_PLATFORM, MONGOAC_VERSION_FULL};
 use crate::write_model::WriteModelT;
-
-use mongodb::Client;
-use mongodb::options::{
-    BulkWriteOptions, ClientOptions, DriverInfo, ListDatabasesOptions, SessionOptions, WriteModel,
-};
-use mongodb::results::SummaryBulkWriteResult;
 
 /// Safely convert the array of `WriteModelT` pointers into a `Vec<&WriteModel>`.
 ///
