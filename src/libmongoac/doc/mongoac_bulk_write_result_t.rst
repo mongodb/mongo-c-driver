@@ -17,7 +17,7 @@ Synopsis
 Description
 -----------
 
-Represents a `mongodb::SummaryBulkWriteResult <https://docs.rs/mongodb/latest/mongodb/results/struct.SummaryBulkWriteResult.html>`_.
+Represents the result of a ``bulkWrite`` operation (`Client::bulk_write() <https://docs.rs/mongodb/latest/mongodb/struct.Client.html#method.bulk_write>`_).
 
 Fields
 ------
