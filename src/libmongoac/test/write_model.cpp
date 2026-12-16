@@ -81,6 +81,43 @@ TEST_CASE("clone", "[mongoac][write_model]") {
     }
 }
 
+TEST_CASE("from_delete_many", "[mongoac][write_model]") {
+    SECTION("null") {
+        auto const model = make_unique(mongoac_write_model_from_delete_many(nullptr), &mongoac_write_model_destroy);
+        CHECK(model == nullptr);
+    }
+
+    // TODO
+}
+
+TEST_CASE("from_delete_many_move", "[mongoac][write_model]") {
+    SECTION("null") {
+        auto const model =
+            make_unique(mongoac_write_model_from_delete_many_move(nullptr), &mongoac_write_model_destroy);
+        CHECK(model == nullptr);
+    }
+
+    // TODO
+}
+
+TEST_CASE("from_delete_one", "[mongoac][write_model]") {
+    SECTION("null") {
+        auto const model = make_unique(mongoac_write_model_from_delete_one(nullptr), &mongoac_write_model_destroy);
+        CHECK(model == nullptr);
+    }
+
+    // TODO
+}
+
+TEST_CASE("from_delete_one_move", "[mongoac][write_model]") {
+    SECTION("null") {
+        auto const model = make_unique(mongoac_write_model_from_delete_one_move(nullptr), &mongoac_write_model_destroy);
+        CHECK(model == nullptr);
+    }
+
+    // TODO
+}
+
 TEST_CASE("from_insert_one", "[mongoac][write_model]") {
     auto const error_owner = make_unique(mongoac_error_new(), &mongoac_error_destroy);
     auto const error = error_owner.get();
@@ -152,43 +189,6 @@ TEST_CASE("from_insert_one_move", "[mongoac][write_model]") {
             CHECK(as_json(actual) == as_json(expected_doc));
         }
     }
-}
-
-TEST_CASE("from_delete_one", "[mongoac][write_model]") {
-    SECTION("null") {
-        auto const model = make_unique(mongoac_write_model_from_delete_one(nullptr), &mongoac_write_model_destroy);
-        CHECK(model == nullptr);
-    }
-
-    // TODO
-}
-
-TEST_CASE("from_delete_one_move", "[mongoac][write_model]") {
-    SECTION("null") {
-        auto const model = make_unique(mongoac_write_model_from_delete_one_move(nullptr), &mongoac_write_model_destroy);
-        CHECK(model == nullptr);
-    }
-
-    // TODO
-}
-
-TEST_CASE("from_delete_many", "[mongoac][write_model]") {
-    SECTION("null") {
-        auto const model = make_unique(mongoac_write_model_from_delete_many(nullptr), &mongoac_write_model_destroy);
-        CHECK(model == nullptr);
-    }
-
-    // TODO
-}
-
-TEST_CASE("from_delete_many_move", "[mongoac][write_model]") {
-    SECTION("null") {
-        auto const model =
-            make_unique(mongoac_write_model_from_delete_many_move(nullptr), &mongoac_write_model_destroy);
-        CHECK(model == nullptr);
-    }
-
-    // TODO
 }
 
 TEST_CASE("from_replace_one", "[mongoac][write_model]") {
