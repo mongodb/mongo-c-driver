@@ -1659,6 +1659,7 @@ _mongoc_change_stream_opts_parse (
    mongoc_change_stream_opts->fullDocumentBeforeChange = NULL;
    mongoc_change_stream_opts->showExpandedEvents = false;
    memset (&mongoc_change_stream_opts->comment, 0, sizeof (bson_value_t));
+   bson_init (&mongoc_change_stream_opts->querySettings);
    bson_init (&mongoc_change_stream_opts->extra);
 
    if (!opts) {
@@ -1755,6 +1756,15 @@ _mongoc_change_stream_opts_parse (
             return false;
          }
       }
+      else if (!strcmp (bson_iter_key (&iter), "querySettings")) {
+         if (!_mongoc_convert_document (
+               client,
+               &iter,
+               &mongoc_change_stream_opts->querySettings,
+               error)) {
+            return false;
+         }
+      }
       else {
          /* unrecognized values are copied to "extra" */
          if (!BSON_APPEND_VALUE (
@@ -1779,6 +1789,7 @@ _mongoc_change_stream_opts_cleanup (mongoc_change_stream_opts_t *mongoc_change_s
    bson_destroy (&mongoc_change_stream_opts->resumeAfter);
    bson_destroy (&mongoc_change_stream_opts->startAfter);
    bson_value_destroy (&mongoc_change_stream_opts->comment);
+   bson_destroy (&mongoc_change_stream_opts->querySettings);
    bson_destroy (&mongoc_change_stream_opts->extra);
 }
 

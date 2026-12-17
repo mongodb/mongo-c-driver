@@ -213,6 +213,10 @@ _make_cursor(mongoc_change_stream_t *stream)
       bson_append_value(&getmore_opts, "comment", 7, &stream->opts.comment);
    }
 
+   if (!bson_empty(&stream->opts.querySettings)) {
+      bson_append_document(&command_opts, "querySettings", 13, &stream->opts.querySettings);
+   }
+
    if (bson_iter_init_find(&iter, &command_opts, "sessionId")) {
       if (!_mongoc_client_session_from_iter(stream->client, &iter, &cs, &stream->err)) {
          goto cleanup;
