@@ -138,7 +138,12 @@ mlib_seconds_count(const mlib_duration dur) mlib_noexcept
  * used while expanding nested operations (e.g. by `mlib_upsize_integer`). */
 #define mlib_duration_op MLIB_RECURSIVE(_mlibDurationRec)
 #define _mlibDurationRec_root(...) MLIB_RECURSOR(_mlibDurationRec, __VA_ARGS__)
-#define _mlibDurationRec_impl(...) MLIB_ARGC_PASTE(_mlib_duration, __VA_ARGS__)(__VA_ARGS__)
+#define _mlibDurationRec_impl(...) _mlibDurationRecRescan(MLIB_ARGC_PASTE(_mlib_duration, __VA_ARGS__)(__VA_ARGS__))
+/* Forces a rescan after `__VA_ARGS__` is substituted, so that the traditional MSVC
+ * preprocessor splits the forwarded arguments at their commas. This is not
+ * MLIB_JUST, because MLIB_ARGC_PICK (via mlib_upsize_integer) is used while the
+ * operation is expanding, and would be disabled inside MLIB_JUST's rescan. */
+#define _mlibDurationRecRescan(...) __VA_ARGS__
 // Wraps a `<dur>` argument, and expands to the magic only if it is parenthesized
 #define _mlibDurationArgument(X)                                                       \
    /* If given a parenthesized expression, act as an invocation of `mlib_duration() */ \

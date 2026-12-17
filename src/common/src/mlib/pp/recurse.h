@@ -175,7 +175,7 @@
  * through alternating `B` and `A` windows up to the fixed recursion depth.
  */
 // clang-format off
-#define _mlibRecEval(...) \
+#define _mlibRecEvalChain(...) \
    /*-
     * Chains eight `_mlibRecEval2` stages (`8 * 8 = 64` alternating window passes:
     * `B, A, B, A, ..., B, A`). `_mlibRecRootLaunch` runs the outermost
@@ -189,6 +189,16 @@
     */ \
    _mlibRecEval2(_mlibRecEval2(_mlibRecEval2(_mlibRecEval2( \
    _mlibRecEval2(_mlibRecEval2(_mlibRecEval2(_mlibRecEval2(__VA_ARGS__))))))))
+#if _mlibRecIsOldBrokenMSVCPreprocessor()
+// The traditional MSVC preprocessor does not pick up `(args)` that follow a
+// replacement list, so a recursion step needs more than one window pass before
+// `Stem_impl` is invoked (measured: between two and three, depending on the
+// shape of the body). Run three copies of the pipeline so the nesting limit of
+// 63 levels still holds.
+#define _mlibRecEval(...) _mlibRecEvalChain(_mlibRecEvalChain(_mlibRecEvalChain(__VA_ARGS__)))
+#else
+#define _mlibRecEval(...) _mlibRecEvalChain(__VA_ARGS__)
+#endif
 
 #define _mlibRecEval2(...) \
    /*-

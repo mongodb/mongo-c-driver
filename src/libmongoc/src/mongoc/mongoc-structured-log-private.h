@@ -96,7 +96,12 @@ mongoc_structured_log_instance_destroy(mongoc_structured_log_instance_t *instanc
  * once the table is built.
  */
 #define mongoc_structured_log(_structured_log_instance, _level, _component, ...) \
-   _mongoc_structured_log_with_end_of_list(_structured_log_instance, _level, _component, __VA_ARGS__, end_of_list())
+   _mongoc_structured_log_rescan(_mongoc_structured_log_with_end_of_list(        \
+      _structured_log_instance, _level, _component, __VA_ARGS__, end_of_list()))
+
+// Forces a rescan after `__VA_ARGS__` is substituted, so that the traditional
+// MSVC preprocessor splits the forwarded arguments at their commas.
+#define _mongoc_structured_log_rescan(...) __VA_ARGS__
 
 #define _mongoc_structured_log_with_end_of_list(_structured_log_instance, _level, _component, _message, ...) \
    do {                                                                                                      \

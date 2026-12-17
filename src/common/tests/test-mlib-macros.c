@@ -294,7 +294,9 @@ SUPER_SIMPLE_STATIC_ASSERT(recursive_mutual, EVAL_PRED(is42(EVAL_VAL(neg(neg(int
 // last recursive call still passes an (empty) argument for `...`.
 #define REC_SUM MLIB_RECURSIVE(recSum)
 #define recSum_root(...) MLIB_RECURSOR(recSum, __VA_ARGS__)
-#define recSum_impl(F, First, ...) +F(First) MLIB_IF_NOT_EMPTY(__VA_ARGS__)(REC_SUM(F, __VA_ARGS__))
+// The callback result is parenthesized because the traditional MSVC preprocessor
+// glues adjacent `+` tokens from separate expansions into `++`.
+#define recSum_impl(F, First, ...) +(F(First))MLIB_IF_NOT_EMPTY(__VA_ARGS__)(REC_SUM(F, __VA_ARGS__))
 #define TWICE(N) (2 * N)
 SUPER_SIMPLE_STATIC_ASSERT(recursive_generic, REC_SUM(TWICE, 1, 2, 3, ) == 12);
 // A use of REC_SUM inside a callback that REC_SUM invokes:
