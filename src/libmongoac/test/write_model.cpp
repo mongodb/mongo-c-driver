@@ -59,9 +59,9 @@ TEST_CASE("clone", "[mongoac][write_model]") {
                     {"db"_sv, "coll"_sv}, REQUIRE_MONGOAC_BSON_TMP(R"({"x": 1})"_bson), nullptr)),
                 &mongoac_write_model_destroy),
         });
-        auto const idx = GENERATE_REF(range<std::size_t>(0u, models.size()));
-        auto const& model = models[idx].get();
-        CAPTURE(idx);
+        auto const index = GENERATE_REF(range<std::size_t>(0u, models.size()));
+        auto const& model = models[index].get();
+        CAPTURE(index);
 
         auto const clone_owner = make_unique(mongoac_write_model_clone(model), &mongoac_write_model_destroy);
         auto const clone = clone_owner.get();

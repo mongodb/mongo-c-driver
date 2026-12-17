@@ -135,20 +135,20 @@ macro_rules! safe_write_models_move_with_error {
         let models: &[*mut WriteModelT] = unsafe { std::slice::from_raw_parts(models, count) };
         let mut ret = Vec::<WriteModel>::with_capacity(count);
 
-        let mut null_idx = None;
-        for (idx, &ptr) in models.iter().enumerate() {
+        let mut null_index = None;
+        for (index, &ptr) in models.iter().enumerate() {
             if ptr.is_null() {
                 // Must complete ownership transfer of all not-null elements before any further errors.
-                null_idx.get_or_insert(idx);
+                null_index.get_or_insert(index);
             } else {
                 // SAFETY: macro preconditions + `ptr.is_null()` check above.
                 ret.push(unsafe { *Box::from_raw(ptr) }.into());
             }
         }
-        if let Some(idx) = null_idx {
+        if let Some(index) = null_index {
             invalid_argument(
                 $error,
-                format!("models array element at index {idx}: must not be null"),
+                format!("models array element at index {index}: must not be null"),
             );
             return Default::default();
         }
