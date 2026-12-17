@@ -140,6 +140,8 @@ fn configure(name: &str, config: &mut cbindgen::Config) {
             "bulk_write_options" => &[],
             "bulk_write_result" => &["stdint.h"],
             "client" => &[
+                "mongoac/bulk_write_options-fwd.h",
+                "mongoac/bulk_write_result-fwd.h",
                 "mongoac/client_options-fwd.h",
                 "mongoac/client_session-fwd.h",
                 "mongoac/database_options-fwd.h",
@@ -152,6 +154,7 @@ fn configure(name: &str, config: &mut cbindgen::Config) {
                 "mongoac/runtime-fwd.h",
                 "mongoac/session_options-fwd.h",
                 "mongoac/string.h",
+                "mongoac/write_model-fwd.h",
                 "stdint.h",
             ],
             "client_options" => &[],
