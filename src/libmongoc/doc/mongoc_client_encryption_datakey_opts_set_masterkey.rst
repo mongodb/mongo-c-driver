@@ -44,7 +44,8 @@ The format of ``masterkey`` for the KMS provider type ``azure`` is as follows:
    {
       keyVaultEndpoint: String, /* Host with optional port. Example: "example.vault.azure.net". */
       keyName: String,
-      keyVersion: Optional<String> /* A specific version of the named key, defaults to using the key's primary version. */
+      keyVersion: Optional<String>, /* A specific version of the named key, defaults to using the key's primary version. */
+      keyWrapAlgorithm: Optional<String> /* The Azure Key Vault algorithm used to wrap the data key. Defaults to "RSA-OAEP-256". Example: "A256KW". */
    }
 
 The format of ``masterkey`` for the KMS provider type ``gcp`` is as follows:
