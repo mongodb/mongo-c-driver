@@ -30,7 +30,7 @@ Executes the provided list of write operations via `Client::bulk_write() <https:
 
    This function unconditionally takes ownership of all non-null elements in ``models`` regardless of any errors which may occur.
 
-.. warning::
+.. danger::
 
    Accessing not-null elements in ``models`` after they are passed to this function is undefined behavior!
 
