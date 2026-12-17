@@ -155,7 +155,7 @@ mlib_seconds_count(const mlib_duration dur) mlib_noexcept
 // Two arguments, the second arg is a unit suffix:
 #define _mlib_duration_argc_2(Count, Unit) mlib_duration_with_unit(Count, Unit)
 // Three arguments, an infix operation:
-#define _mlib_duration_argc_3(Duration, Operator, Operand) _mlibDurationInfixOperator_##Operator(Duration, Operand)
+#define _mlib_duration_argc_3(Duration, Operator, Operand) ext_mlib_duration_##Operator(Duration, Operand)
 
 // By-value copy a duration
 static inline mlib_duration
@@ -165,8 +165,7 @@ _mlibDurationCopy(mlib_duration d)
 }
 
 // Duration scalar multiply
-#define _mlibDurationInfixOperator_mul(LHS, Fac) \
-   _mlibDurationMultiply(_mlibDurationArgument(LHS), mlib_upsize_integer(Fac))
+#define ext_mlib_duration_mul(LHS, Fac) _mlibDurationMultiply(_mlibDurationArgument(LHS), mlib_upsize_integer(Fac))
 static inline mlib_duration
 _mlibDurationMultiply(const mlib_duration dur, mlib_upsized_integer fac) mlib_noexcept
 {
@@ -187,8 +186,7 @@ _mlibDurationMultiply(const mlib_duration dur, mlib_upsized_integer fac) mlib_no
 }
 
 // Duration scalar divide
-#define _mlibDurationInfixOperator_div(LHS, Div) \
-   _mlibDurationDivide(_mlibDurationArgument(LHS), mlib_upsize_integer(Div))
+#define ext_mlib_duration_div(LHS, Div) _mlibDurationDivide(_mlibDurationArgument(LHS), mlib_upsize_integer(Div))
 static inline mlib_duration
 _mlibDurationDivide(mlib_duration a, mlib_upsized_integer div) mlib_noexcept
 {
@@ -208,8 +206,7 @@ _mlibDurationDivide(mlib_duration a, mlib_upsized_integer div) mlib_noexcept
 }
 
 // Duration addition
-#define _mlibDurationInfixOperator_plus(LHS, RHS) \
-   _mlibDurationAdd(_mlibDurationArgument(LHS), _mlibDurationArgument(RHS))
+#define ext_mlib_duration_plus(LHS, RHS) _mlibDurationAdd(_mlibDurationArgument(LHS), _mlibDurationArgument(RHS))
 static inline mlib_duration
 _mlibDurationAdd(const mlib_duration a, const mlib_duration b) mlib_noexcept
 {
@@ -225,8 +222,7 @@ _mlibDurationAdd(const mlib_duration a, const mlib_duration b) mlib_noexcept
 }
 
 // Duration subtraction
-#define _mlibDurationInfixOperator_minus(LHS, RHS) \
-   _mlibDurationSubtract(_mlibDurationArgument(LHS), _mlibDurationArgument(RHS))
+#define ext_mlib_duration_minus(LHS, RHS) _mlibDurationSubtract(_mlibDurationArgument(LHS), _mlibDurationArgument(RHS))
 static inline mlib_duration
 _mlibDurationSubtract(const mlib_duration a, const mlib_duration b) mlib_noexcept
 {
@@ -241,7 +237,7 @@ _mlibDurationSubtract(const mlib_duration a, const mlib_duration b) mlib_noexcep
    return ret;
 }
 
-#define _mlibDurationInfixOperator_min(Duration, RHS) \
+#define ext_mlib_duration_min(Duration, RHS) \
    _mlibDurationMinBetween(_mlibDurationArgument(Duration), _mlibDurationArgument(RHS))
 static inline mlib_duration
 _mlibDurationMinBetween(mlib_duration lhs, mlib_duration rhs)
@@ -252,7 +248,7 @@ _mlibDurationMinBetween(mlib_duration lhs, mlib_duration rhs)
    return rhs;
 }
 
-#define _mlibDurationInfixOperator_max(Duration, RHS) \
+#define ext_mlib_duration_max(Duration, RHS) \
    _mlibDurationMaxBetween(_mlibDurationArgument(Duration), _mlibDurationArgument(RHS))
 static inline mlib_duration
 _mlibDurationMaxBetween(mlib_duration lhs, mlib_duration rhs)
