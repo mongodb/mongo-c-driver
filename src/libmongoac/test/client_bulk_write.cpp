@@ -132,7 +132,7 @@ TEST_CASE("bulk_write", "[mongoac][client]") {
         CHECK(result == nullptr);
         CHECK_MONGOAC_ERROR_INVALID_ARGUMENT(error);
         CHECK_MONGOAC_ERROR_MESSAGE_CONTAINS(
-            error, "models element at index " + std::to_string(idx) + ": must not be null");
+            error, "models array element at index " + std::to_string(idx) + ": must not be null");
     }
 
     SECTION("basic") {

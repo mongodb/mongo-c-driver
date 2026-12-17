@@ -1004,11 +1004,11 @@ impl<T: AsSafeRef> AsSafeRefsError<T> {
         match self {
             Self::Null => format!("{param}: must not be null"),
             Self::NullElement { index } => {
-                format!("{param} element at index {index}: must not be null")
+                format!("{param} array element at index {index}: must not be null")
             }
             Self::InvalidElement { index, error } => {
                 format!(
-                    "{param} element at index {index}: invalid {}: {error}",
+                    "{param} array element at index {index}: invalid {}: {error}",
                     T::TYPE_NAME
                 )
             }
