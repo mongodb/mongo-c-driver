@@ -56,11 +56,9 @@ using mongoac::test::to_mongoac;
 #define SKIP_IF_BULK_WRITE_NOT_SUPPORTED()                                     \
     [&client = client, &error = error] {                                       \
         auto const version = mongoac::test::get_server_version(client, error); \
-        auto const ret = version && version->major < 8;                        \
-        if (ret) {                                                             \
+        if (version && version->major < 8) {                                   \
             SKIP("'bulkWrite' command requires MongoDB 8.0 or newer");         \
         }                                                                      \
-        return ret;                                                            \
     }()
 
 TEST_CASE("bulk_write", "[mongoac][client]") {
