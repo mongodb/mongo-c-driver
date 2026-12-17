@@ -121,9 +121,9 @@ TEST_CASE("bulk_write", "[mongoac][client]") {
             REQUIRE_MAKE_UNIQUE(mongoac_write_model_from_insert_one(insert_one.get()), &mongoac_write_model_destroy);
         auto models = to_array<mongoac_write_model_t const*>({model.get(), model.get(), model.get()});
 
-        auto const idx = GENERATE_REF(range<std::size_t>(0u, models.size()));
-        CAPTURE(idx);
-        models[idx] = nullptr;
+        auto const index = GENERATE_REF(range<std::size_t>(0u, models.size()));
+        CAPTURE(index);
+        models[index] = nullptr;
 
         auto const result = make_unique(
             mongoac_client_bulk_write(client.get(), nullptr, models.data(), models.size(), nullptr, error),
@@ -132,7 +132,7 @@ TEST_CASE("bulk_write", "[mongoac][client]") {
         CHECK(result == nullptr);
         CHECK_MONGOAC_ERROR_INVALID_ARGUMENT(error);
         CHECK_MONGOAC_ERROR_MESSAGE_CONTAINS(
-            error, "models array element at index " + std::to_string(idx) + ": must not be null");
+            error, "models array element at index " + std::to_string(index) + ": must not be null");
     }
 
     SECTION("basic") {
@@ -319,9 +319,9 @@ TEST_CASE("bulk_write_async", "[mongoac][client]") {
             REQUIRE_MAKE_UNIQUE(mongoac_write_model_from_insert_one(insert_one.get()), &mongoac_write_model_destroy);
         auto models = to_array<mongoac_write_model_t const*>({model.get(), model.get(), model.get()});
 
-        auto const idx = GENERATE_REF(range<std::size_t>(0u, models.size()));
-        CAPTURE(idx);
-        models[idx] = nullptr;
+        auto const index = GENERATE_REF(range<std::size_t>(0u, models.size()));
+        CAPTURE(index);
+        models[index] = nullptr;
 
         auto const future = make_unique(
             mongoac_client_bulk_write_async(client.get(), nullptr, models.data(), models.size(), nullptr),
@@ -522,8 +522,8 @@ TEST_CASE("bulk_write_move", "[mongoac][client]") {
         REQUIRE(client != nullptr);
 
         static constexpr auto models_len = std::size_t{3};
-        auto const idx = GENERATE(range<std::size_t>(0u, models_len));
-        CAPTURE(idx);
+        auto const index = GENERATE(range<std::size_t>(0u, models_len));
+        CAPTURE(index);
 
         auto const result_owner = [&] {
             auto models = to_array({
@@ -536,7 +536,7 @@ TEST_CASE("bulk_write_move", "[mongoac][client]") {
             });
             static_assert(models.size() == models_len);
 
-            mongoac_write_model_destroy(std::exchange(models[idx], nullptr));
+            mongoac_write_model_destroy(std::exchange(models[index], nullptr));
 
             return make_unique(
                 mongoac_client_bulk_write_move(client, nullptr, models.data(), models.size(), nullptr, error),
@@ -546,7 +546,7 @@ TEST_CASE("bulk_write_move", "[mongoac][client]") {
         CHECK(result == nullptr);
         CHECK_MONGOAC_ERROR_INVALID_ARGUMENT(error);
         CHECK_MONGOAC_ERROR_MESSAGE_CONTAINS(
-            error, "models array element at index " + std::to_string(idx) + ": must not be null");
+            error, "models array element at index " + std::to_string(index) + ": must not be null");
     }
 
     SECTION("null client") {
@@ -718,8 +718,8 @@ TEST_CASE("bulk_write_move_async", "[mongoac][client]") {
         REQUIRE(client != nullptr);
 
         static constexpr auto models_len = std::size_t{3};
-        auto const idx = GENERATE(range<std::size_t>(0u, models_len));
-        CAPTURE(idx);
+        auto const index = GENERATE(range<std::size_t>(0u, models_len));
+        CAPTURE(index);
 
         auto const future = [&] {
             auto models = to_array({
@@ -732,7 +732,7 @@ TEST_CASE("bulk_write_move_async", "[mongoac][client]") {
             });
             static_assert(models.size() == models_len);
 
-            mongoac_write_model_destroy(std::exchange(models[idx], nullptr));
+            mongoac_write_model_destroy(std::exchange(models[index], nullptr));
 
             return make_unique(
                 mongoac_client_bulk_write_move_async(client, nullptr, models.data(), models.size(), nullptr),

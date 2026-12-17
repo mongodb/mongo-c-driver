@@ -420,8 +420,8 @@ TEST_CASE("append_metadata", "[mongoac][client]") {
     }
 
     SECTION("invalid field") {
-        auto const idx = GENERATE(0u, 1u, 2u);
-        CAPTURE(idx);
+        auto const index = GENERATE(0u, 1u, 2u);
+        CAPTURE(index);
 
         SECTION("invalid UTF-8") {
             auto const msgs = mongoac::test::to_array({
@@ -429,16 +429,16 @@ TEST_CASE("append_metadata", "[mongoac][client]") {
                 "driver_info.version: invalid UTF-8",
                 "driver_info.platform: invalid UTF-8",
             });
-            auto const expected_msg = msgs[idx];
+            auto const expected_msg = msgs[index];
 
-            fields[idx] = "\xff"_sv;
+            fields[index] = "\xff"_sv;
             mongoac_client_append_metadata(client, {name, version, platform}, error);
             CHECK_MONGOAC_ERROR_INVALID_ARGUMENT(error);
             CHECK_MONGOAC_ERROR_MESSAGE_CONTAINS(error, expected_msg);
         }
 
         SECTION("reserved") {
-            fields[idx] = "invalid|input"_sv;
+            fields[index] = "invalid|input"_sv;
             mongoac_client_append_metadata(client, {name, version, platform}, error);
             CHECK_MONGOAC_ERROR_CATEGORY(error, MONGOAC_ERROR_CATEGORY_RUST);
             CHECK_MONGOAC_ERROR_MESSAGE_CONTAINS(error, "client metadata must not contain '|'");
