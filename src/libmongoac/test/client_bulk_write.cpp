@@ -53,6 +53,14 @@ using mongoac::test::from_mongoac;
 using mongoac::test::to_array;
 using mongoac::test::to_mongoac;
 
+#define SKIP_IF_BULK_WRITE_NOT_SUPPORTED()                                     \
+    [&client = client, &error = error] {                                       \
+        auto const version = mongoac::test::get_server_version(client, error); \
+        if (version && version->major < 8) {                                   \
+            SKIP("'bulkWrite' command requires MongoDB 8.0 or newer");         \
+        }                                                                      \
+    }()
+
 TEST_CASE("bulk_write", "[mongoac][client]") {
     auto const error_owner = REQUIRE_MAKE_UNIQUE(mongoac_error_new(), &mongoac_error_destroy);
     auto const error = error_owner.get();
@@ -142,6 +150,8 @@ TEST_CASE("bulk_write", "[mongoac][client]") {
         REQUIRE_MONGOAC_ERROR_OK(error);
         REQUIRE(client_owner);
 
+        SKIP_IF_BULK_WRITE_NOT_SUPPORTED();
+
         mongoac_database_drop(
             REQUIRE_MAKE_UNIQUE(mongoac_client_get_database(client, ns.db, nullptr), &mongoac_database_destroy).get(),
             nullptr,
@@ -188,6 +198,8 @@ TEST_CASE("bulk_write", "[mongoac][client]") {
         auto const client = client_owner.get();
         REQUIRE_MONGOAC_ERROR_OK(error);
         REQUIRE(client_owner);
+
+        SKIP_IF_BULK_WRITE_NOT_SUPPORTED();
 
         auto const db_owner =
             REQUIRE_MAKE_UNIQUE(mongoac_client_get_database(client, ns.db, nullptr), &mongoac_database_destroy);
@@ -337,6 +349,8 @@ TEST_CASE("bulk_write_async", "[mongoac][client]") {
         REQUIRE_MONGOAC_ERROR_OK(error);
         REQUIRE(client != nullptr);
 
+        SKIP_IF_BULK_WRITE_NOT_SUPPORTED();
+
         mongoac_database_drop(
             REQUIRE_MAKE_UNIQUE(
                 mongoac_client_get_database(client_owner.get(), ns.db, nullptr), &mongoac_database_destroy)
@@ -395,6 +409,8 @@ TEST_CASE("bulk_write_async", "[mongoac][client]") {
         auto const client = client_owner.get();
         REQUIRE_MONGOAC_ERROR_OK(error);
         REQUIRE(client != nullptr);
+
+        SKIP_IF_BULK_WRITE_NOT_SUPPORTED();
 
         auto const db_owner =
             REQUIRE_MAKE_UNIQUE(mongoac_client_get_database(client, ns.db, nullptr), &mongoac_database_destroy);
@@ -569,6 +585,8 @@ TEST_CASE("bulk_write_move", "[mongoac][client]") {
         REQUIRE_MONGOAC_ERROR_OK(error);
         REQUIRE(client != nullptr);
 
+        SKIP_IF_BULK_WRITE_NOT_SUPPORTED();
+
         mongoac_database_drop(
             REQUIRE_MAKE_UNIQUE(mongoac_client_get_database(client, ns.db, nullptr), &mongoac_database_destroy).get(),
             nullptr,
@@ -607,6 +625,8 @@ TEST_CASE("bulk_write_move", "[mongoac][client]") {
         auto const client = client_owner.get();
         REQUIRE_MONGOAC_ERROR_OK(error);
         REQUIRE(client != nullptr);
+
+        SKIP_IF_BULK_WRITE_NOT_SUPPORTED();
 
         auto const db_owner =
             REQUIRE_MAKE_UNIQUE(mongoac_client_get_database(client, ns.db, nullptr), &mongoac_database_destroy);
@@ -759,6 +779,8 @@ TEST_CASE("bulk_write_move_async", "[mongoac][client]") {
         REQUIRE_MONGOAC_ERROR_OK(error);
         REQUIRE(client != nullptr);
 
+        SKIP_IF_BULK_WRITE_NOT_SUPPORTED();
+
         mongoac_database_drop(
             REQUIRE_MAKE_UNIQUE(mongoac_client_get_database(client, ns.db, nullptr), &mongoac_database_destroy).get(),
             nullptr,
@@ -803,6 +825,8 @@ TEST_CASE("bulk_write_move_async", "[mongoac][client]") {
         auto const client = client_owner.get();
         REQUIRE_MONGOAC_ERROR_OK(error);
         REQUIRE(client != nullptr);
+
+        SKIP_IF_BULK_WRITE_NOT_SUPPORTED();
 
         auto const db_owner =
             REQUIRE_MAKE_UNIQUE(mongoac_client_get_database(client, ns.db, nullptr), &mongoac_database_destroy);
