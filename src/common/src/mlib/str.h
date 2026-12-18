@@ -1116,7 +1116,7 @@ mstr_splice(mstr *str, size_t splice_pos, size_t n_delete, mstr_view insert)
    }
    if (new_len < str->len) {
       // Shrinking cannot fail.
-      mlib_check (mstr_resize_for_overwrite(str, new_len));
+      mlib_check(mstr_resize_for_overwrite(str, new_len));
       mut = str->data + splice_pos;
    }
    // Insert the new data if the insertion string is non-empty
