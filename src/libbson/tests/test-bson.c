@@ -2489,6 +2489,11 @@ test_bson_dsl_build(void)
    ASSERT_BSON_EQUAL(doc, {"h" : 9});
    bson_destroy(&doc);
 
+   // A `null` array element is appended with its array index key
+   bsonBuild(doc, kv("arr", array(int32(1), null, int32(2))));
+   BSON_ASSERT(bson_equal(&doc, TMP_BSON_FROM_JSON({"arr" : [ 1, null, 2 ]})));
+   bson_destroy(&doc);
+
    // Conditional insert
    bsonBuild(doc, if (0, then(kv("never", null)), else(kv("truth", int32(1)))));
    ASSERT_BSON_EQUAL(doc, {"truth" : 1});

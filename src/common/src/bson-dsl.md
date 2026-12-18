@@ -876,8 +876,9 @@ bsonParse(
 
 If you misspell the name of any DSL subcommand, or use one in an incorrect
 location, you will receive a string of errors from your compiler. (If you are
-using GCC, this will include a length expansion backtrace for `MLIB_EVAL`
-and `_mlibMapMacro_`, which you can mostly scroll over and ignore).
+using GCC, this will include a lengthy expansion backtrace through the
+`_mlibRec` macros of `mlib/pp/recurse.h` and through `MLIB_MAP_MACRO`, which you
+can mostly scroll over and ignore).
 
 However, all errors should be ignored *except* for the first one, which will
 often indicate the invocation of an unknown/implicitly-declared function. The
@@ -897,8 +898,8 @@ bsonBuildAppend(
 results in the following error from GCC:
 
 ```
-error: implicit declaration of function ‘_bsonValueOperation_o64’;
-  did you mean ‘_bsonValueOperation_int64’? [-Werror=implicit-function-declaration]
+error: implicit declaration of function ‘ext_bsonValueOperation_o64’;
+  did you mean ‘ext_bsonValueOperation_int64’? [-Werror=implicit-function-declaration]
 ```
 
 This error message includes a helpful hint as to the spelling error and likely
@@ -1034,7 +1035,3 @@ by a single `AGAIN(f)`.
 
 There are additional tricks required to make `EVAL`, `MAP`, and token pasting
 play nice, but those details are not necessary here.
-
-The DSL uses `MLIB_EVAL` from `mlib/pp/basic.h` to drive these expansions,
-including nested maps. Its expansion budget depends on the preprocessor:
-traditional MSVC needs more rescans than GCC, Clang, or conforming MSVC.

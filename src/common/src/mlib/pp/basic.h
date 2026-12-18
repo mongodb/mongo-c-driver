@@ -115,36 +115,6 @@
 #define _mlibStr(...) "" #__VA_ARGS__
 
 /**
- * @brief Repeatedly rescan the argument list to complete deferred macro calls
- *
- * This is useful in the case that macro expansion causes additional macro forms
- * to appear, which will need their own macro expansions.
- *
- * Each level has its own macro name so that an enclosing expansion does not
- * suppress a later level as recursive self-expansion. Traditional MSVC needs
- * more rescans than conforming preprocessors; keep its larger expansion tree
- * out of GNU/Clang builds, where it adds preprocessing cost and long backtraces.
- *
- * The expansion trees have 4096 and 64 leaves, respectively. These are not
- * portable recursion-depth guarantees: argument prescanning differs between
- * preprocessors. Both must complete full-length and nested MLIB_MAP_MACRO calls.
- */
-#if defined(_MSC_VER) && !defined(__clang__) && (!defined(_MSVC_TRADITIONAL) || _MSVC_TRADITIONAL)
-#define MLIB_EVAL(...) _mlibEval4096(__VA_ARGS__)
-#else
-#define MLIB_EVAL(...) _mlibEval64(__VA_ARGS__)
-#endif
-#define _mlibEvalOnce(...) __VA_ARGS__
-#define _mlibEvalFourTimes(...) _mlibEvalOnce(_mlibEvalOnce(_mlibEvalOnce(_mlibEvalOnce(__VA_ARGS__))))
-#define _mlibEvalSixteenTimes(...) \
-   _mlibEvalFourTimes(_mlibEvalFourTimes(_mlibEvalFourTimes(_mlibEvalFourTimes(__VA_ARGS__))))
-#define _mlibEval64(...) \
-   _mlibEvalSixteenTimes(_mlibEvalSixteenTimes(_mlibEvalSixteenTimes(_mlibEvalSixteenTimes(__VA_ARGS__))))
-#define _mlibEval256(...) _mlibEval64(_mlibEval64(_mlibEval64(_mlibEval64(__VA_ARGS__))))
-#define _mlibEval1024(...) _mlibEval256(_mlibEval256(_mlibEval256(_mlibEval256(__VA_ARGS__))))
-#define _mlibEval4096(...) _mlibEval1024(_mlibEval1024(_mlibEval1024(_mlibEval1024(__VA_ARGS__))))
-
-/**
  * @brief Pass a function-like macro name, inhibiting its expansion until the
  * next pass:
  *
@@ -158,7 +128,7 @@
               * Place a separator between the function macro name and whatever comes next         \
               * in the file. Presumably, the next token will be the parens to invoke "MacroName", \
               * but this separator inhibits its expansion unless something else comes             \
-              * along to do another expansion pass (e.g. MLIB_EVAL())                             \
+              * along to do another expansion pass                                                \
               */                                                                                  \
       MLIB_NOTHING("[separator]")
 

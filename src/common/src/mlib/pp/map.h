@@ -21,9 +21,9 @@
 #ifndef MLIB_PP_MAP_H_INCLUDED
 #define MLIB_PP_MAP_H_INCLUDED
 
-#include "./basic.h"    // nothing, eval
 #include "./if-else.h"  // if_else
-#include "./is-empty.h" // is_empty, has_comma
+#include "./is-empty.h" // is_empty
+#include "./recurse.h"  // recursive macros
 
 /**
  * @brief Perform a "macro map" expansion.
@@ -56,17 +56,9 @@
  * nothing in between. If you need a comma-separated list (an argument list, an
  * initializer, an enumerator list), `F` must emit the separator itself.
  *
- * @warning `MLIB_MAP_MACRO` **cannot be nested**: it will not expand within the
- * `Action` of another `MLIB_MAP_MACRO`. The outer map is still being expanded,
- * so the inner name is "painted blue" and left alone. This fails *silently*,
- * emitting the literal tokens `MLIB_MAP_MACRO(...)` into the translation unit
- * rather than producing a diagnostic. To nest a map, the inner `Action` must
- * invoke `_mlibMapMacro` instead; the outer `MLIB_EVAL` will then drive both:
- *
- *      // ✗ Bad: expands to literal "MLIB_MAP_MACRO(Inner, a, p, q) ..."
- *      #define OUTER(x, k, n) MLIB_MAP_MACRO(Inner, x, p, q)
- *      // ✓ Good:
- *      #define OUTER(x, k, n) _mlibMapMacro(Inner, x, p, q)
+ * `MLIB_MAP_MACRO` is a recursive macro (see `mlib/pp/recurse.h`), so it may be
+ * used within the `Action` of another `MLIB_MAP_MACRO`, and `F` may itself be a
+ * recursive macro.
  *
  * If `xs` is empty, this expands to nothing — but the empty list must be spelled
  * as an explicit empty argument, with the trailing comma retained:
@@ -79,109 +71,27 @@
  * tokens satisfies that; omitting the argument entirely does not, and GCC/Clang
  * diagnose it under `-pedantic`.
  *
- * `xs` may hold at most **63** items. That ceiling comes from `_mlibPick64th`
- * (see `mlib/pp/basic.h`) by way of `_mlibHasComma`. Exceeding it does not fail
- * cleanly: expect a stray pasting diagnostic from `MLIB_IS_EMPTY` followed by
- * unexpanded garbage in the output.
+ * `xs` may hold at most **63** items, but it is not guaranteed that every
+ * map pass will expand if the map appears within another expansion of this
+ * same map macro.
  */
-#define MLIB_MAP_MACRO(Action, Constant, ...) MLIB_EVAL(_mlibMapMacro(Action, Constant, __VA_ARGS__))
-
+#define MLIB_MAP_MACRO MLIB_RECURSIVE(_mlibMapMacroStart)
+#define _mlibMapMacroStart_root(...) MLIB_RECURSOR(_mlibMapMacroStart, __VA_ARGS__)
 // clang-format off
-/**
- * @brief Like MLIB_MAP_MACRO, but does not force the recursive evaluation of
- * the mapping. Use this within other macro definitions that will already be
- * expanded with MLIB_EVAL
- *
- * This is also the *only* way to nest one map inside another: because it omits
- * the `MLIB_EVAL`, it is not painted blue by an enclosing `MLIB_MAP_MACRO` and
- * so the outer `MLIB_EVAL` is free to expand it. See the warning on
- * `MLIB_MAP_MACRO`.
- */
-#define _mlibMapMacro(Action, Constant, ...) \
-   /*-
-    * If passed no arguments, we want to immediately expand to nothing at all.
-    * Otherwise, go to the first step in the map expansion
-    */ \
+#define _mlibMapMacroStart_impl(Func, Const, ...) \
    MLIB_IF_ELSE(MLIB_IS_EMPTY(__VA_ARGS__)) \
-      (MLIB_NOTHING) \
-      (_mlibMapMacroFirst) \
-   /*-
-    * The MLIB_NOTHING used throughout these macros is a load-bearing trick, and
-    * it is not about argument evaluation order.
-    *
-    * The MLIB_IF_ELSE above expands to a bare macro *name*, and the argument
-    * list below is what that name is meant to consume. Placing MLIB_NOTHING()
-    * between them separates the two, so the preprocessor does not see an
-    * invocation during the current rescan: by the time the MLIB_NOTHING() is
-    * removed, the scan has already moved past the name. The call therefore
-    * happens on a *later* pass, driven by the enclosing MLIB_EVAL.
-    *
-    * That deferral is the whole engine. It is what lets MLIB_EVAL step the
-    * recursion forward one iteration per pass, and it is what keeps a helper
-    * from ever appearing within its own expansion (which the preprocessor would
-    * refuse to expand again — "blue paint" — halting the map partway through).
-    *
-    * MLIB_DEFERRED() in mlib/pp/basic.h does exactly this, but it cannot be used
-    * here: it takes the macro name as an argument, whereas the name we need to
-    * defer is itself produced by expanding MLIB_IF_ELSE.
-    */ \
-   MLIB_NOTHING()(Action, Constant, __VA_ARGS__)
+      (/* Empty args. Expand to nothing */) \
+      /*-
+       * The trailing empty argument means that the call for the last item still
+       * passes an (empty) argument for `...`.
+       */ \
+      (_mlibMapMacro(Func, Const, 0, __VA_ARGS__, ))
 
-#define _mlibMapMacroFirst(Action, Constant, ...) \
-   /*-
-    * We know we have at least one arg, but detect whether we are passed more
-    * than one argument. We want to avoid warnings about missing argument
-    * lists for variadic macros. This protects against that by immediately
-    * short-circuiting to the final expansion if-and-only-if we are passed a
-    * single item to map.
-    */ \
-   MLIB_IF_ELSE(_mlibHasComma(__VA_ARGS__)) \
-      (_mlibMapMacro_A) \
-      (_mlibMapMacro_final) \
-   /*-
-    * Invoke the first expansion helper. Pass a zero to initialize the counter.
-    */ \
-   MLIB_NOTHING() (Action, Constant, 0, __VA_ARGS__)
-
-/*-
- * MAP() will now bounce between two different expansion helpers. Since neither
- * one immediately expands to itself, it allows the EVAL to repeatedly expand
- * each of the below definitions into each other. The two are identical other
- * than their name.
- */
-#define _mlibMapMacro_A(Action, Constant, Counter, Head, ...) \
-   /*-
-    * Do the actual expansion to the user's invocation. Pass the next list
-    * item as the first argument, the user's constant as the second argument,
-    * and the incrementing counter as the third.
-    *
-    * The counter is parenthesized to make it a primary expression, preventing
-    * operator precedence issues if the user attempts to do arithmetic with it.
-    */ \
-   Action(Head, Constant, (Counter)) \
-   /*-
-    * Decide what to do next. If there is more than one argument remaining,
-    * bounce to the other map expansion helper. If there is only one argument
-    * remaining to expand, instead go to the final expansion helper.
-    */ \
-   MLIB_IF_ELSE(_mlibHasComma(__VA_ARGS__)) \
-      (_mlibMapMacro_B) \
-      (_mlibMapMacro_final) \
-   MLIB_NOTHING() (Action, Constant, Counter + 1, __VA_ARGS__)
-
-// The other half of the bounce. Identical to _mlibMapMacro_A above, including
-// the reasoning in its comments, except that it hands back to _mlibMapMacro_A.
-// Keep the two in sync.
-#define _mlibMapMacro_B(Action, Constant, Counter, Head, ...) \
-   Action(Head, Constant, (Counter)) \
-   MLIB_IF_ELSE(_mlibHasComma(__VA_ARGS__)) \
-      (_mlibMapMacro_A) \
-      (_mlibMapMacro_final) \
-   MLIB_NOTHING() (Action, Constant, Counter + 1, __VA_ARGS__)
-
-#define _mlibMapMacro_final(Action, Constant, Counter, Final) \
-   Action(Final, Constant, (Counter))
-
+#define _mlibMapMacro MLIB_RECURSIVE(_x_mlibMapMacro)
+#define _x_mlibMapMacro_root(...) MLIB_RECURSOR(_x_mlibMapMacro, __VA_ARGS__)
+#define _x_mlibMapMacro_impl(Func, Const, Counter, X, ...) \
+   Func(X, Const, (Counter)) \
+   MLIB_IF_ELSE(MLIB_IS_EMPTY(__VA_ARGS__))()(_mlibMapMacro(Func, Const, Counter + 1, __VA_ARGS__))
 // clang-format on
 
 #endif // MLIB_PP_MAP_H_INCLUDED
