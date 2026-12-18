@@ -224,9 +224,10 @@ SUPER_SIMPLE_STATIC_ASSERT(map_nested_single, MLIB_MAP_MACRO(OUTER_MAP_ONE, ~, 3
 SUPER_SIMPLE_STATIC_ASSERT(map_max_count, MLIB_MAP_MACRO(SUM, ~, MAP_MAX_ITEMS) == 63);
 SUPER_SIMPLE_STATIC_ASSERT(map_max_counter, MLIB_MAP_MACRO(COUNTER, ~, MAP_MAX_ITEMS) == 1953);
 
-// Each list element is one level of recursion, and a nested map shares the
-// recursion limit with the map that encloses it. Within a two-element outer
-// map, an inner map can have up to 60 elements.
+// A nested map continues the recursion budget of the map that encloses it
+// rather than starting a new one: `n` outer and `m` inner items fit if
+// `n + m + 2 <= 64`. Within a two-element outer map, an inner map can have up
+// to 60 elements.
 #define MAP_NESTED_MAX_ITEMS                                                                                         \
    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, \
       1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1
@@ -271,8 +272,9 @@ SUPER_SIMPLE_STATIC_ASSERT(recursive_body_map, EVAL_PRED(not(any(is42(1), not(an
 // ...and MLIB_MAP_MACRO actions may begin new top-level uses:
 SUPER_SIMPLE_STATIC_ASSERT(recursive_in_map, 0 MLIB_MAP_MACRO(ANY_PRED, ~, is42(1), not(is42(2))));
 
-// Nesting is supported up to a fixed limit, currently 63 levels. An odd number
-// of `not` levels negates the result:
+// Nesting is limited by the recursion budget, currently 64 steps: here, 63
+// `not` levels and the `is42` they wrap. An odd number of `not` levels negates
+// the result:
 #define NOT_9(X) not(not(not(not(not(not(not(not(not(X)))))))))
 SUPER_SIMPLE_STATIC_ASSERT(recursive_max_depth, !EVAL_PRED(NOT_9(NOT_9(NOT_9(NOT_9(NOT_9(NOT_9(NOT_9(is42(42))))))))));
 

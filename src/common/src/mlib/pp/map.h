@@ -71,9 +71,9 @@
  * tokens satisfies that; omitting the argument entirely does not, and GCC/Clang
  * diagnose it under `-pedantic`.
  *
- * `xs` may hold at most **63** items. Each item is one level of recursion, and a
- * map nested within another recursive macro shares the recursion limit with it,
- * so a nested map may hold fewer items.
+ * `xs` may hold at most **63** items, but it is not guaranteed that every
+ * map pass will expand if the map appears within another expansion of this
+ * same map macro.
  */
 #define MLIB_MAP_MACRO MLIB_RECURSIVE(_mlibMapMacroStart)
 #define _mlibMapMacroStart_root(...) MLIB_RECURSOR(_mlibMapMacroStart, __VA_ARGS__)

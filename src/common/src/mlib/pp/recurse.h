@@ -172,7 +172,8 @@
  * @internal
  * Top-level alternating-window rescan driver invoked inside
  * `_mlibRecRootExpansionWindow` by `_mlibRecRootLaunch` to step pending recursive calls
- * through alternating `B` and `A` windows up to the fixed recursion depth.
+ * through alternating `B` and `A` windows, up to the recursion budget described at
+ * `MLIB_RECURSIVE`.
  */
 // clang-format off
 #define _mlibRecEvalChain(...) \
@@ -193,8 +194,8 @@
 // The traditional MSVC preprocessor does not pick up `(args)` that follow a
 // replacement list, so a recursion step needs more than one window pass before
 // `Stem_impl` is invoked (measured: between two and three, depending on the
-// shape of the body). Run three copies of the pipeline so the nesting limit of
-// 63 levels still holds.
+// shape of the body). Run three copies of the pipeline so the 64-step recursion
+// budget still holds.
 #define _mlibRecEval(...) _mlibRecEvalChain(_mlibRecEvalChain(_mlibRecEvalChain(__VA_ARGS__)))
 #else
 #define _mlibRecEval(...) _mlibRecEvalChain(__VA_ARGS__)
@@ -360,7 +361,7 @@
  *
  * The macro's implementation may invoke `foo` itself or any other macro defined
  * with `MLIB_RECURSIVE` (including mutually recursive ones), and nested invocations
- * are expanded up to a fixed nesting limit set by this header.
+ * are expanded within a fixed recursion budget (see below).
  *
  * Define a recursive macro `foo` with three companion definitions sharing an
  * identifier prefix `SOME_PREFIX`:
@@ -385,6 +386,23 @@
  *   macro-expanded before `SOME_PREFIX_impl` is invoked, so `#` and `##`
  *   applied to parameters inside `SOME_PREFIX_impl` operate on already-expanded
  *   arguments rather than raw call-site tokens.
+ *
+ * Recursion budget:
+ *
+ * A top-level use of a recursive macro expands in a fixed number of steps.
+ * Each `_impl` expansion takes one step, and calls that a body makes run in a
+ * later step than the body itself. Calls that are pending at the same time,
+ * such as several recursive calls made by one body, share their step. The
+ * budget therefore limits the longest chain of `_impl` expansions in which each
+ * is called from the body of the one before it, counting the outermost call,
+ * rather than the total number of calls. That chain may be at most 64 steps.
+ * Recursive uses inside the body of another recursive macro do not start a new
+ * budget: they extend the chain of the outermost use.
+ *
+ * Exceeding the budget leaves unexpanded internal tokens (such as
+ * `_mlibRecDeferImplementationUntilWindow_check_B`) in the output, which
+ * usually causes compile errors at the use site. The exact number of steps is
+ * an implementation detail; uses should stay well below it.
  *
  * Callbacks and limitations:
  *
