@@ -12,15 +12,16 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-use rayon::prelude::*;
-
 use std::path::{Path, PathBuf};
+
+use rayon::prelude::*;
 
 // Keep synchronized with `skip_crate_headers` in src/libmongoac/CMakeLists.txt.
 const SKIP_CRATE_HEADERS: &[&str] = &["lib", "mod", "version"];
 
 // Keep synchronized with `skip_forward_headers` in src/libmongoac/CMakeLists.txt.
-const SKIP_FORWARD_HEADERS: &[&str] = &["bson", "string"];
+const SKIP_FORWARD_HEADERS: &[&str] =
+    &["bson", "cursor_type", "driver_info", "namespace", "string"];
 
 // Prelude shared by all generated headers.
 fn generate_header() -> String {
@@ -47,25 +48,78 @@ fn generate_header() -> String {
 // Rename structs from `ExampleT` to `mongoac_example_t`.
 fn rename_structs() -> std::collections::HashMap<String, String> {
     let pairs: &[(&str, &str)] = &[
+        ("AggregateOptionsT", "mongoac_aggregate_options_t"),
+        ("BsonArrayT", "mongoac_bson_array_t"),
         ("BsonT", "mongoac_bson_t"),
+        ("BsonViewArrayT", "mongoac_bson_view_array_t"),
         ("BsonViewT", "mongoac_bson_view_t"),
+        ("BulkWriteOptionsT", "mongoac_bulk_write_options_t"),
+        ("BulkWriteResultT", "mongoac_bulk_write_result_t"),
+        ("ClientOptionsT", "mongoac_client_options_t"),
         ("ClientSessionT", "mongoac_client_session_t"),
         ("ClientT", "mongoac_client_t"),
+        ("ClusterTimeT", "mongoac_cluster_time_t"),
         ("CollectionOptionsT", "mongoac_collection_options_t"),
         ("CollectionT", "mongoac_collection_t"),
+        ("CountOptionsT", "mongoac_count_options_t"),
+        (
+            "CreateCollectionOptionsT",
+            "mongoac_create_collection_options_t",
+        ),
+        ("CursorT", "mongoac_cursor_t"),
         ("DatabaseOptionsT", "mongoac_database_options_t"),
         ("DatabaseT", "mongoac_database_t"),
+        ("DeleteManyModelT", "mongoac_delete_many_model_t"),
+        ("DeleteOneModelT", "mongoac_delete_one_model_t"),
+        ("DeleteOptionsT", "mongoac_delete_options_t"),
+        ("DeleteResultT", "mongoac_delete_result_t"),
+        ("DistinctOptionsT", "mongoac_distinct_options_t"),
+        ("DriverInfoT", "mongoac_driver_info_t"),
         (
             "DropCollectionOptionsT",
             "mongoac_drop_collection_options_t",
         ),
         ("DropDatabaseOptionsT", "mongoac_drop_database_options_t"),
         ("ErrorT", "mongoac_error_t"),
+        (
+            "EstimatedDocumentCountOptionsT",
+            "mongoac_estimated_document_count_options_t",
+        ),
+        ("FindOneOptionsT", "mongoac_find_one_options_t"),
+        ("FindOptionsT", "mongoac_find_options_t"),
         ("FutureT", "mongoac_future_t"),
+        ("InsertManyOptionsT", "mongoac_insert_many_options_t"),
+        ("InsertManyResultT", "mongoac_insert_many_result_t"),
+        ("InsertOneModelT", "mongoac_insert_one_model_t"),
+        ("InsertOneOptionsT", "mongoac_insert_one_options_t"),
+        ("InsertOneResultT", "mongoac_insert_one_result_t"),
+        (
+            "ListCollectionsOptionsT",
+            "mongoac_list_collections_options_t",
+        ),
+        ("ListDatabasesOptionsT", "mongoac_list_databases_options_t"),
+        ("NamespaceT", "mongoac_namespace_t"),
+        ("NamespaceViewT", "mongoac_namespace_view_t"),
+        ("ReadPreferenceT", "mongoac_read_preference_t"),
+        ("ReplaceOneModelT", "mongoac_replace_one_model_t"),
+        ("ReplaceOptionsT", "mongoac_replace_options_t"),
         ("RunCommandOptionsT", "mongoac_run_command_options_t"),
+        (
+            "RunCursorCommandOptionsT",
+            "mongoac_run_cursor_command_options_t",
+        ),
         ("RuntimeT", "mongoac_runtime_t"),
+        ("SessionOptionsT", "mongoac_session_options_t"),
+        ("StringArrayT", "mongoac_string_array_t"),
         ("StringT", "mongoac_string_t"),
+        ("StringViewArrayT", "mongoac_string_view_array_t"),
         ("StringViewT", "mongoac_string_view_t"),
+        ("TransactionOptionsT", "mongoac_transaction_options_t"),
+        ("UpdateManyModelT", "mongoac_update_many_model_t"),
+        ("UpdateOneModelT", "mongoac_update_one_model_t"),
+        ("UpdateOptionsT", "mongoac_update_options_t"),
+        ("UpdateResultT", "mongoac_update_result_t"),
+        ("WriteModelT", "mongoac_write_model_t"),
     ];
 
     pairs
@@ -75,61 +129,177 @@ fn rename_structs() -> std::collections::HashMap<String, String> {
 }
 
 // Module-specific configuration options.
+#[allow(clippy::too_many_lines)]
 fn configure(name: &str, config: &mut cbindgen::Config) {
     // Include directives required by each crate header.
     {
         #[allow(clippy::match_same_arms)]
         let headers: &[&str] = match name {
+            "aggregate_options" => &[],
             "bson" => &["stdint.h"],
-            "client_session" => &[],
-            "collection_options" => &[],
-            "collection" => &[
-                "mongoac/client_session-fwd.h",
-                "mongoac/client-fwd.h",
-                "mongoac/drop_collection_options-fwd.h",
-                "mongoac/error-fwd.h",
-                "mongoac/future-fwd.h",
-                "mongoac/runtime-fwd.h",
-                "mongoac/string.h",
-                "stdint.h",
-            ],
+            "bulk_write_options" => &[],
+            "bulk_write_result" => &["stdint.h"],
             "client" => &[
+                "mongoac/bulk_write_options-fwd.h",
+                "mongoac/bulk_write_result-fwd.h",
+                "mongoac/client_options-fwd.h",
+                "mongoac/client_session-fwd.h",
                 "mongoac/database_options-fwd.h",
                 "mongoac/database-fwd.h",
+                "mongoac/driver_info.h",
+                "mongoac/error-fwd.h",
+                "mongoac/future-fwd.h",
+                "mongoac/list_collections_options-fwd.h",
+                "mongoac/list_databases_options-fwd.h",
+                "mongoac/runtime-fwd.h",
+                "mongoac/session_options-fwd.h",
+                "mongoac/string.h",
+                "mongoac/write_model-fwd.h",
+                "stdint.h",
+            ],
+            "client_options" => &[],
+            "client_session" => &[
+                "mongoac/bson.h",
+                "mongoac/client-fwd.h",
+                "mongoac/cluster_time-fwd.h",
                 "mongoac/error-fwd.h",
                 "mongoac/future-fwd.h",
                 "mongoac/runtime-fwd.h",
-                "mongoac/string.h",
+                "mongoac/transaction_options-fwd.h",
                 "stdint.h",
             ],
-            "database_options" => &[],
+            "cluster_time" => &["stdint.h"],
+            "collection" => &[
+                "mongoac/aggregate_options-fwd.h",
+                "mongoac/bson.h",
+                "mongoac/client_session-fwd.h",
+                "mongoac/client-fwd.h",
+                "mongoac/count_options-fwd.h",
+                "mongoac/cursor-fwd.h",
+                "mongoac/delete_options-fwd.h",
+                "mongoac/delete_result-fwd.h",
+                "mongoac/distinct_options-fwd.h",
+                "mongoac/drop_collection_options-fwd.h",
+                "mongoac/error-fwd.h",
+                "mongoac/estimated_document_count_options-fwd.h",
+                "mongoac/find_one_options-fwd.h",
+                "mongoac/find_options-fwd.h",
+                "mongoac/future-fwd.h",
+                "mongoac/insert_many_options-fwd.h",
+                "mongoac/insert_many_result-fwd.h",
+                "mongoac/insert_one_options-fwd.h",
+                "mongoac/insert_one_result-fwd.h",
+                "mongoac/replace_options-fwd.h",
+                "mongoac/runtime-fwd.h",
+                "mongoac/string.h",
+                "mongoac/update_options-fwd.h",
+                "mongoac/update_result-fwd.h",
+                "stdint.h",
+            ],
+            "collection_options" => &[],
+            "count_options" => &[],
+            "create_collection_options" => &[],
+            "cursor" => &[
+                "mongoac/bson.h",
+                "mongoac/error-fwd.h",
+                "mongoac/future-fwd.h",
+            ],
+            "cursor_type" => &["stdint.h"],
             "database" => &[
+                "mongoac/aggregate_options-fwd.h",
                 "mongoac/bson.h",
                 "mongoac/client_session-fwd.h",
                 "mongoac/client-fwd.h",
                 "mongoac/collection_options-fwd.h",
                 "mongoac/collection-fwd.h",
+                "mongoac/create_collection_options-fwd.h",
+                "mongoac/cursor-fwd.h",
                 "mongoac/drop_database_options-fwd.h",
                 "mongoac/error-fwd.h",
                 "mongoac/future-fwd.h",
+                "mongoac/list_collections_options-fwd.h",
                 "mongoac/run_command_options-fwd.h",
+                "mongoac/run_cursor_command_options-fwd.h",
                 "mongoac/runtime-fwd.h",
                 "mongoac/string.h",
                 "stdint.h",
             ],
+            "database_options" => &[],
+            "delete_many_model" => &[],
+            "delete_one_model" => &[],
+            "delete_options" => &[],
+            "delete_result" => &["mongoac/error-fwd.h", "stdint.h"],
+            "distinct_options" => &[],
+            "driver_info" => &["mongoac/string.h"],
             "drop_collection_options" => &[],
             "drop_database_options" => &[],
             "error" => &["mongoac/string.h", "stdint.h"],
+            "estimated_document_count_options" => &[],
+            "find_one_options" => &[],
+            "find_options" => &[],
             "future" => &[
                 "mongoac/bson.h",
+                "mongoac/bulk_write_result-fwd.h",
+                "mongoac/client_session-fwd.h",
+                "mongoac/client-fwd.h",
+                "mongoac/cursor-fwd.h",
+                "mongoac/delete_result-fwd.h",
                 "mongoac/error-fwd.h",
+                "mongoac/insert_many_result-fwd.h",
+                "mongoac/insert_one_result-fwd.h",
                 "mongoac/runtime-fwd.h",
+                "mongoac/string.h",
+                "mongoac/update_result-fwd.h",
                 "stdbool.h",
                 "stdint.h",
             ],
-            "run_command_options" => &[],
+            "insert_many_options" => &[],
+            "insert_many_result" => &["mongoac/bson.h", "mongoac/error-fwd.h", "stdint.h"],
+            "insert_one_model" => &[
+                "mongoac/bson.h",
+                "mongoac/error-fwd.h",
+                "mongoac/namespace.h",
+                "mongoac/string.h",
+            ],
+            "insert_one_options" => &[],
+            "insert_one_result" => &["mongoac/bson.h", "mongoac/error-fwd.h"],
+            "list_collections_options" => &[],
+            "list_databases_options" => &[],
+            "namespace" => &["mongoac/string.h"],
+            "read_preference" => &[
+                "mongoac/bson.h",
+                "mongoac/error-fwd.h",
+                "stdbool.h",
+                "stdint.h",
+            ],
+            "replace_one_model" => &[],
+            "replace_options" => &[],
+            "run_command_options" => &["mongoac/read_preference-fwd.h"],
+            "run_cursor_command_options" => &[
+                "mongoac/bson.h",
+                "mongoac/cursor_type.h",
+                "mongoac/error-fwd.h",
+                "mongoac/read_preference-fwd.h",
+                "mongoac/string.h",
+                "stdbool.h",
+                "stdint.h",
+            ],
             "runtime" => &["mongoac/future-fwd.h", "mongoac/error-fwd.h", "stdint.h"],
+            "session_options" => &[],
             "string" => &["stdint.h"],
+            "transaction_options" => &[],
+            "update_many_model" => &[],
+            "update_one_model" => &[],
+            "update_options" => &[],
+            "update_result" => &["mongoac/bson.h", "mongoac/error-fwd.h", "stdint.h"],
+            "write_model" => &[
+                "mongoac/delete_many_model-fwd.h",
+                "mongoac/delete_one_model-fwd.h",
+                "mongoac/insert_one_model-fwd.h",
+                "mongoac/replace_one_model-fwd.h",
+                "mongoac/update_many_model-fwd.h",
+                "mongoac/update_one_model-fwd.h",
+            ],
             _ => {
                 eprintln!("warning: missing generate-crate-headers entry: {name}");
                 &[]
@@ -144,8 +314,10 @@ fn configure(name: &str, config: &mut cbindgen::Config) {
     // Structs which need to be explicitly exported (due to no exported function referencing the struct).
     {
         let exports: &[&str] = match name {
-            "bson" => &["BsonViewT"],
-            "string" => &["StringViewT"],
+            "bson" => &["BsonViewArrayT", "BsonViewT"],
+            "driver_info" => &["DriverInfoT"],
+            "namespace" => &["NamespaceViewT"],
+            "string" => &["StringViewArrayT", "StringViewT"],
             _ => &[],
         };
 

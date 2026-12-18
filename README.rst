@@ -95,6 +95,13 @@ Detailed installation instructions are in the manual:
 https://www.mongodb.com/docs/languages/c/c-driver/current/libmongoc/tutorials/obtaining-libraries/
 
 
+Contributing
+============
+
+Before opening a pull request, read the
+`Code Contribution Policy <https://github.com/mongodb/mongo-c-driver/blob/master/CONTRIBUTING.md#code-contribution-policy>`_.
+
+
 Resources
 ============
 

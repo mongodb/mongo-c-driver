@@ -50,17 +50,17 @@ all_variants = [
             'link-with-cmake-ssl',
             'link-with-cmake-snappy',
             'verify-headers',
-            OD([('name', 'link-with-cmake-mac'), ('distros', ['macos-14-arm64'])]),
+            OD([('name', 'link-with-cmake-mac'), ('distros', ['macos-15-arm64'])]),
             OD([('name', 'link-with-cmake-windows'), ('distros', ['windows-2022-latest-large'])]),
             OD([('name', 'link-with-cmake-windows-ssl'), ('distros', ['windows-2022-latest-large'])]),
             OD([('name', 'link-with-cmake-windows-snappy'), ('distros', ['windows-2022-latest-large'])]),
             OD([('name', 'link-with-cmake-mingw'), ('distros', ['windows-2022-latest-large'])]),
             OD([('name', 'link-with-pkg-config'), ('distros', ['ubuntu2204-large'])]),
-            OD([('name', 'link-with-pkg-config-mac'), ('distros', ['macos-14-arm64'])]),
+            OD([('name', 'link-with-pkg-config-mac'), ('distros', ['macos-15-arm64'])]),
             'link-with-pkg-config-ssl',
             'link-with-bson',
             OD([('name', 'link-with-bson-windows'), ('distros', ['windows-2022-latest-large'])]),
-            OD([('name', 'link-with-bson-mac'), ('distros', ['macos-14-arm64'])]),
+            OD([('name', 'link-with-bson-mac'), ('distros', ['macos-15-arm64'])]),
             OD([('name', 'link-with-bson-mingw'), ('distros', ['windows-2022-latest-large'])]),
             'check-headers',
             'debug-compile-with-warnings',
@@ -139,7 +139,7 @@ all_variants = [
     Variant(
         'darwin',
         '*Darwin, macOS (Apple LLVM)',
-        'macos-14-arm64',
+        'macos-15-arm64',
         [
             '.compression !.snappy',
             'release-compile',
@@ -161,7 +161,7 @@ all_variants = [
     Variant(
         'darwin-intel',
         '*Darwin, Intel macOS (Apple LLVM)',
-        'macos-14',
+        'macos-15-amd64',
         [
             'debug-compile-aws',
             'debug-compile-rdtscp',
@@ -174,7 +174,7 @@ all_variants = [
         'Windows (i686) (VS 2017)',
         'windows-vsCurrent-large',
         ['debug-compile-nosasl-nossl', '.7.0 .nossl .nosasl'],
-        {'CC': 'Visual Studio 15 2017'},
+        {'CMAKE_GENERATOR': 'Visual Studio 15 2017', 'CMAKE_GENERATOR_PLATFORM': 'Win32'},
     ),
     Variant(
         'windows-2017',
@@ -193,7 +193,7 @@ all_variants = [
             '.authentication-tests .openssl !.sasl',
             '.authentication-tests .winssl',
         ],
-        {'CC': 'Visual Studio 15 2017 Win64'},
+        {'CMAKE_GENERATOR': 'Visual Studio 15 2017', 'CMAKE_GENERATOR_PLATFORM': 'x64'},
     ),
     Variant(
         'windows-2022',
@@ -211,7 +211,7 @@ all_variants = [
             'test-dns-auth-winssl',
             'test-dns-winssl',
         ],
-        {'CC': 'Visual Studio 17 2022 Win64'},
+        {'CMAKE_GENERATOR': 'Visual Studio 17 2022', 'CMAKE_GENERATOR_PLATFORM': 'x64'},
     ),
     Variant(
         'mingw-windows2019',
@@ -314,10 +314,10 @@ all_variants = [
         'ubuntu2204-small',
         [
             OD([('name', 'debug-compile-nosasl-openssl')]),
-            OD([('name', 'debug-compile-nosasl-darwinssl'), ('distros', ['macos-14-arm64'])]),
+            OD([('name', 'debug-compile-nosasl-darwinssl'), ('distros', ['macos-15-arm64'])]),
             OD([('name', 'debug-compile-nosasl-winssl'), ('distros', ['windows-2022-latest-large'])]),
             OD([('name', '.ocsp-openssl')]),
-            OD([('name', '.ocsp-darwinssl'), ('distros', ['macos-14-arm64'])]),
+            OD([('name', '.ocsp-darwinssl'), ('distros', ['macos-15-arm64'])]),
             OD([('name', '.ocsp-winssl'), ('distros', ['windows-2022-latest-large'])]),
         ],
         {},

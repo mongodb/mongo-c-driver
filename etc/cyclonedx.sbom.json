@@ -35,21 +35,27 @@
     {
       "bom-ref": "pkg:github/madler/zlib@v1.3.2",
       "copyright": "(C) 1995-2024 Jean-loup Gailly and Mark Adler",
+      "evidence": {
+        "licenses": [
+          {
+            "license": {
+              "id": "BSL-1.0"
+            }
+          }
+        ]
+      },
       "externalReferences": [
         {
-          "type": "distribution",
-          "url": "https://github.com/madler/zlib/archive/v1.3.2.tar.gz"
-        },
-        {
-          "type": "website",
-          "url": "https://github.com/madler/zlib/tree/v1.3.2"
+          "comment": "License metadata retrieved via socket.dev lookup.",
+          "type": "evidence",
+          "url": "https://socket.dev/api/ecosystems/artifact/license-details?type=github&namespace=madler&name=zlib&version=v1.3.2"
         }
       ],
       "group": "madler",
       "licenses": [
         {
           "license": {
-            "id": "Zlib"
+            "id": "BSL-1.0"
           }
         }
       ],
@@ -121,7 +127,7 @@
     }
   ],
   "metadata": {
-    "timestamp": "2026-09-30T17:54:09.472029+00:00",
+    "timestamp": "2026-11-19T13:52:33.320483+00:00",
     "tools": [
       {
         "externalReferences": [
@@ -164,7 +170,7 @@
       }
     ]
   },
-  "serialNumber": "urn:uuid:19aff205-6fea-446b-91d8-b61e8365cb4e",
+  "serialNumber": "urn:uuid:546826a6-26f7-4d10-8482-9c1957359486",
   "version": 1,
   "$schema": "http://cyclonedx.org/schema/bom-1.5.schema.json",
   "bomFormat": "CycloneDX",

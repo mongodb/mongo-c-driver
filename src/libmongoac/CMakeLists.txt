@@ -25,12 +25,8 @@ message (STATUS "mongoac version: ${MONGOAC_VERSION_FULL}")
 set (MONGOAC_OUTPUT_BASENAME "mongoac" CACHE STRING "Output mongoac library base name")
 
 # Support standalone configuration when the mongo-c-driver parent project is not used.
-if (NOT DEFINED CACHE{ENABLE_SHARED})
-  set (ENABLE_SHARED ON CACHE BOOL "Enable building and installing dynamic library artifacts")
-endif ()
-if (NOT DEFINED CACHE{ENABLE_STATIC})
-  set (ENABLE_STATIC ON CACHE STRING "Enable building and installing static library archive artifacts")
-endif ()
+set (ENABLE_SHARED ON CACHE BOOL "Enable building and installing dynamic library artifacts")
+set (ENABLE_STATIC ON CACHE STRING "Enable building and installing static library archive artifacts")
 if (NOT "$CACHE{ENABLE_STATIC}" MATCHES "^(ON|BUILD_ONLY|OFF)$")
   message (FATAL_ERROR "ENABLE_STATIC must be ON, BUILD_ONLY, or OFF")
 endif ()
@@ -145,7 +141,7 @@ foreach (source IN LISTS cargo_sources)
   list (APPEND crate_headers "${binary_include_dir}/mongoac/${header}")
 
   # Keep synchronized with `SKIP_FORWARD_HEADERS` in tools/generate-crate-headers/src/main.rs.
-  set (skip_forward_headers "bson" "string")
+  set (skip_forward_headers "bson" "cursor_type" "driver_info" "namespace" "string")
   cmake_path (GET header STEM LAST_ONLY fwd_name)
   if (NOT fwd_name IN_LIST skip_forward_headers)
     cmake_path (REMOVE_EXTENSION header LAST_ONLY OUTPUT_VARIABLE fwd_stem)
@@ -350,4 +346,10 @@ include (CTest)
 # ENABLE_TESTS consistency with mongo-c-driver. BUILD_TESTING only for standalone configuration.
 if ((NOT DEFINED ENABLE_TESTS OR ENABLE_TESTS) AND BUILD_TESTING)
   add_subdirectory (test)
+endif ()
+
+# The examples are built via the `mongo_c_driver_examples` target. They are also buildable as a
+# standalone CMake project against an installed mongoac: see examples/README.md.
+if (ENABLE_EXAMPLES)
+  add_subdirectory (examples)
 endif ()

@@ -54,6 +54,10 @@ configure:
         -D ENABLE_COVERAGE=OFF \
         -D ENABLE_DEBUG_ASSERTIONS=ON \
         -Werror=author \
+        # CMake 4.5 diagnoses directory-scope commands (add_definitions,
+        # include_directories, ...) as author warnings. Keep them non-fatal
+        # until those commands are migrated to target-scoped equivalents (CDRIVER-6595).
+        -Wno-error=non-target-directive \
         -B "$build_dir" -S "$source_dir"
 
 # build :
