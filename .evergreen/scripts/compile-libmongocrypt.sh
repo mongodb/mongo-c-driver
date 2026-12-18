@@ -12,8 +12,8 @@ compile_libmongocrypt() {
   # `src/kms-message`.
   #
   # Run `.evergreen/scripts/kms-divergence-check.sh` to ensure that there is no divergence in the copied files.
-  declare -r version="1.21.0"
-  git clone --depth=1 -q https://github.com/mongodb/libmongocrypt --branch "${version:?}" || return
+  declare -r version="1.22.0-dev"
+  git clone -q https://github.com/kevinAlbs/libmongocrypt --branch D3777 || return
 
   declare -a crypt_cmake_flags=(
     "-DMONGOCRYPT_MONGOC_DIR=${mongoc_dir}"
