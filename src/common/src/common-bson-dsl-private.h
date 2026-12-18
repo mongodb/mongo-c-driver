@@ -411,7 +411,7 @@ mlib_thread_local _bson_comdat const char *bsonParseError = NULL;
       bsonBuildError = "Error while appending a null"; \
    } else                                              \
       ((void)0)
-#define ext_bsonArrayOperation_null _bsonValueOperation(null)
+#define ext_bsonArrayOperation_null _bsonArrayAppendValue(null)
 
 #define ext_bsonArrayOperation_value(X) _bsonArrayAppendValue(value(X))
 

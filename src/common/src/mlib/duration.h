@@ -144,11 +144,14 @@ mlib_seconds_count(const mlib_duration dur) mlib_noexcept
  * MLIB_JUST, because MLIB_ARGC_PICK (via mlib_upsize_integer) is used while the
  * operation is expanding, and would be disabled inside MLIB_JUST's rescan. */
 #define _mlibDurationRecRescan(...) __VA_ARGS__
-// Wraps a `<dur>` argument, and expands to the magic only if it is parenthesized
-#define _mlibDurationArgument(X)                                                       \
-   /* If given a parenthesized expression, act as an invocation of `mlib_duration() */ \
-   MLIB_IF_ELSE(MLIB_IS_PARENTHESIZED(X))                                              \
-   /* then: */ (mlib_duration_op X) /* else: */ (X)
+// Wraps a `<dur>` argument, and expands to the magic only if it is parenthesized.
+// Also recursive, so that it may be used while an enclosing `mlib_duration_op`
+// is expanding.
+#define _mlibDurationArgument MLIB_RECURSIVE(_mlibDurationArgRec)
+#define _mlibDurationArgRec_root(...) MLIB_RECURSOR(_mlibDurationArgRec, __VA_ARGS__)
+// If given a parenthesized expression, act as an invocation of `mlib_duration()`
+#define _mlibDurationArgRec_impl(X) \
+   MLIB_IF_ELSE(MLIB_IS_PARENTHESIZED(X)) /* then: */ (mlib_duration_op X) /* else: */ (X)
 
 // Wrap a macro argument that should support the duration DSL
 #define mlib_duration_arg(X) _mlibDurationArgument(X)

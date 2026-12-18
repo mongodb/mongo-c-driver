@@ -71,7 +71,7 @@
 
 // Determine whether we are working with the "traditional" (i.e. very broken)
 // MSVC preprocessor, which requires a few additional workarounds.
-#if defined(_MSC_VER) && (!defined(_MSVC_TRADITIONAL) || _MSVC_TRADITIONAL)
+#if defined(_MSC_VER) && !defined(__clang__) && (!defined(_MSVC_TRADITIONAL) || _MSVC_TRADITIONAL)
 #define _mlibRecIsOldBrokenMSVCPreprocessor() 1
 #else
 #define _mlibRecIsOldBrokenMSVCPreprocessor() 0
