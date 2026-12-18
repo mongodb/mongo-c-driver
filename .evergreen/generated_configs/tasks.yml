@@ -5272,7 +5272,8 @@ tasks:
     tags: [mongoac, rhel9-latest, gcc]
     commands:
       - func: set-cache-dir
-      - command: subprocess.exec
+      - display_name: compile-mongoac
+        command: subprocess.exec
         type: test
         params:
           binary: bash
@@ -5285,7 +5286,8 @@ tasks:
           args:
             - -c
             - .evergreen/scripts/compile-mongoac.sh
-      - command: subprocess.exec
+      - display_name: test-mongoac
+        command: subprocess.exec
         type: test
         params:
           binary: bash
@@ -5296,7 +5298,8 @@ tasks:
               set -o errexit
               test -x cmake-build/src/libmongoac/test/test-libmongoac
               test -f cmake-build/src/libmongoac/Debug/libmongoac.so
-      - command: subprocess.exec
+      - display_name: build-mongoac-examples
+        command: subprocess.exec
         type: test
         params:
           binary: bash
@@ -5313,7 +5316,8 @@ tasks:
             - { key: SSL, value: nossl }
       - func: fetch-det
       - func: bootstrap-mongo-orchestration
-      - command: subprocess.exec
+      - display_name: run-mongoac-tests
+        command: subprocess.exec
         type: test
         params:
           binary: bash
@@ -5335,7 +5339,8 @@ tasks:
                 echo $? > mongoac-test-status
               fi
       - func: upload-mongoac-test-results
-      - command: subprocess.exec
+      - display_name: build-mongoac-docs
+        command: subprocess.exec
         type: test
         params:
           binary: bash
@@ -5345,7 +5350,8 @@ tasks:
           args:
             - -c
             - uv run --frozen --only-group docs .evergreen/scripts/build-mongoac-docs.sh
-      - command: subprocess.exec
+      - display_name: mongoac-test-status
+        command: subprocess.exec
         type: test
         params:
           binary: bash
