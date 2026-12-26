@@ -450,6 +450,25 @@ test_iter(void)
 }
 
 
+static void
+test_extract_ctx_function(void)
+{
+   bcon_extract_ctx_t ctx = {0};
+   int32_t value = -1;
+
+   bson_t *bson = BCON_NEW("foo", "{", "bar", BCON_INT32(42), "}");
+
+   bcon_extract_ctx_init(&ctx);
+
+   BCON_EXTRACT_CTX(bson, &ctx, "foo", "{", "bar", BCONE_INT32(value), "}");
+
+   BSON_ASSERT(value == 42);
+   BSON_ASSERT(ctx.n == 0);
+
+   bson_destroy(bson);
+}
+
+
 void
 test_bcon_extract_install(TestSuite *suite)
 {
@@ -480,4 +499,5 @@ test_bcon_extract_install(TestSuite *suite)
    TestSuite_Add(suite, "/bson/bcon/extract/test_nested", test_nested);
    TestSuite_Add(suite, "/bson/bcon/extract/test_skip", test_skip);
    TestSuite_Add(suite, "/bson/bcon/extract/test_iter", test_iter);
+   TestSuite_Add(suite, "/bson/bcon/extract/test_extract_ctx_function", test_extract_ctx_function);
 }
