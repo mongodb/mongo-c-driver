@@ -1,10 +1,10 @@
 {
-  "description": "azureKMS",
+  "description": "azureKMS-PQC",
   "schemaVersion": "1.25",
   "runOnRequirements": [
     {
       "csfle": {
-        "minLibmongocryptVersion": "1.21.0"
+        "minLibmongocryptVersion": "1.22.0"
       }
     }
   ],
