@@ -635,8 +635,10 @@ _mongoc_scram_step2(mongoc_scram_t *scram,
       }
 
       if (*current_val != NULL) {
-         _mongoc_set_error(
-            error, MONGOC_ERROR_SCRAM, MONGOC_ERROR_SCRAM_PROTOCOL_ERROR, "SCRAM Failure: duplicate key in sasl step 2");
+         _mongoc_set_error(error,
+                           MONGOC_ERROR_SCRAM,
+                           MONGOC_ERROR_SCRAM_PROTOCOL_ERROR,
+                           "SCRAM Failure: duplicate key in sasl step 2");
          goto FAIL;
       }
 
@@ -911,8 +913,10 @@ _mongoc_scram_step3(mongoc_scram_t *scram,
       }
 
       if (*current_val != NULL) {
-         _mongoc_set_error(
-            error, MONGOC_ERROR_SCRAM, MONGOC_ERROR_SCRAM_PROTOCOL_ERROR, "SCRAM Failure: duplicate key in sasl step 3");
+         _mongoc_set_error(error,
+                           MONGOC_ERROR_SCRAM,
+                           MONGOC_ERROR_SCRAM_PROTOCOL_ERROR,
+                           "SCRAM Failure: duplicate key in sasl step 3");
          goto FAIL;
       }
 
