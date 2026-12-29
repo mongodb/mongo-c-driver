@@ -634,6 +634,12 @@ _mongoc_scram_step2(mongoc_scram_t *scram,
          *current_val_len = (uint32_t)((inbuf + inbuflen) - ptr);
       }
 
+      if (*current_val != NULL) {
+         _mongoc_set_error(
+            error, MONGOC_ERROR_SCRAM, MONGOC_ERROR_SCRAM_PROTOCOL_ERROR, "SCRAM Failure: duplicate key in sasl step 2");
+         goto FAIL;
+      }
+
       *current_val = (uint8_t *)bson_malloc(*current_val_len + 1);
       memcpy(*current_val, ptr, *current_val_len);
       (*current_val)[*current_val_len] = '\0';
@@ -902,6 +908,12 @@ _mongoc_scram_step3(mongoc_scram_t *scram,
          *current_val_len = (uint32_t)(next_comma - ptr);
       } else {
          *current_val_len = (uint32_t)((inbuf + inbuflen) - ptr);
+      }
+
+      if (*current_val != NULL) {
+         _mongoc_set_error(
+            error, MONGOC_ERROR_SCRAM, MONGOC_ERROR_SCRAM_PROTOCOL_ERROR, "SCRAM Failure: duplicate key in sasl step 3");
+         goto FAIL;
       }
 
       *current_val = (uint8_t *)bson_malloc(*current_val_len + 1);
