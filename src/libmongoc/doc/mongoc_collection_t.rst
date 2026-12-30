@@ -12,10 +12,10 @@ Synopsis
 
 ``mongoc_collection_t`` provides access to a MongoDB collection.  This handle is useful for actions for most CRUD operations, I.e. insert, update, delete, find, etc.
 
-Read Preferences and Write Concerns
------------------------------------
+Read Preferences, Read Concerns, and Write Concerns
+---------------------------------------------------
 
-Read preferences and write concerns are inherited from the parent client. They can be overridden by set_* commands if so desired.
+Read preferences, read concerns, and write concerns are inherited from the parent client or database. They can be overridden with :symbol:`mongoc_collection_set_read_prefs()`, :symbol:`mongoc_collection_set_read_concern()`, and :symbol:`mongoc_collection_set_write_concern()`.
 
 .. only:: html
 
