@@ -291,7 +291,7 @@ _mongoc_wire_version_to_server_version(int32_t version)
       return "3.6";
    case 7:
       return "4.0";
-   case WIRE_VERSION_4_2:
+   case 8:
       return "4.2";
    case WIRE_VERSION_4_4:
       return "4.4";
@@ -466,14 +466,8 @@ _validate_name(const char *name, int64_t name_len, bool is_db, bson_error_t *err
    }
 
    if (is_db && memchr(name, '.', len)) {
-      const int print_len = mlib_in_range(int, len) ? (int)len : INT_MAX;
-
-      _mongoc_set_error(error,
-                        MONGOC_ERROR_NAMESPACE,
-                        MONGOC_ERROR_NAMESPACE_INVALID,
-                        "database name \"%.*s\" invalid: contains \".\"",
-                        print_len,
-                        name);
+      _mongoc_set_error(
+         error, MONGOC_ERROR_NAMESPACE, MONGOC_ERROR_NAMESPACE_INVALID, "database name invalid: contains \".\"");
       return false;
    }
 
@@ -626,6 +620,10 @@ _mongoc_parse_port(mstr_view spelling, uint16_t *out, bson_error_t *error)
    // Parse a strict natural number
    uint64_t u = 0;
    int ec = mlib_nat64_parse(spelling, 10, &u);
+   // IMPORTANT: Do not include the `spelling` string within any error messages, because
+   // it may be user input that was part of a credential string. Instead, retain only
+   // the useful information about why we reject the port number without actually
+   // noting the string that we are rejecting.
 
    if (!ec && u == 0) {
       // Successful parse, but the value is zero
@@ -709,8 +707,9 @@ _mongoc_bson_array_copy_labels_to(const bson_t *reply, bson_t *dst)
    bson_iter_t iter;
    bson_iter_t label;
 
-   if (bson_iter_init_find(&iter, reply, "errorLabels")) {
-      BSON_ASSERT(bson_iter_recurse(&iter, &label));
+   // The reply comes from the server: do not assume "errorLabels" is an array.
+   if (bson_iter_init_find(&iter, reply, "errorLabels") && BSON_ITER_HOLDS_ARRAY(&iter) &&
+       bson_iter_recurse(&iter, &label)) {
       while (bson_iter_next(&label)) {
          if (BSON_ITER_HOLDS_UTF8(&label)) {
             _mongoc_bson_array_add_label(dst, bson_iter_utf8(&label, NULL));
@@ -1021,6 +1020,33 @@ _mongoc_rand_size_t(size_t min, size_t max)
 #error "Implementation of _mongoc_simple_rand_size_t() requires size_t be exactly 32-bit or 64-bit"
 
 #endif
+
+bool
+_mongoc_bson_copy_to_excluding_noinit(const bson_t *src, bson_t *dst, const char *exclude)
+{
+   BSON_ASSERT_PARAM(src);
+   BSON_ASSERT_PARAM(dst);
+   BSON_OPTIONAL_PARAM(exclude);
+
+   bson_iter_t iter;
+   if (!bson_iter_init(&iter, src)) {
+      return true;
+   }
+
+   while (bson_iter_next(&iter)) {
+      if (exclude && strcmp(bson_iter_key(&iter), exclude) == 0) {
+         continue;
+      }
+      if (!bson_append_iter(dst, NULL, 0, &iter)) {
+         // A malformed nested document or array. Do not abort: report failure. `dst` may have been partially written
+         // and remains owned by the caller.
+         return false;
+      }
+   }
+
+   return true;
+}
+
 
 bool
 _mongoc_iter_document_as_bson(const bson_iter_t *iter, bson_t *bson, bson_error_t *error)

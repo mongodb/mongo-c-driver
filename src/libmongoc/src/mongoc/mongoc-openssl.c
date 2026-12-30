@@ -34,6 +34,7 @@
 
 #include <mlib/cmp.h>
 #include <mlib/duration.h>
+#include <mlib/platform/attributes.h>
 #include <mlib/timer.h>
 
 #include <openssl/bio.h>
@@ -202,7 +203,17 @@ _mongoc_openssl_check_peer_hostname(SSL *ssl, const char *host, bool allow_inval
    }
 
    peer = SSL_get_peer_certificate(ssl);
-   if (peer && (X509_check_host(peer, host, 0, 0, NULL) == 1 || X509_check_ip_asc(peer, host, 0) == 1)) {
+   mlib_diagnostic_push();
+   mlib_disable_deprecation_warnings();
+   // OpenSSL 4.1 deprecates these APIs in favor of verification parameters.
+   // Eventual migration must preserve hostname checking independently of
+   // certificate-chain validation: allowing an invalid certificate must not
+   // implicitly allow a mismatched hostname. This may require adding a more
+   // sophisticated verification callback that implements the behavior we want.
+   const bool hostname_matches =
+      peer && (X509_check_host(peer, host, 0, 0, NULL) == 1 || X509_check_ip_asc(peer, host, 0) == 1);
+   mlib_diagnostic_pop();
+   if (hostname_matches) {
       X509_free(peer);
       return true;
    }
@@ -624,8 +635,13 @@ _get_must_staple(X509 *cert)
    const ASN1_STRING *const ext_data = X509_EXTENSION_get_data(ext);
 #endif
 
-   /* Data is a DER encoded sequence of integers. */
-   return _mongoc_tlsfeature_has_status_request(ASN1_STRING_get0_data(ext_data), ASN1_STRING_length(ext_data));
+   // Data is a DER encoded sequence of integers.
+   mlib_diagnostic_push();
+   mlib_disable_deprecation_warnings();
+   // Once OpenSSL 4.1 is the minimum, use `ASN1_STRING_get_length`
+   const int ext_length = ASN1_STRING_length(ext_data);
+   mlib_diagnostic_pop();
+   return _mongoc_tlsfeature_has_status_request(ASN1_STRING_get0_data(ext_data), ext_length);
 }
 
 #define ERR_STR (ERR_error_string(ERR_get_error(), NULL))
@@ -829,18 +845,18 @@ _mongoc_ocsp_tlsext_status(SSL *ssl, mongoc_openssl_ocsp_opt_t *opts)
    store = SSL_CTX_get_cert_store(SSL_get_SSL_CTX(ssl));
 
    /*
-    * checks that the basic response message is correctly signed and that the
-    * signer certificate can be validated.
-    * 1. The function first verifies the signer cert of the response is in the
-    * given cert chain.
-    * 2. Next, the function verifies the signature of the basic response.
-    * 3. Finally, the function validates the signer cert, constructing the
-    * validation path via the untrusted cert chain.
-    *
-    * cert_chain has already been verified. Use OCSP_TRUSTOTHER so the signer
-    * certificate can be considered verified if it is in cert_chain.
+    * Checks that the basic response message is correctly signed and that the
+    * signer certificate is an authorized responder:
+    * 1. Resolves the signer certificate from the responderID in the response,
+    * searching cert_chain, then the certificates embedded in the response.
+    * 2. Verifies the signature of the basic response.
+    * 3. Chain-verifies the signer certificate (cert_chain is passed as the
+    * untrusted intermediates for path construction) and checks that the
+    * signer is authorized to respond for the certificate: the CA that issued
+    * it, or a delegated responder with the id-kp-OCSPSigning extended key
+    * usage (RFC 6960, section 4.2.2.2).
     */
-   if (OCSP_basic_verify(basic, cert_chain, store, OCSP_TRUSTOTHER) != OCSP_VERIFY_SUCCESS) {
+   if (OCSP_basic_verify(basic, cert_chain, store, 0) != OCSP_VERIFY_SUCCESS) {
       SOFT_FAIL("OCSP response failed verification: %s", ERR_STR);
       ret = OCSP_CB_ERROR;
       GOTO(done);

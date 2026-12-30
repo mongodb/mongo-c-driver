@@ -764,10 +764,23 @@ mongoc_topology_apply_scanned_srv_hosts(mongoc_uri_t *uri,
     */
    LL_FOREACH(hosts, host)
    {
+      // Normalize the polled hostname (strip trailing dot, Punycode, ASCII
+      // lowercase) before validating it and before it populates the topology
+      bson_error_t canonicalize_error;
+      if (!_mongoc_host_list_canonicalize(host, &canonicalize_error)) {
+         // The hostname cannot be canonicalized, so it cannot be validated;
+         // skip it. Spec (SRV polling): a failed host MUST NOT be added to the
+         // topology, MUST NOT raise an error, and SHOULD be logged.
+         MONGOC_ERROR("%s", canonicalize_error.message);
+         continue;
+      }
+
       if (mongoc_uri_validate_srv_result(uri, host->host, error)) {
          _mongoc_host_list_upsert(&valid_hosts, host);
       } else {
-         MONGOC_ERROR("Invalid host returned by SRV: %s", host->host_and_port);
+         /* Initial DNS Seedlist Discovery Spec: log the non-compliance,
+          * including the host name and the validation error. */
+         MONGOC_ERROR("%s", error->message);
          /* Continue on, there may still be valid hosts returned. */
       }
    }
@@ -1573,7 +1586,10 @@ _mongoc_topology_update_cluster_time(mongoc_topology_t *topology, const bson_t *
    }
 
    bson_iter_document(&iter, &size, &data);
-   BSON_ASSERT(bson_init_static(&cluster_time, data, (size_t)size));
+   if (!bson_init_static(&cluster_time, data, (size_t)size)) {
+      MONGOC_ERROR("Can't parse $clusterTime");
+      return;
+   }
 
    td = mc_tpld_take_ref(topology);
 
@@ -1771,7 +1787,10 @@ _find_topology_version(const bson_t *reply, bson_t *topology_version)
       return;
    }
    bson_iter_document(&iter, &len, &bytes);
-   BSON_ASSERT(bson_init_static(topology_version, bytes, len));
+   if (!bson_init_static(topology_version, bytes, len)) {
+      // Malformed (from the server reply): treat as absent.
+      bson_init(topology_version);
+   }
 }
 
 

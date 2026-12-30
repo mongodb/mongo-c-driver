@@ -144,6 +144,17 @@ skipped_unified_test_t SKIPPED_TESTS[] = {
    // libmongoc does not include insertId in InsertOneResult
    {"cancel-server-check", SKIP_ALL_TESTS},
 
+   // libmongoc does not have a mapReduce helper.
+   {"write-concern-errors-mapReduce", SKIP_ALL_TESTS},
+
+   // libmongoc does not support the optional dropIndexes helper.
+   {"write-concern-errors-index-management", "dropIndexes reports a writeConcernError"},
+
+   // libmongoc does not have GridFS bucket deleteByName/rename/renameByName helpers.
+   {"write-concern-errors-gridfs", "deleteByName reports a writeConcernError"},
+   {"write-concern-errors-gridfs", "file rename reports a writeConcernError"},
+   {"write-concern-errors-gridfs", "renameByName reports a writeConcernError"},
+
    {0},
 };
 // clang-format on
@@ -659,8 +670,10 @@ check_schema_version(test_file_t *test_file)
    // 1.23 is partially supported (automatic encryption)
    // 1.25 is partially supported (minLibmongocryptVersion)
    // 1.28 is partially supported (accessToken)
+   // 1.29 is partially supported ($$gte and span assertions are not implemented)
+   // 1.30 is supported (dsc runOnRequirement)
    semver_t schema_version;
-   semver_parse("1.28", &schema_version);
+   semver_parse("1.30", &schema_version);
 
    if (schema_version.major != test_file->schema_version.major) {
       goto fail;
@@ -764,6 +777,33 @@ check_run_on_requirement(test_runner_t *test_runner,
       if (0 == strcmp(key, "serverless")) {
          // Ignore deprecated serverless runOnRequirement. Serverless is not tested.
          continue;
+      }
+
+      if (0 == strcmp(key, "dsc")) {
+         if (!BSON_ITER_HOLDS_UTF8(&req_iter)) {
+            test_error("Unexpected type for dsc, should be string");
+         }
+         const char *dsc_mode = bson_iter_utf8(&req_iter, NULL);
+         const bool is_dsc = test_framework_is_dsc();
+
+         if (0 == strcmp(dsc_mode, "allow")) {
+            continue;
+         }
+         if (0 == strcmp(dsc_mode, "require")) {
+            if (is_dsc) {
+               continue;
+            }
+            *fail_reason = bson_strdup("Test requires disaggregated storage (DSC)");
+            return false;
+         }
+         if (0 == strcmp(dsc_mode, "forbid")) {
+            if (!is_dsc) {
+               continue;
+            }
+            *fail_reason = bson_strdup("Test forbids disaggregated storage (DSC)");
+            return false;
+         }
+         test_error("Unexpected value for dsc: %s", dsc_mode);
       }
 
       if (0 == strcmp(key, "auth")) {
@@ -2248,6 +2288,8 @@ run_unified_tests(TestSuite *suite, const char *base, const char *subdir)
 void
 test_install_unified(TestSuite *suite)
 {
+   run_unified_tests(suite, JSON_DIR, "read_write_concern/write-concern-errors");
+
    run_unified_tests(suite, JSON_DIR, "unified");
 
    run_unified_tests(suite, JSON_DIR, "crud/unified");

@@ -30,7 +30,7 @@ declare tarball_path="${rust_toolchain_dir:?}/${tarball_name:?}"
 export CARGO_HOME="${CARGO_HOME:-"${cache_dir:?}/.cargo"}"
 
 # See: https://static.rust-lang.org/dist/${tarball_name:?}.sha256
-declare rust_checksum="d2ccef59dd9f7439f2c694948069f789a044dc1addcc0803613232af8f88ee0c"
+declare rust_checksum="294b3d81fa72e62581276290c60c81eb8b58498d333d422ca1dfc432877d0c40"
 
 download_rust_toolchain() {
   declare tarball_tmp
@@ -50,7 +50,7 @@ download_rust_toolchain() {
   return 1
 }
 
-if [[ -x "${install_prefix:?}/bin/cargo" ]]; then
+if [[ -x "${install_prefix:?}/bin/cargo" && -x "${install_prefix:?}/bin/cargo-clippy" ]]; then
   echo "Reusing existing Rust toolchain at ${install_prefix:?}."
 else
   echo "Installing Rust toolchain ${rust_toolchain_version:?} into ${install_prefix:?}..."
@@ -68,6 +68,7 @@ else
   mkdir -p "${install_tmp:?}" || return
   tar -xJf "${tarball_path:?}" --strip-components=2 -C "${install_tmp:?}" \
     "rust-${rust_toolchain_version:?}-${rust_target:?}/cargo" \
+    "rust-${rust_toolchain_version:?}-${rust_target:?}/clippy-preview" \
     "rust-${rust_toolchain_version:?}-${rust_target:?}/rustc" \
     "rust-${rust_toolchain_version:?}-${rust_target:?}/rust-std-${rust_target:?}" || return
   mv "${install_tmp:?}" "${install_prefix:?}" || return

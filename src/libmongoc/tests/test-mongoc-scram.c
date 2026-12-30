@@ -134,6 +134,10 @@ test_mongoc_scram_step2_invalid_parse_state(void)
       "s+",                                               /* no '=' after key */
       "i~",                                               /* no '=' after key */
       "r=YWJjZA==YWJjZA==,s=r6+P1iLmSJvhrRyuFi6Wsg==,i-", /* valid fields then no '=' after key */
+      "r=YWJjZA==YWJjZA==,r=YWJjZA==YWJjZA==,s=r6+P1iLmSJvhrRyuFi6Wsg==,i=4096",         /* duplicate r */
+      "r=YWJjZA==YWJjZA==,s=r6+P1iLmSJvhrRyuFi6Wsg==,s=r6+P1iLmSJvhrRyuFi6Wsg==,i=4096", /* duplicate s */
+      "r=YWJjZA==YWJjZA==,s=r6+P1iLmSJvhrRyuFi6Wsg==,i=4096,i=4096",                     /* duplicate i */
+      "r=,r=", /* duplicate key with empty values */
    };
 
    for (size_t idx = 0; idx < sizeof(responses) / sizeof(responses[0]); idx++) {
@@ -171,12 +175,15 @@ static void
 test_mongoc_scram_step3_trailing_key(void)
 {
    const char *responses[] = {
-      "e",        /* bare key at end of buffer */
-      "v",        /* bare key at end of buffer */
-      "v=abc,e",  /* valid field followed by bare trailing key */
-      "e?",       /* no '=' after key */
-      "v?",       /* no '=' after key */
-      "v=abc,e?", /* valid field followed by no '=' after key */
+      "e",           /* bare key at end of buffer */
+      "v",           /* bare key at end of buffer */
+      "v=abc,e",     /* valid field followed by bare trailing key */
+      "e?",          /* no '=' after key */
+      "v?",          /* no '=' after key */
+      "v=abc,e?",    /* valid field followed by no '=' after key */
+      "v=abc,v=abc", /* duplicate v */
+      "e=abc,e=abc", /* duplicate e */
+      "v=,v=",       /* duplicate key with empty values */
    };
 
    for (size_t i = 0; i < sizeof(responses) / sizeof(responses[0]); i++) {

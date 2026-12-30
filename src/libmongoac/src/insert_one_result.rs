@@ -12,12 +12,11 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+use mongodb::results::InsertOneResult;
+
 use crate::bson::BsonT;
 use crate::error::ErrorT;
 use crate::private::macros::*;
-
-use mongodb::bson::RawDocumentBuf;
-use mongodb::results::InsertOneResult;
 
 #[derive(Clone)]
 pub struct InsertOneResultT(InsertOneResult);
@@ -42,8 +41,7 @@ pub extern "C" fn mongoac_insert_one_result_get_inserted_id(
     let error = safe_optional_error_as_mut!(error);
     let result = safe_as_ref_with_error!(result, error);
 
-    let doc = mongodb::bson::doc! { "v": result.0.inserted_id.clone() };
-    safe_result!(RawDocumentBuf::try_from(doc), error).into()
+    safe_result_bvt!(&result.0.inserted_id, error)
 }
 
 impl From<InsertOneResult> for InsertOneResultT {
