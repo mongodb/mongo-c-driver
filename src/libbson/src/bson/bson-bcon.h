@@ -233,6 +233,7 @@ bcon_new(void *unused, ...) BSON_GNUC_NULL_TERMINATED;
 
 #define BCON_EXTRACT(_bson, ...) bcon_extract((_bson), __VA_ARGS__, (void *)NULL)
 
+// Deprecated: BCON_EXTRACT_CTX calls bcon_extract (not bcon_extract_ctx).
 #define BCON_EXTRACT_CTX(_bson, _ctx, ...) bcon_extract((_bson), (_ctx), __VA_ARGS__, (void *)NULL)
 
 #define BCON_NEW(...) bcon_new(NULL, __VA_ARGS__, (void *)NULL)
