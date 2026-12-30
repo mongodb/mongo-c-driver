@@ -34,6 +34,7 @@
 #include <mlib/intutil.h>
 #include <mlib/pp/args.h>
 #include <mlib/pp/is-empty.h>
+#include <mlib/pp/recurse.h>
 
 #include <stdint.h>
 #include <time.h>
@@ -129,18 +130,31 @@ mlib_seconds_count(const mlib_duration dur) mlib_noexcept
  * All duration arithmetic/conversion operations use well-defined saturating
  * arithmetic, and never wrap or trap.
  */
-#define mlib_duration(...) MLIB_EVAL(_mlibDurationMagic(__VA_ARGS__))
-#define _mlibDurationMagic(...)                                \
-   MLIB_DEFERRED(MLIB_ARGC_PASTE(_mlib_duration, __VA_ARGS__)) \
-   (__VA_ARGS__)
-// Wraps a `<dur>` argument, and expands to the magic only if it is parenthesized
-#define _mlibDurationArgument(X)                                                       \
-   /* If given a parenthesized expression, act as an invocation of `mlib_duration() */ \
-   MLIB_IF_ELSE(MLIB_IS_PARENTHESIZED(X))                                              \
-   /* then: */ (_mlibDurationMagic X) /* else: */ (X)
+#define mlib_duration(...) mlib_duration_op(__VA_ARGS__)
+/* A recursive macro (see mlib/pp/recurse.h), so that duration arguments may
+ * themselves be parenthesized `mlib_duration` argument lists. `mlib_duration`
+ * stays function-like because it is also the name of the duration type. The
+ * implementation uses MLIB_ARGC_PASTE rather than MLIB_ARGC_PICK, which is also
+ * used while expanding nested operations (e.g. by `mlib_upsize_integer`). */
+#define mlib_duration_op MLIB_RECURSIVE(_mlibDurationRec)
+#define _mlibDurationRec_root(...) MLIB_RECURSOR(_mlibDurationRec, __VA_ARGS__)
+#define _mlibDurationRec_impl(...) _mlibDurationRecRescan(MLIB_ARGC_PASTE(_mlib_duration, __VA_ARGS__)(__VA_ARGS__))
+/* Forces a rescan after `__VA_ARGS__` is substituted, so that the traditional MSVC
+ * preprocessor splits the forwarded arguments at their commas. This is not
+ * MLIB_JUST, because MLIB_ARGC_PICK (via mlib_upsize_integer) is used while the
+ * operation is expanding, and would be disabled inside MLIB_JUST's rescan. */
+#define _mlibDurationRecRescan(...) __VA_ARGS__
+// Wraps a `<dur>` argument, and expands to the magic only if it is parenthesized.
+// Also recursive, so that it may be used while an enclosing `mlib_duration_op`
+// is expanding.
+#define _mlibDurationArgument MLIB_RECURSIVE(_mlibDurationArgRec)
+#define _mlibDurationArgRec_root(...) MLIB_RECURSOR(_mlibDurationArgRec, __VA_ARGS__)
+// If given a parenthesized expression, act as an invocation of `mlib_duration()`
+#define _mlibDurationArgRec_impl(X) \
+   MLIB_IF_ELSE(MLIB_IS_PARENTHESIZED(X)) /* then: */ (mlib_duration_op X) /* else: */ (X)
 
 // Wrap a macro argument that should support the duration DSL
-#define mlib_duration_arg(X) MLIB_EVAL(_mlibDurationArgument(X))
+#define mlib_duration_arg(X) _mlibDurationArgument(X)
 
 // Zero arguments, just return a zero duration:
 #define _mlib_duration_argc_0() (mlib_init(mlib_duration){0})
@@ -149,9 +163,7 @@ mlib_seconds_count(const mlib_duration dur) mlib_noexcept
 // Two arguments, the second arg is a unit suffix:
 #define _mlib_duration_argc_2(Count, Unit) mlib_duration_with_unit(Count, Unit)
 // Three arguments, an infix operation:
-#define _mlib_duration_argc_3(Duration, Operator, Operand)          \
-   MLIB_DEFERRED(MLIB_PASTE(_mlibDurationInfixOperator_, Operator)) \
-   (Duration, Operand)
+#define _mlib_duration_argc_3(Duration, Operator, Operand) ext_mlib_duration_##Operator(Duration, Operand)
 
 // By-value copy a duration
 static inline mlib_duration
@@ -161,8 +173,7 @@ _mlibDurationCopy(mlib_duration d)
 }
 
 // Duration scalar multiply
-#define _mlibDurationInfixOperator_mul(LHS, Fac) \
-   _mlibDurationMultiply(_mlibDurationArgument(LHS), mlib_upsize_integer(Fac))
+#define ext_mlib_duration_mul(LHS, Fac) _mlibDurationMultiply(_mlibDurationArgument(LHS), mlib_upsize_integer(Fac))
 static inline mlib_duration
 _mlibDurationMultiply(const mlib_duration dur, mlib_upsized_integer fac) mlib_noexcept
 {
@@ -183,8 +194,7 @@ _mlibDurationMultiply(const mlib_duration dur, mlib_upsized_integer fac) mlib_no
 }
 
 // Duration scalar divide
-#define _mlibDurationInfixOperator_div(LHS, Div) \
-   _mlibDurationDivide(_mlibDurationArgument(LHS), mlib_upsize_integer(Div))
+#define ext_mlib_duration_div(LHS, Div) _mlibDurationDivide(_mlibDurationArgument(LHS), mlib_upsize_integer(Div))
 static inline mlib_duration
 _mlibDurationDivide(mlib_duration a, mlib_upsized_integer div) mlib_noexcept
 {
@@ -204,8 +214,7 @@ _mlibDurationDivide(mlib_duration a, mlib_upsized_integer div) mlib_noexcept
 }
 
 // Duration addition
-#define _mlibDurationInfixOperator_plus(LHS, RHS) \
-   _mlibDurationAdd(_mlibDurationArgument(LHS), _mlibDurationArgument(RHS))
+#define ext_mlib_duration_plus(LHS, RHS) _mlibDurationAdd(_mlibDurationArgument(LHS), _mlibDurationArgument(RHS))
 static inline mlib_duration
 _mlibDurationAdd(const mlib_duration a, const mlib_duration b) mlib_noexcept
 {
@@ -221,8 +230,7 @@ _mlibDurationAdd(const mlib_duration a, const mlib_duration b) mlib_noexcept
 }
 
 // Duration subtraction
-#define _mlibDurationInfixOperator_minus(LHS, RHS) \
-   _mlibDurationSubtract(_mlibDurationArgument(LHS), _mlibDurationArgument(RHS))
+#define ext_mlib_duration_minus(LHS, RHS) _mlibDurationSubtract(_mlibDurationArgument(LHS), _mlibDurationArgument(RHS))
 static inline mlib_duration
 _mlibDurationSubtract(const mlib_duration a, const mlib_duration b) mlib_noexcept
 {
@@ -237,7 +245,7 @@ _mlibDurationSubtract(const mlib_duration a, const mlib_duration b) mlib_noexcep
    return ret;
 }
 
-#define _mlibDurationInfixOperator_min(Duration, RHS) \
+#define ext_mlib_duration_min(Duration, RHS) \
    _mlibDurationMinBetween(_mlibDurationArgument(Duration), _mlibDurationArgument(RHS))
 static inline mlib_duration
 _mlibDurationMinBetween(mlib_duration lhs, mlib_duration rhs)
@@ -248,7 +256,7 @@ _mlibDurationMinBetween(mlib_duration lhs, mlib_duration rhs)
    return rhs;
 }
 
-#define _mlibDurationInfixOperator_max(Duration, RHS) \
+#define ext_mlib_duration_max(Duration, RHS) \
    _mlibDurationMaxBetween(_mlibDurationArgument(Duration), _mlibDurationArgument(RHS))
 static inline mlib_duration
 _mlibDurationMaxBetween(mlib_duration lhs, mlib_duration rhs)

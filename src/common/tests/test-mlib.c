@@ -1272,6 +1272,9 @@ _test_duration(void)
    mlib_check(mlib_duration_cmp((4, s), ==, (4, s)));
    mlib_check(mlib_duration_cmp((4, s), <, (5, s)));
    mlib_check(mlib_duration_cmp((4, s), >, (-5, s)));
+   // Nested duration operations as comparison operands:
+   mlib_check(mlib_duration_cmp(mlib_duration((4, s), plus, (5, s)), ==, (9, s)));
+   mlib_check(mlib_duration_cmp(mlib_duration((1, s), plus, ((2, s), plus, (3, s))), ==, (6, s)));
 
    // Overflow saturates:
    d = mlib_duration(mlib_maxof(mlib_duration_rep_t), s);
