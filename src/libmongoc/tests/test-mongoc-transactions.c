@@ -25,26 +25,39 @@ _copy_uri_for_host(json_test_ctx_t *ctx, const char *host_str)
    return mongoc_uri_copy(ctx->test_framework_uri);
 }
 
-/* Run fn(ctx, host) once per mongos when the test uses multiple mongoses, otherwise once against the test URI. */
+/* Lists the mongoses used by the current test, or NULL if it does not use multiple mongoses. Set before the test runs:
+ * detecting mongos sends "hello", which a fail point set by the test may reject. */
+static mongoc_uri_t *gMultiMongosUri;
+
 static void
-_for_each_server(json_test_ctx_t *ctx, const bson_t *test, void (*fn)(json_test_ctx_t *, const char *))
+_set_multi_mongos_uri(json_test_ctx_t *ctx, const bson_t *test)
 {
    bson_iter_t test_iter;
    bool is_multi_mongos = bson_iter_init_find(&test_iter, test, "useMultipleMongoses") && bson_iter_as_bool(&test_iter);
 
-   if (!is_multi_mongos || !test_framework_is_mongos()) {
-      // "useMultipleMongoses" only applies to sharded clusters. Elsewhere the test URI already names the servers.
+   mongoc_uri_destroy(gMultiMongosUri);
+   gMultiMongosUri = NULL;
+
+   // "useMultipleMongoses" only applies to sharded clusters. Elsewhere the test URI already names the servers.
+   if (is_multi_mongos && test_framework_is_mongos()) {
+      bson_error_t error;
+      gMultiMongosUri = mongoc_uri_copy(ctx->test_framework_uri);
+      ASSERT_OR_PRINT(test_framework_uri_apply_multi_mongos(gMultiMongosUri, true, &error), error);
+   }
+}
+
+/* Run fn(ctx, host) once per mongos when the test uses multiple mongoses, otherwise once against the test URI. */
+static void
+_for_each_server(json_test_ctx_t *ctx, void (*fn)(json_test_ctx_t *, const char *))
+{
+   if (!gMultiMongosUri) {
       fn(ctx, NULL);
       return;
    }
 
-   bson_error_t error;
-   mongoc_uri_t *uri = mongoc_uri_copy(ctx->test_framework_uri);
-   ASSERT_OR_PRINT(test_framework_uri_apply_multi_mongos(uri, true, &error), error);
-   for (const mongoc_host_list_t *host = mongoc_uri_get_hosts(uri); host; host = host->next) {
+   for (const mongoc_host_list_t *host = mongoc_uri_get_hosts(gMultiMongosUri); host; host = host->next) {
       fn(ctx, host->host_and_port);
    }
-   mongoc_uri_destroy(uri);
 }
 
 /* Reset server state by disabling failpoints, killing sessions, and... running
@@ -115,14 +128,18 @@ _disable_failpoints(json_test_ctx_t *ctx, const char *host_str)
 static void
 transactions_test_before_test(json_test_ctx_t *ctx, const bson_t *test)
 {
-   _for_each_server(ctx, test, _reset_server);
+   _set_multi_mongos_uri(ctx, test);
+   _for_each_server(ctx, _reset_server);
 }
 
 
 static void
 transactions_test_after_test(json_test_ctx_t *ctx, const bson_t *test)
 {
-   _for_each_server(ctx, test, _disable_failpoints);
+   BSON_UNUSED(test);
+   _for_each_server(ctx, _disable_failpoints);
+   mongoc_uri_destroy(gMultiMongosUri);
+   gMultiMongosUri = NULL;
 }
 
 
