@@ -319,6 +319,7 @@ opts_structs = OrderedDict([
         }),
         ('showExpandedEvents', { 'type': 'bool', 'help': 'Set to ``true`` to return an expanded list of change stream events. Available only on MongoDB versions >=6.0'}),
         comment_option_string_pre_4_4,
+        ('querySettings', {'type': 'document', 'help': 'A BSON document of query settings to apply to the ``aggregate`` command, such as index hints and operation rejection filters. These settings apply only to this operation and are not persisted on the cluster. If persistent query settings have been configured for the operation\'s query shape using the ``setQuerySettings`` command, the persistent settings take precedence on conflict. See `setQuerySettings command fields <https://www.mongodb.com/docs/manual/reference/command/setquerysettings/#command-fields>`_ for supported fields. Requires MongoDB 9.0 or later.'}),
     ], fullDocument=None, fullDocumentBeforeChange=None, batchSize=-1, rst_prelude=".. versionchanged:: 2.0.0 ``batchSize`` of 0 is applied to the ``aggregate`` command. 0 was previously ignored.")),
 
     ('mongoc_create_index_opts_t', Struct([

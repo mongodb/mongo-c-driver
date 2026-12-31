@@ -169,6 +169,7 @@ typedef struct _mongoc_change_stream_opts_t {
    const char *fullDocumentBeforeChange;
    bool showExpandedEvents;
    bson_value_t comment;
+   bson_t querySettings;
    bson_t extra;
 } mongoc_change_stream_opts_t;
 
