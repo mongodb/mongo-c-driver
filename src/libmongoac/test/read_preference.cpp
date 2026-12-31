@@ -445,10 +445,10 @@ TEST_CASE("set_tag_sets_push_document", "[mongoac][read_preference]") {
         });
 
         static constexpr auto len = tag_sets.size();
-        auto const idx = GENERATE(range<std::size_t>(0u, len));
-        CAPTURE(idx);
+        auto const index = GENERATE(range<std::size_t>(0u, len));
+        CAPTURE(index);
 
-        mongoac_read_preference_set_tag_sets_push_document(read_preference, to_mongoac(tag_sets[idx]), error);
+        mongoac_read_preference_set_tag_sets_push_document(read_preference, to_mongoac(tag_sets[index]), error);
         CHECK_MONGOAC_ERROR_OK(error);
         CHECK(mongoac_read_preference_get_tag_sets_len(read_preference) == 0u);
     }

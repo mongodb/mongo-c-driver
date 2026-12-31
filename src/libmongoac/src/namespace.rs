@@ -12,9 +12,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-use crate::string::{StringT, StringViewT, mongoac_string_destroy};
-
 use mongodb::Namespace;
+
+use crate::string::{StringT, StringViewT, mongoac_string_destroy};
 
 #[repr(C)]
 #[derive(Default)]

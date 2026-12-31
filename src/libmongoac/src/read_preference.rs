@@ -12,15 +12,15 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-use crate::bson::{BsonT, BsonViewT};
-use crate::error::ErrorT;
-use crate::private::macros::*;
+use std::time::Duration;
 
 use mongodb::bson::serialize_to_raw_document_buf;
 use mongodb::options::{ReadPreference, ReadPreferenceOptions, TagSet};
-
 use num_enum::{FromPrimitive, IntoPrimitive};
-use std::time::Duration;
+
+use crate::bson::{BsonT, BsonViewT};
+use crate::error::ErrorT;
+use crate::private::macros::*;
 
 #[allow(non_camel_case_types)]
 pub type mongoac_read_preference_mode_t = i32;

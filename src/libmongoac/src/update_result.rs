@@ -12,11 +12,11 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+use mongodb::results::UpdateResult;
+
 use crate::bson::BsonT;
 use crate::error::ErrorT;
 use crate::private::macros::*;
-
-use mongodb::results::UpdateResult;
 
 #[derive(Clone)]
 pub struct UpdateResultT(UpdateResult);

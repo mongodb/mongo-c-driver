@@ -12,7 +12,25 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+use std::any::Any;
+use std::future::{Future, poll_fn};
+use std::pin::Pin;
+use std::sync::{Arc, OnceLock};
+use std::task::{Context, Poll, Waker};
+
+use mongodb::bson::RawDocumentBuf;
+use mongodb::results::{
+    DeleteResult,
+    InsertManyResult,
+    InsertOneResult,
+    SummaryBulkWriteResult,
+    UpdateResult,
+};
+use parking_lot::Mutex;
+use tokio::task::{JoinError, JoinHandle};
+
 use crate::bson::{BsonViewArrayT, BsonViewT};
+use crate::bulk_write_result::BulkWriteResultT;
 use crate::client::ClientT;
 use crate::client_session::ClientSessionT;
 use crate::cursor::CursorT;
@@ -24,19 +42,6 @@ use crate::private::macros::*;
 use crate::runtime::{RuntimeAware, RuntimeT};
 use crate::string::StringViewArrayT;
 use crate::update_result::UpdateResultT;
-
-use mongodb::bson::RawDocumentBuf;
-use mongodb::results::{DeleteResult, InsertManyResult, InsertOneResult, UpdateResult};
-
-use parking_lot::Mutex;
-use tokio::task::{JoinError, JoinHandle};
-
-use std::any::Any;
-use std::future::{Future, poll_fn};
-use std::pin::Pin;
-use std::sync::Arc;
-use std::sync::OnceLock;
-use std::task::{Context, Poll, Waker};
 
 #[derive(Clone)]
 pub struct FutureT {
@@ -94,6 +99,20 @@ pub extern "C" fn mongoac_future_get_bson_array(
     let future = safe_as_ref_with_error!(future, error);
 
     safe_result!(future.get_bson_array(), error).into()
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn mongoac_future_get_bulk_write_result(
+    future: *const FutureT,
+    error: *mut ErrorT,
+) -> *const BulkWriteResultT {
+    let error = safe_optional_error_as_mut!(error);
+    let future = safe_as_ref_with_error!(future, error);
+
+    safe_ptr_from_ref!(
+        safe_result!(future.get_bulk_write_result(), error),
+        SummaryBulkWriteResult
+    )
 }
 
 #[unsafe(no_mangle)]
@@ -261,6 +280,10 @@ impl FutureT {
 
     fn get_bson_array(&self) -> Result<&Vec<RawDocumentBuf>, ErrorT> {
         self.get::<Vec<RawDocumentBuf>>("bson_array")
+    }
+
+    fn get_bulk_write_result(&self) -> Result<&SummaryBulkWriteResult, ErrorT> {
+        self.get::<SummaryBulkWriteResult>("bulk_write_result")
     }
 
     fn get_client(&self) -> Result<&ClientT, ErrorT> {

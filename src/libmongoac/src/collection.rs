@@ -12,6 +12,25 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+use mongodb::Collection;
+use mongodb::bson::{Document, RawDocument, RawDocumentBuf};
+use mongodb::options::{
+    AggregateOptions,
+    CountOptions,
+    DeleteOptions,
+    DistinctOptions,
+    DropCollectionOptions,
+    EstimatedDocumentCountOptions,
+    FindOneOptions,
+    FindOptions,
+    InsertManyOptions,
+    InsertOneOptions,
+    ReplaceOptions,
+    UpdateModifications,
+    UpdateOptions,
+};
+use mongodb::results::{DeleteResult, InsertManyResult, InsertOneResult, UpdateResult};
+
 use crate::aggregate_options::AggregateOptionsT;
 use crate::bson::{BsonArrayT, BsonT, BsonValueType, BsonViewArrayT, BsonViewT};
 use crate::client::ClientT;
@@ -38,15 +57,6 @@ use crate::runtime::{RuntimeAware, RuntimeT};
 use crate::string::StringViewT;
 use crate::update_options::UpdateOptionsT;
 use crate::update_result::UpdateResultT;
-
-use mongodb::Collection;
-use mongodb::bson::{Document, RawDocument, RawDocumentBuf};
-use mongodb::options::{
-    AggregateOptions, CountOptions, DeleteOptions, DistinctOptions, DropCollectionOptions,
-    EstimatedDocumentCountOptions, FindOneOptions, FindOptions, InsertManyOptions,
-    InsertOneOptions, ReplaceOptions, UpdateModifications, UpdateOptions,
-};
-use mongodb::results::{DeleteResult, InsertManyResult, InsertOneResult, UpdateResult};
 
 #[derive(Clone)]
 pub struct CollectionT {

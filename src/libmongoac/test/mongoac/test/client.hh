@@ -46,4 +46,11 @@ std::ostream& operator<<(std::ostream& os, topology_type type);
 
 std::optional<topology_type> get_topology_type(mongoac_client_t const* client, mongoac_error_t* error);
 
+struct server_version_type {
+    int major;
+    int minor;
+    int patch;
+};
+std::optional<server_version_type> get_server_version(mongoac_client_t const* client, mongoac_error_t* error);
+
 } // namespace mongoac::test

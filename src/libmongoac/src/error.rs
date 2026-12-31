@@ -12,11 +12,11 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-use crate::private::macros::*;
-use crate::string::StringT;
-
 use num_enum::{FromPrimitive, IntoPrimitive};
 use strum::EnumMessage;
+
+use crate::private::macros::*;
+use crate::string::StringT;
 
 #[allow(non_camel_case_types)]
 pub type mongoac_error_category_t = i32;
@@ -157,8 +157,7 @@ impl ErrorT {
             Self::MongoAC { code, .. } => *code,
 
             Self::Server(err) => {
-                use mongodb::error::ErrorKind;
-                use mongodb::error::WriteFailure;
+                use mongodb::error::{ErrorKind, WriteFailure};
 
                 match err.kind.as_ref() {
                     ErrorKind::Command(err) => err.code,
@@ -265,8 +264,7 @@ impl From<tokio::time::error::Elapsed> for ErrorT {
 impl From<mongodb::error::Error> for ErrorT {
     /// Convert the `mongodb::error::Error` to `ErrorT::Server` when applicable, otherwise `ErrorT::Rust`.
     fn from(err: mongodb::error::Error) -> Self {
-        use mongodb::error::ErrorKind;
-        use mongodb::error::WriteFailure;
+        use mongodb::error::{ErrorKind, WriteFailure};
 
         // The subset of `mongodb::error::Error` variants which contain a single unambiguous server error code.
         match err.kind.as_ref() {

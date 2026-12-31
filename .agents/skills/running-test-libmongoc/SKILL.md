@@ -40,7 +40,7 @@ ctest --test-dir <build-dir> --output-on-failure -R "/server_selection/"
 ```
 
 Use `ctest --help` to discover filtering and other CTest options. The
-`MONGOC_TEST_*` environment variables documented in `CONTRIBUTING.md` apply to
+`MONGOC_TEST_*` environment variables in the [testing guide](../../../etc/testing.md) apply to
 CTest runs as well.
 
 Each case's `[...]` tags (see [Finding a test's name](#finding-a-tests-name))

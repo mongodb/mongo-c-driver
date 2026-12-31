@@ -174,7 +174,7 @@ all_variants = [
         'Windows (i686) (VS 2017)',
         'windows-vsCurrent-large',
         ['debug-compile-nosasl-nossl', '.7.0 .nossl .nosasl'],
-        {'CC': 'Visual Studio 15 2017'},
+        {'CMAKE_GENERATOR': 'Visual Studio 15 2017', 'CMAKE_GENERATOR_PLATFORM': 'Win32'},
     ),
     Variant(
         'windows-2017',
@@ -193,7 +193,7 @@ all_variants = [
             '.authentication-tests .openssl !.sasl',
             '.authentication-tests .winssl',
         ],
-        {'CC': 'Visual Studio 15 2017 Win64'},
+        {'CMAKE_GENERATOR': 'Visual Studio 15 2017', 'CMAKE_GENERATOR_PLATFORM': 'x64'},
     ),
     Variant(
         'windows-2022',
@@ -211,7 +211,7 @@ all_variants = [
             'test-dns-auth-winssl',
             'test-dns-winssl',
         ],
-        {'CC': 'Visual Studio 17 2022 Win64'},
+        {'CMAKE_GENERATOR': 'Visual Studio 17 2022', 'CMAKE_GENERATOR_PLATFORM': 'x64'},
     ),
     Variant(
         'mingw-windows2019',

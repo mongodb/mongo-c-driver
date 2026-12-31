@@ -32,6 +32,7 @@ def make_task(distro_name: str, compiler: str, arch: str | None) -> EvgTask:
             # installed there instead of in the checkout, which is wiped between Evergreen tasks.
             SetCacheDir.call(),
             bash_exec(
+                display_name='compile-mongoac',
                 command_type=EvgCommandType.TEST,
                 working_dir='mongoc',
                 include_expansions_in_env=['MONGO_C_DRIVER_CACHE_DIR'],
@@ -40,6 +41,7 @@ def make_task(distro_name: str, compiler: str, arch: str | None) -> EvgTask:
             ),
             bash_exec(
                 command_type=EvgCommandType.TEST,
+                display_name='test-mongoac',
                 working_dir='mongoc',
                 script="""\
                     set -o errexit
@@ -48,6 +50,7 @@ def make_task(distro_name: str, compiler: str, arch: str | None) -> EvgTask:
                 """,
             ),
             bash_exec(
+                display_name='build-mongoac-examples',
                 command_type=EvgCommandType.TEST,
                 working_dir='mongoc',
                 script='.evergreen/scripts/build-mongoac-examples.sh',
@@ -63,6 +66,7 @@ def make_task(distro_name: str, compiler: str, arch: str | None) -> EvgTask:
             FetchDET.call(),
             BootstrapMongoOrchestration.call(),
             bash_exec(
+                display_name='run-mongoac-tests',
                 command_type=EvgCommandType.TEST,
                 working_dir='mongoc',
                 include_expansions_in_env=['MONGODB_URI'],
@@ -80,6 +84,7 @@ def make_task(distro_name: str, compiler: str, arch: str | None) -> EvgTask:
             ),
             UploadMongoacTestResults.call(),
             bash_exec(
+                display_name='build-mongoac-docs',
                 command_type=EvgCommandType.TEST,
                 working_dir='mongoc',
                 include_expansions_in_env=['MONGO_C_DRIVER_CACHE_DIR'],
@@ -87,6 +92,7 @@ def make_task(distro_name: str, compiler: str, arch: str | None) -> EvgTask:
             ),
             # Report the failure recorded above, after the results have been attached.
             bash_exec(
+                display_name='mongoac-test-status',
                 command_type=EvgCommandType.TEST,
                 working_dir='mongoc',
                 script='test "$(cat mongoac-test-status)" = "0"',

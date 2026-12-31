@@ -12,11 +12,10 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-use crate::private::macros::*;
-
-use crate::read_preference::ReadPreferenceT;
-
 use mongodb::options::{RunCommandOptions, SelectionCriteria};
+
+use crate::private::macros::*;
+use crate::read_preference::ReadPreferenceT;
 
 #[derive(Clone)]
 pub struct RunCommandOptionsT(RunCommandOptions);

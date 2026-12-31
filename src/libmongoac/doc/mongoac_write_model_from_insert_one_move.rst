@@ -1,0 +1,26 @@
+:man_page: mongoac_write_model_from_insert_one_move
+
+mongoac_write_model_from_insert_one_move()
+==========================================
+
+Synopsis
+--------
+
+.. code-block:: c
+
+   #include <mongoac/write_model.h>
+
+   mongoac_write_model_t *mongoac_write_model_from_insert_one_move(mongoac_insert_one_model_t *model);
+
+Description
+-----------
+
+Creates a new :symbol:`mongoac_write_model_t` by taking ownership of the given :symbol:`mongoac_insert_one_model_t`.
+
+.. danger::
+
+  Accessing ``model`` after it is passed to this function is undefined behavior!
+
+When ``model`` is null, returns a null pointer.
+
+The returned model must be destroyed with :symbol:`mongoac_write_model_destroy()`.

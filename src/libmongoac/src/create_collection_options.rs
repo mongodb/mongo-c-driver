@@ -12,9 +12,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-use crate::private::macros::*;
-
 use mongodb::options::CreateCollectionOptions;
+
+use crate::private::macros::*;
 
 #[derive(Clone)]
 pub struct CreateCollectionOptionsT(CreateCollectionOptions);

@@ -12,9 +12,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-use crate::string::StringViewT;
-
 use mongodb::options::DriverInfo;
+
+use crate::string::StringViewT;
 
 #[repr(C)]
 #[derive(Default)]

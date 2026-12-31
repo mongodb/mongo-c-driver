@@ -13,7 +13,6 @@
 // limitations under the License.
 
 use mongodb::options::CursorType;
-
 use num_enum::{FromPrimitive, IntoPrimitive};
 
 #[allow(non_camel_case_types)]

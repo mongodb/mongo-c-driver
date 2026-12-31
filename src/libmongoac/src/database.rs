@@ -12,6 +12,17 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+use mongodb::Database;
+use mongodb::bson::{Document, RawDocument, RawDocumentBuf};
+use mongodb::options::{
+    AggregateOptions,
+    CreateCollectionOptions,
+    DropDatabaseOptions,
+    ListCollectionsOptions,
+    RunCommandOptions,
+    RunCursorCommandOptions,
+};
+
 use crate::aggregate_options::AggregateOptionsT;
 use crate::bson::{BsonT, BsonViewArrayT, BsonViewT};
 use crate::client::ClientT;
@@ -30,13 +41,6 @@ use crate::run_command_options::RunCommandOptionsT;
 use crate::run_cursor_command_options::RunCursorCommandOptionsT;
 use crate::runtime::{RuntimeAware, RuntimeT};
 use crate::string::{StringArrayT, StringViewT};
-
-use mongodb::Database;
-use mongodb::bson::{Document, RawDocument, RawDocumentBuf};
-use mongodb::options::{
-    AggregateOptions, CreateCollectionOptions, DropDatabaseOptions, ListCollectionsOptions,
-    RunCommandOptions, RunCursorCommandOptions,
-};
 
 #[derive(Clone)]
 pub struct DatabaseT {

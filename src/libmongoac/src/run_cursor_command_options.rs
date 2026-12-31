@@ -14,15 +14,15 @@
 
 use std::time::Duration;
 
+use mongodb::bson::{Bson, RawBsonRef};
+use mongodb::options::{CursorType, ReadPreference, RunCursorCommandOptions, SelectionCriteria};
+
 use crate::bson::{BsonT, BsonViewT};
 use crate::cursor_type::{CursorTypeT, MONGOAC_CURSOR_TYPE_UNKNOWN, mongoac_cursor_type_t};
 use crate::error::ErrorT;
 use crate::private::macros::*;
 use crate::read_preference::ReadPreferenceT;
 use crate::string::StringViewT;
-
-use mongodb::bson::{Bson, RawBsonRef};
-use mongodb::options::{CursorType, ReadPreference, RunCursorCommandOptions, SelectionCriteria};
 
 #[derive(Clone)]
 pub struct RunCursorCommandOptionsT(RunCursorCommandOptions);

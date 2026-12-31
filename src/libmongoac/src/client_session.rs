@@ -12,6 +12,13 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+use std::sync::Arc;
+
+use mongodb::ClientSession;
+use mongodb::bson::{Bson, RawBsonRef, RawDocumentBuf};
+use mongodb::options::TransactionOptions;
+use tokio::sync::{Mutex, MutexGuard};
+
 use crate::bson::{BsonT, BsonViewT};
 use crate::client::ClientT;
 use crate::cluster_time::ClusterTimeT;
@@ -20,13 +27,6 @@ use crate::future::FutureT;
 use crate::private::macros::*;
 use crate::runtime::{RuntimeAware, RuntimeT};
 use crate::transaction_options::TransactionOptionsT;
-
-use mongodb::ClientSession;
-use mongodb::bson::{Bson, RawBsonRef, RawDocumentBuf};
-use mongodb::options::TransactionOptions;
-
-use std::sync::Arc;
-use tokio::sync::{Mutex, MutexGuard};
 
 #[derive(Clone)]
 pub struct ClientSessionT {

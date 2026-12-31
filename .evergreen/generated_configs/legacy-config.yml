@@ -11313,7 +11313,8 @@ buildvariants:
 - name: windows-2017-32
   display_name: Windows (i686) (VS 2017)
   expansions:
-    CC: Visual Studio 15 2017
+    CMAKE_GENERATOR: Visual Studio 15 2017
+    CMAKE_GENERATOR_PLATFORM: Win32
   run_on: windows-vsCurrent-large
   tasks:
   - debug-compile-nosasl-nossl
@@ -11321,7 +11322,8 @@ buildvariants:
 - name: windows-2017
   display_name: Windows (VS 2017)
   expansions:
-    CC: Visual Studio 15 2017 Win64
+    CMAKE_GENERATOR: Visual Studio 15 2017
+    CMAKE_GENERATOR_PLATFORM: x64
   run_on: windows-vsCurrent-large
   tasks:
   - release-compile
@@ -11338,7 +11340,8 @@ buildvariants:
 - name: windows-2022
   display_name: Windows (VS 2022)
   expansions:
-    CC: Visual Studio 17 2022 Win64
+    CMAKE_GENERATOR: Visual Studio 17 2022
+    CMAKE_GENERATOR_PLATFORM: x64
   run_on: windows-2022-latest-large
   tasks:
   - debug-compile-aws

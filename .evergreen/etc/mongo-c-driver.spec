@@ -27,18 +27,21 @@
 
 Name:      mongo-c-driver
 Summary:   Client library written in C for MongoDB
-Version:   2.5.10
+Version:   2.6.1
 Release:   1%{?dist}
 # See THIRD_PARTY_NOTICES
 License:   Apache-2.0 AND ISC AND MIT AND Zlib
 URL:       https://github.com/%{gh_owner}/%{gh_project}
 
-Source0:   https://github.com/%{gh_owner}/%{gh_project}/archive/refs/tags/%{version}.tar.gz
+Source0:   https://github.com/%{gh_owner}/%{gh_project}/releases/download/%{version}/%{name}-%{version}.tar.gz
+Source1:   https://github.com/%{gh_owner}/%{gh_project}/releases/download/%{version}/%{name}-%{version}.tar.gz.asc
+Source2:   https://pgp.mongodb.com/c-driver.asc
 
 BuildRequires: cmake >= 3.15
 BuildRequires: gcc
 BuildRequires: gcc-c++
 BuildRequires: make
+BuildRequires: openpgpverify
 # pkg-config may pull compat-openssl10
 BuildRequires: openssl-devel
 BuildRequires: pkgconfig(libsasl2)
@@ -54,7 +57,7 @@ BuildRequires: openssl
 %endif
 %if %{with libmongocrypt}
 # grep VERSION_LESS src/*/CMakeLists.txt
-BuildRequires: cmake(mongocrypt) >= 1.20
+BuildRequires: cmake(mongocrypt) >= 1.21
 %endif
 BuildRequires: perl-interpreter
 # From man pages
@@ -135,6 +138,8 @@ Documentation: http://mongoc.org/libbson/%{version}/
 
 
 %prep
+%{?openpgpverify:%{openpgpverify} --keyring='%{SOURCE2}' --signature='%{SOURCE1}' --data='%{SOURCE0}'}
+
 %setup -q -n %{gh_project}-%{version}
 
 
@@ -272,6 +277,10 @@ exit $ret
 
 
 %changelog
+* Fri Dec 18 2026 Remi Collet <remi@remirepo.net> - 2.6.1-1
+- update to 2.6.1
+- verify sources signature
+
 * Thu Nov 26 2026 Remi Collet <remi@remirepo.net> - 2.5.10-1
 - update to 2.5.10
 
